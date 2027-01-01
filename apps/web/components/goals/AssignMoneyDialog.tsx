@@ -32,9 +32,11 @@ import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 import { Input } from "../ui/input";
+import { GoalNoteField } from "./GoalNoteField";
 import { HeldInBudget } from "./HeldInBudget";
 
-type FormValues = { amount: string | number };
+type FormValues = { amount: string | number; note: string };
+type Submitted = { amount: number; note: string };
 
 export default function AssignMoneyDialog({
   goalKey,
@@ -98,20 +100,20 @@ export default function AssignMoneyDialog({
         t("invalid-amount"),
       ),
   );
-  const form = useForm<FormValues, undefined, { amount: number }>({
-    resolver: zodResolver(z.object({ amount: amountSchema })),
-    defaultValues: { amount: "" },
+  const form = useForm<FormValues, undefined, Submitted>({
+    resolver: zodResolver(z.object({ amount: amountSchema, note: z.string().trim() })),
+    defaultValues: { amount: "", note: "" },
   });
 
   useEffect(() => {
     active.current = isOpen;
-    if (isOpen) form.reset({ amount: initialAmount });
+    if (isOpen) form.reset({ amount: initialAmount, note: "" });
     return () => {
       active.current = false;
     };
   }, [form, initialAmount, isOpen]);
 
-  const onSubmit = async (values: { amount: number }) => {
+  const onSubmit = async (values: Submitted) => {
     if (!availableQuery.data || submitting.current) return;
     submitting.current = true;
     try {
@@ -122,7 +124,11 @@ export default function AssignMoneyDialog({
       }
       if (!active.current) return;
       await mutation.mutateAsync(
-        { amount: values.amount, currency: currencyCode },
+        {
+          amount: values.amount,
+          currency: currencyCode,
+          note: values.note || undefined,
+        },
         {
           onSuccess: () => {
             review?.onAssigned();
@@ -227,6 +233,7 @@ export default function AssignMoneyDialog({
               </FormItem>
             )}
           />
+          <GoalNoteField />
           {!review && <div className="flex justify-end">{submit}</div>}
         </form>
       </Form>

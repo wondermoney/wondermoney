@@ -875,7 +875,7 @@ export const goalActivityEntrySchema = open('GoalActivityEntry', {
   destinationType: nullableString,
   goalActivityKey: id,
   goalKey: id,
-  note: nullableString,
+  note: nullableString.openapi({ description: 'What the member wrote when they assigned the money or moved it out; null without one.' }),
   occurredAt: dateTime,
   sourceKey: nullableNumber,
   sourceType: nullableString,

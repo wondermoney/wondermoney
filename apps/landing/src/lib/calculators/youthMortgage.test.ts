@@ -8,7 +8,7 @@ import {
   computeYouthMortgage,
 } from "./youthMortgage";
 
-const base = { price: 250_000, deposit: 0, annualRate: 3.5, termYears: 40 };
+const base = { year: 2027 as const, price: 250_000, deposit: 0, annualRate: 3.5, termYears: 40 };
 
 describe("youth mortgage estimate", () => {
   it("reuses the mortgage and purchase tax engines", () => {
@@ -20,7 +20,7 @@ describe("youth mortgage estimate", () => {
     expect(calc.result.loan).toBe(250_000);
     expect(calc.result.ltv).toBe(100);
     const plain = computePurchaseTaxes({
-      price: 250_000, taxValue: 0, loan: 250_000, region: "mainland", use: "ownPermanent", young: false,
+      year: 2027, price: 250_000, taxValue: 0, loan: 250_000, region: "mainland", use: "ownPermanent", young: false,
     });
     if (!plain.ok) throw new Error("expected ok");
     expect(calc.result.taxesWithout).toBe(plain.result.total);
@@ -45,6 +45,16 @@ describe("youth mortgage estimate", () => {
     expect(calc.result.loan).toBe(0);
     expect(calc.result.monthlyPayment).toBe(0);
     expect(calc.result.ltv).toBe(0);
+  });
+
+  it("keeps the 2026 taxes for a deed signed in 2026", () => {
+    const calc = (year: 2026 | 2027) => {
+      const calculation = computeYouthMortgage({ ...base, year });
+      if (!calculation.ok) throw new Error("expected ok");
+      return calculation.result;
+    };
+    expect(calc(2026)).toMatchObject({ taxesWithout: 10_542.04, taxesWithYoung: 1_500 });
+    expect(calc(2027)).toMatchObject({ taxesWithout: 10_301.5, taxesWithYoung: 1_500 });
   });
 
   it("keeps the partial exemption above the full limit", () => {
@@ -76,7 +86,7 @@ describe("youth mortgage estimate", () => {
 });
 
 describe("guarantee checklist", () => {
-  const ok = { age: 30, income: 40_000, ownPermanentHome: true, ownsOtherProperty: false, price: 300_000 };
+  const ok = { applicationYear: 2027 as 2026 | 2027, age: 30, income: 40_000, ownPermanentHome: true, ownsOtherProperty: false, price: 300_000 };
   const status = (input: typeof ok, id: string) =>
     checkGuaranteeConditions(input).conditions.find((c) => c.id === id)?.status;
 
@@ -97,7 +107,10 @@ describe("guarantee checklist", () => {
   it("checks price, income and property ownership", () => {
     expect(status({ ...ok, price: YOUTH_GUARANTEE.maxPrice }, "price")).toBe("met");
     expect(status({ ...ok, price: YOUTH_GUARANTEE.maxPrice + 1 }, "price")).toBe("notMet");
-    expect(status({ ...ok, income: YOUTH_GUARANTEE.maxIncome + 1 }, "income")).toBe("notMet");
+    for (const [applicationYear, limit] of [[2026, 86_634], [2027, 89_995]] as const) {
+      expect(status({ ...ok, applicationYear, income: limit }, "income")).toBe("met");
+      expect(status({ ...ok, applicationYear, income: limit + 1 }, "income")).toBe("notMet");
+    }
     expect(status({ ...ok, income: NaN }, "income")).toBe("unknown");
     expect(status({ ...ok, ownsOtherProperty: true }, "otherProperty")).toBe("notMet");
     expect(status({ ...ok, ownPermanentHome: false }, "ownHome")).toBe("notMet");
@@ -105,8 +118,8 @@ describe("guarantee checklist", () => {
 });
 
 describe("guarantee deadline", () => {
-  it("covers contracts signed by 31 December 2026, from the consolidated Portaria n.º 236-A/2024/1 (art. 5(4))", () => {
-    expect(YOUTH_GUARANTEE.lastContractDate).toBe("2026-12-31");
+  it("covers contracts signed by 31 December 2027 (Portaria n.º 236-A/2024/1, art. 5(4), as amended by Portaria n.º 564/2026/1)", () => {
+    expect(YOUTH_GUARANTEE.lastContractDate).toBe("2027-12-31");
     expect(YOUTH_GUARANTEE.sources.portaria).toBe(
       "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2024-915235693",
     );

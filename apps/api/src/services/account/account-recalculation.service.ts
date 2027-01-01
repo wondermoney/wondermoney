@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
@@ -12,15 +11,15 @@ import type { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { accountAccessOf, canWrite } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
-import { reconvertAccountRows } from '@service/currency/fx-reconvert.service';
+import { reconvertAccountRows, restateAccount } from '@service/currency/fx-reconvert.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { JobLease } from '@service/operations/job-lease';
 import { finishLeasedJob } from '@service/operations/leased-job';
 import type { Enqueue } from '@service/queue/enqueue';
 import { isBankLinkedAccount, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
-import { restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
+import { withEstimatedAccountLocked } from '@service/transaction/transaction-lock';
 import { ERROR_CODE, TooManyRequestsError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -45,7 +44,10 @@ import logger from '@utils/logger';
  *
  * Concurrency: the rebuild runs in one database transaction holding the account's row lock, the
  * lock bank sync, transaction edits and `fx.reconvert` also take, so two runs on one account (or a
- * run and a sync) take turns and each sees the other's committed result. Starts are serialised per
+ * run and a sync) take turns and each sees the other's committed result. It also holds the account of an
+ * entry added for a transfer that follows a payment's better rate (`restateAccount`). That entry may be
+ * on an account the member who started it can't see: its change is the system's, as every other one here,
+ * and the result counts only this account's rows. Starts are serialised per
  * account with an advisory lock: a member with a run still queued gets that run back instead of a
  * second one, and an account can be started at most once a minute. An opening balance edit skips
  * that limit, since it needs a rebuild to take effect.
@@ -99,10 +101,10 @@ export async function recalculateAccount(
   options: { now?: Date; visibleTo?: Omit<AccountRecalculationScope, 'accountKey'> } = {},
 ): Promise<AccountRecalculationResult | null> {
   const now = options.now ?? new Date();
-  return em.fork().transactional(async (tx) => {
+  return withEstimatedAccountLocked(em.fork(), accountKey, async (tx) => {
     // A system pass (no tenant context): the account is found by key, and `visibleTo` is the
     // tenancy check.
-    const account = await tx.findOne(Account, { accountKey, deletedAt: null }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    const account = await tx.findOne(Account, { accountKey, deletedAt: null }, { filters: false });
     if (!account) return null;
     if (options.visibleTo && !(await isVisibleTo(tx, account, options.visibleTo))) return null;
     await tx.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
@@ -118,7 +120,7 @@ export async function recalculateAccount(
       account.openingBalanceDate ??= account.createdAt;
     }
 
-    const settled = await restateForeignRows(tx, account, { now, rows: 'all', source: ACCOUNT_RECALCULATION_AUDIT_SOURCE });
+    const settled = await restateAccount(tx, account, { now, rows: 'all', source: ACCOUNT_RECALCULATION_AUDIT_SOURCE });
     const { reconverted } = await reconvertAccountRows(tx, account, ACCOUNT_RECALCULATION_AUDIT_SOURCE);
 
     if (!isBankLinkedAccount(account)) {

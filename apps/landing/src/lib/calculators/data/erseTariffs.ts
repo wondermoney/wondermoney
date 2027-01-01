@@ -1,26 +1,27 @@
 // ERSE regulated-market tariffs, network-access figures and the taxes on a low-voltage household
 // electricity bill in mainland Portugal, kept by hand from official documents. Edit it when ERSE
-// publishes new prices (they were updated on 1 October 2026 and can change again each quarter; the
-// network-access tariffs and the social-tariff discount change each 1 January) and bump `version`.
+// publishes new prices (the energy price can change each quarter; the network-access tariffs and the
+// social-tariff discount change each 1 January) and bump `version`.
 // Educational data.
 //
 // Every figure below was read from these documents, downloaded on 2026-11-20 unless noted:
 //
-// 1. ERSE, Diretiva n.º 4/2026 (Diário da República, 2.ª série, n.º 202, 19 October 2026), first
-//    amendment to Diretiva n.º 1/2026, in force from 1 October 2026 ("período IV"): the tarifas
-//    transitórias de venda a clientes finais em BTN (<= 20,7 kVA and > 2,3 kVA), article 31: daily
-//    power price by contracted power and the energy price per kWh, simple and bi-hourly. Prices in
-//    EUR, before VAT and other taxes. Read on 2026-11-19.
-//    https://www.erse.pt/media/hjab13zj/diretiva-erse-4-2026-ajuste-tenergia-se-4t2026.pdf
-// 2. ERSE, Diretiva n.º 1/2026 (Diário da República, 2.ª série, n.º 4, 7 January 2026), tariffs for
-//    2026. Diretiva n.º 4/2026 leaves both of these articles unchanged:
+// 1. ERSE, Diretiva n.º 8/2026 (Diário da República, 2.ª série, n.º 252, 31 December 2026), tariffs
+//    for 2027, in effect from 1 January 2027. ERSE numbers it 7/2026 on its own site. The Diário da
+//    República publishes it as images: every figure below was read there (pages 14, 15, 29 and 42)
+//    and agrees with ERSE's text copy, both read on 2027-01-01. Prices in EUR, before VAT and taxes.
+//    - article 26.º, alínea b): the tarifas transitórias de venda a clientes finais em BTN
+//      (<= 20,7 kVA and > 2,3 kVA), daily power price by contracted power and the energy price per
+//      kWh, simple and bi-hourly (page 29);
 //    - article 15.º, n.º 1, alínea f), "Tarifa de Acesso às Redes em BTN (<= 20,7 kVA)": the fixed
-//      (power) term of the network-access tariff (TAR), EUR per day by contracted power (page 16),
-//      and its energy term, EUR per kWh by option and period (page 16; above 20,7 kVA, alínea e),
-//      page 15), read on 2026-11-20;
+//      (power) term of the network-access tariff (TAR), EUR per day by contracted power, and its
+//      energy term, EUR per kWh by option and period (page 15; above 20,7 kVA, alínea e), page 14);
 //    - article 41.º, n.º 2, "Desconto tarifa social em BTN (<= 6,9 kVA)": the social-tariff discount,
-//      EUR per day by contracted power and EUR per kWh, the same for every period (page 44).
-//    https://files.diariodarepublica.pt/2s/2026/01/004000000/0018600288.pdf
+//      EUR per day by contracted power and EUR per kWh, the same for every period (page 42).
+//    https://files.diariodarepublica.pt/2s/2026/12/252000000/0023400330.pdf
+//    https://www.erse.pt/media/m12pdhw4/diretiva-erse-7-2026-tep-se-2027.pdf
+// 2. Lei n.º 71-D/2026 (Orçamento do Estado para 2027), artigo 116.º: the CAV is not updated in 2027.
+//    https://files.diariodarepublica.pt/1s/2026/12/25202/0000200356.pdf
 // 3. Código do IVA, Lista I (reduced rate), as amended:
 //    - verba 2.33, added by Decreto-Lei n.º 60/2019, de 13 de maio, in force since 1 July 2019:
 //      "Componente fixa das tarifas de acesso às redes nos fornecimentos de eletricidade,
@@ -71,19 +72,19 @@ export type ContractedPower = (typeof CONTRACTED_POWERS_KVA)[number];
 
 export const ERSE_TARIFFS = {
   /** Bump when a price or a rule changes. */
-  version: 2,
-  /** First day these prices apply (ERSE "período IV" of 2026). */
-  effectiveFrom: "2026-10-01",
+  version: 3,
+  /** First day these prices apply. */
+  effectiveFrom: "2027-01-01",
   /** When the documents above were read. */
-  checkedOn: "2026-11-20",
+  checkedOn: "2027-01-01",
   sources: {
     tariffs: {
-      name: "ERSE, Diretiva n.º 4/2026, de 15 de setembro de 2026 (tarifas e preços de energia elétrica em 2026)",
-      url: "https://www.erse.pt/media/hjab13zj/diretiva-erse-4-2026-ajuste-tenergia-se-4t2026.pdf",
+      name: "ERSE, Diretiva n.º 8/2026, de 31 de dezembro (tarifas e preços da energia elétrica em 2027): artigo 26.º",
+      url: "https://files.diariodarepublica.pt/2s/2026/12/252000000/0023400330.pdf",
     },
     networkTariffs: {
-      name: "ERSE, Diretiva n.º 1/2026, de 7 de janeiro (Diário da República, 2.ª série, n.º 4): artigos 15.º e 41.º",
-      url: "https://files.diariodarepublica.pt/2s/2026/01/004000000/0018600288.pdf",
+      name: "ERSE, Diretiva n.º 8/2026, de 31 de dezembro (Diário da República, 2.ª série, n.º 252): artigos 15.º e 41.º",
+      url: "https://files.diariodarepublica.pt/2s/2026/12/252000000/0023400330.pdf",
     },
     charges: {
       name: "ERSE, Manual do Simulador de Preços de Energia (junho de 2026)",
@@ -111,34 +112,34 @@ export const ERSE_TARIFFS = {
     },
   },
   /** Power term, EUR per day, before VAT. */
-  powerPerDay: { 3.45: 0.1917, 4.6: 0.2499, 5.75: 0.3079, 6.9: 0.3659 } satisfies Record<ContractedPower, number>,
+  powerPerDay: { 3.45: 0.1981, 4.6: 0.2583, 5.75: 0.3138, 6.9: 0.372 } satisfies Record<ContractedPower, number>,
   /** Energy, EUR per kWh, before VAT. Bi-hourly: "fora de vazio" (off-valley) and "vazio" (valley). */
-  energyPerKwh: { simple: 0.1711, biPeak: 0.2045, biOffPeak: 0.1143 },
+  energyPerKwh: { simple: 0.174, biPeak: 0.2064, biOffPeak: 0.1181 },
   /**
    * Fixed (power) term of the network-access tariff (TAR) in BTN <= 20,7 kVA, EUR per day, the same
-   * for the simple, bi-hourly and tri-hourly options (Diretiva n.º 1/2026, artigo 15.º, n.º 1, f)).
+   * for the simple, bi-hourly and tri-hourly options (Diretiva n.º 8/2026, artigo 15.º, n.º 1, f)).
    * Only the powers whose TAR fixed term pays the reduced VAT rate are kept.
    */
-  tarPowerPerDay: { 1.15: 0.0573, 2.3: 0.1145, 3.45: 0.1718 } as Readonly<Record<number, number>>,
+  tarPowerPerDay: { 1.15: 0.0539, 2.3: 0.1079, 3.45: 0.1618 } as Readonly<Record<number, number>>,
   /**
    * Energy term of the network-access tariff (TAR), EUR per kWh, by option and period: BTN <= 20,7 kVA
-   * (Diretiva n.º 1/2026, artigo 15.º, n.º 1, f), page 16) and BTN > 20,7 kVA, tri-hourly only
-   * (alínea e), page 15). Indexed offers add it to their market price (data/indexedFormulas.ts).
+   * (Diretiva n.º 8/2026, artigo 15.º, n.º 1, f), page 15) and BTN > 20,7 kVA, tri-hourly only
+   * (alínea e), page 14). Indexed offers add it to their market price (data/indexedFormulas.ts).
    */
   tarEnergyPerKwh: {
-    upTo20_7: { simple: 0.0607, offValley: 0.0835, valley: 0.0158, peak: 0.2452, shoulder: 0.0412, triValley: 0.0158 },
-    above20_7: { peak: 0.2457, shoulder: 0.0524, triValley: 0.015 },
+    upTo20_7: { simple: 0.0457, offValley: 0.0609, valley: 0.015, peak: 0.1658, shoulder: 0.0333, triValley: 0.015 },
+    above20_7: { peak: 0.1758, shoulder: 0.0433, triValley: 0.015 },
   },
-  /** Social-tariff discount on the TAR, BTN <= 6,9 kVA (Diretiva n.º 1/2026, artigo 41.º, n.º 2). */
+  /** Social-tariff discount on the TAR, BTN <= 6,9 kVA (Diretiva n.º 8/2026, artigo 41.º, n.º 2). */
   socialTariff: {
     /** Contracted power up to which the social tariff applies, kVA (Decreto-Lei n.º 15/2022). */
     upToKva: 6.9,
     /** Discount on the power term, EUR per day, simple, bi-hourly and tri-hourly. */
-    powerPerDay: { 1.15: 0.0361, 2.3: 0.0722, 3.45: 0.1083, 4.6: 0.1444, 5.75: 0.1806, 6.9: 0.2166 } as Readonly<
+    powerPerDay: { 1.15: 0.0366, 2.3: 0.0734, 3.45: 0.11, 4.6: 0.1467, 5.75: 0.1834, 6.9: 0.2201 } as Readonly<
       Record<number, number>
     >,
     /** Discount on energy, EUR per kWh, every period of every option. */
-    energyPerKwh: 0.0468,
+    energyPerKwh: 0.0499,
   },
   /** Contribuição para o Audiovisual, EUR a month, before its 6% VAT. */
   cavPerMonth: 2.85,

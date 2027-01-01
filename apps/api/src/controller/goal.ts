@@ -42,7 +42,7 @@ export const deleteGoal = archiveGoal;
 export async function assignGoalMoney(req: Request, res: Response) {
   const { body, params } = await zParse(assignGoalMoneyRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey });
+  await getGoalService().assignMoneyToGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey, note: body.note });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 
@@ -124,7 +124,7 @@ export async function listGoals(req: Request, res: Response) {
 export async function moveGoalMoneyOut(req: Request, res: Response) {
   const { body, params } = await zParse(moveGoalMoneyOutRequestSchema, req);
   const context = await getGoalContext(req);
-  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey });
+  await getGoalService().moveMoneyOutOfGoal({ ...context, amount: body.amount, currency: body.currency, goalKey: params.goalKey, note: body.note });
   return res.json(await getGoalService().getGoal({ ...context, goalKey: params.goalKey }));
 }
 

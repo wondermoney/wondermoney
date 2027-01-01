@@ -34,6 +34,7 @@ goal-contribution:
     - apps/web/components/goals/GoalContribution.tsx
     - apps/web/components/goals/AssignMoneyDialog.tsx
     - apps/web/components/goals/HeldInBudget.tsx
+    - apps/web/components/goals/GoalNoteField.tsx
     - apps/api/src/controller/goal.ts
     - apps/api/src/services/budget/budget-held.ts
     - apps/api/src/services/budget/budget-held.service.ts

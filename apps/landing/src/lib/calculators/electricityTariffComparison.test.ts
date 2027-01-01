@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ElectricityOffer } from "./electricityOfferTypes";
 import {
   CONTRACTED_POWER_OPTIONS_KVA,
@@ -16,6 +16,14 @@ import {
   FIXTURE_OFFERS,
   type ErseReading,
 } from "./electricityTariffComparison.fixtures";
+
+// ERSE's readings below are of November 2026, so they are checked with that month's tariffs. The ones
+// in force are checked in electricityTariffComparison2027.test.ts.
+vi.mock("./data/erseTariffs", async (importOriginal) => {
+  const current = await importOriginal<typeof import("./data/erseTariffs")>();
+  const { erseTariffsOf2026 } = await import("./erseTariffs2026.fixtures");
+  return { ...current, ERSE_TARIFFS: erseTariffsOf2026(current.ERSE_TARIFFS) };
+});
 
 const offer = (id: string) => {
   const found = FIXTURE_OFFERS.find((candidate) => candidate.id === id);

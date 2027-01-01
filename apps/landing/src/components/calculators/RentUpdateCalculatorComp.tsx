@@ -119,12 +119,15 @@ function RentUpdateCalculator() {
         amount: money(result.withholding.rateAmountCents),
       })
     : null;
-  const moderateNote = result?.withholding?.aboveModerateLimit
-    ? t(k("result.moderateAboveLimit"), {
-        limit: money(result.withholding.moderateLimitCents),
-        rate: percent(result.withholding.rateBp),
-      })
-    : null;
+  const moderateNote =
+    result?.withholding && input.tenant === "companyModerate"
+      ? result.withholding.aboveModerateLimit
+        ? t(k("result.moderateAboveLimit"), {
+            limit: money(result.withholding.moderateLimitCents),
+            rate: percent(result.withholding.rateBp),
+          })
+        : t(k(result.withholding.moderateRateRevoked ? "result.moderateRevoked" : "result.moderateUntil2026"))
+      : null;
   const oldRentNote = result?.oldRent
     ? `${t(k("result.oldRentReference"), { reference: money(result.oldRent.referenceCents) })} ${
         result.oldRent.belowReference

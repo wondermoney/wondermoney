@@ -14,22 +14,22 @@ import {
 } from "./purchaseTaxes";
 
 function resultFor(overrides: Partial<PurchaseTaxesInput> = {}) {
-  const calculation = computePurchaseTaxes({ ...PURCHASE_TAXES_EXAMPLE, ...overrides });
+  const calculation = computePurchaseTaxes({ ...PURCHASE_TAXES_EXAMPLE, year: 2026, ...overrides });
   if (!calculation.ok) throw new Error(JSON.stringify(calculation.errors));
   return calculation.result;
 }
 
 describe("purchase taxes (IMT and Imposto do Selo, 2026 table)", () => {
   it("derives the published parcela a abater", () => {
-    const bands = imtBands("ownPermanent", "mainland");
+    const bands = imtBands("ownPermanent", "mainland", 2026);
     expect(bands[3].deductCents).toBe(1_045_796);
     expect(bands[1].deductCents).toBe(212_692);
-    expect(imtBands("secondary", "mainland")[1].deductCents).toBe(106_346);
+    expect(imtBands("secondary", "mainland", 2026)[1].deductCents).toBe(106_346);
   });
 
   it("matches the parcela a abater of every table in Ofício Circulado 40129/2026", () => {
     const deducts = (use: "ownPermanent" | "secondary", region: "mainland" | "islands") =>
-      imtBands(use, region).map((band) => band.deductCents / 100);
+      imtBands(use, region, 2026).map((band) => band.deductCents / 100);
     expect(deducts("ownPermanent", "mainland").slice(0, 5)).toEqual([0, 2_126.92, 6_491.02, 10_457.96, 13_763.35]);
     expect(deducts("secondary", "mainland").slice(0, 5)).toEqual([0, 1_063.46, 5_427.56, 9_394.5, 12_699.89]);
     expect(deducts("ownPermanent", "islands").slice(0, 5)).toEqual([0, 2_658.66, 8_113.8, 13_072.48, 17_204.22]);
@@ -37,11 +37,11 @@ describe("purchase taxes (IMT and Imposto do Selo, 2026 table)", () => {
   });
 
   it("uses the published regional limits and the regional young tables", () => {
-    expect(imtBands("ownPermanent", "islands").map((band) => band.upTo)).toEqual([
+    expect(imtBands("ownPermanent", "islands", 2026).map((band) => band.upTo)).toEqual([
       132_933, 181_838, 247_934, 413_174, 826_228, 1_438_566, Infinity,
     ]);
-    expect(imtBands("secondary", "islands")[4].upTo).toBe(792_414);
-    expect(YOUNG_LIMITS("islands")).toEqual({ full: 413_174, partial: 826_228 });
+    expect(imtBands("secondary", "islands", 2026)[4].upTo).toBe(792_414);
+    expect(YOUNG_LIMITS("islands", 2026)).toEqual({ full: 413_174, partial: 826_228 });
     // Table IV: 8% of the value minus 17,204.22 above 413,174.
     expect(resultFor({ region: "islands", price: 500_000, loan: 0 }).imt).toBe(22_795.78);
     // Table VI: 7% minus 11,743.15 at 400,000.
@@ -114,8 +114,58 @@ describe("purchase taxes (IMT and Imposto do Selo, 2026 table)", () => {
   });
 });
 
+describe("purchase taxes for deeds signed from 1 January 2027 (Lei n.º 71-D/2026, art. 110.º)", () => {
+  const in2027 = (overrides: Partial<PurchaseTaxesInput> = {}) => resultFor({ year: 2027, loan: 0, ...overrides });
+
+  it("uses the limits the law prints for each table", () => {
+    const limits = [108_792, 148_816, 202_909, 338_141, 676_185, 1_177_323, Infinity];
+    expect(imtBands("ownPermanent", "mainland", 2027).map((band) => band.upTo)).toEqual(limits);
+    expect(imtBands("secondary", "mainland", 2027).map((band) => band.upTo)).toEqual(limits);
+    expect(YOUNG_LIMITS("mainland", 2027)).toEqual({ full: 338_141, partial: 676_185 });
+  });
+
+  it("gives the average rates of CIMT art. 17.º, which the law leaves as they were, at every limit", () => {
+    const average = (use: "ownPermanent" | "secondary", price: number) =>
+      Math.round((in2027({ use, price }).imt / price) * 1_000_000) / 10_000;
+    expect([148_816, 202_909, 338_141].map((price) => average("ownPermanent", price))).toEqual([0.5379, 1.7274, 3.8361]);
+    expect([148_816, 202_909, 338_141].map((price) => average("secondary", price))).toEqual([1.2689, 2.2636, 4.1578]);
+  });
+
+  it("multiplies the mainland limits by 1.25 in the Azores and Madeira (Lei n.º 21/90), as the 2026 tables do", () => {
+    for (const year of [2026, 2027] as const) {
+      for (const use of ["ownPermanent", "secondary"] as const) {
+        expect(imtBands(use, "islands", year).map((band) => band.upTo))
+          .toEqual(imtBands(use, "mainland", year).map((band) => Math.round(band.upTo * 1.25)));
+      }
+      const mainland = YOUNG_LIMITS("mainland", year);
+      expect(YOUNG_LIMITS("islands", year))
+        .toEqual({ full: Math.round(mainland.full * 1.25), partial: Math.round(mainland.partial * 1.25) });
+    }
+  });
+
+  it("charges the new bands, and 2026's for a deed signed in 2026", () => {
+    expect(in2027({ price: 108_792 }).imt).toBe(0);
+    expect(in2027({ price: 250_000 }).imt).toBe(6_801.5);
+    expect(resultFor({ year: 2026, price: 250_000, loan: 0 }).imt).toBe(7_042.04);
+    expect(in2027({ price: 1_177_323 }).imt).toBe(70_639.38);
+    expect(in2027({ price: 1_177_324 }).imt).toBe(88_299.3);
+    // The law gives other homes the same fifth limit as an own home: 8% still applies here.
+    expect(in2027({ use: "secondary", price: 650_000 }).imt).toBe(39_008.01);
+    expect(resultFor({ year: 2026, use: "secondary", price: 650_000, loan: 0 }).imt).toBe(39_000);
+  });
+
+  it("raises the young buyer's limits", () => {
+    expect(in2027({ young: true, price: 338_141 })).toMatchObject({ exemption: "full", total: 0 });
+    expect(resultFor({ year: 2026, young: true, price: 338_141, loan: 0 }).exemption).toBe("partial");
+    expect(in2027({ young: true, price: 400_000 })).toMatchObject({
+      exemption: "partial", imt: 4_948.72, stampPurchase: 494.87,
+    });
+    expect(in2027({ young: true, price: 676_186 }).exemption).toBe("none");
+  });
+});
+
 function cashFor(overrides: Partial<HomePurchaseInput> = {}) {
-  const calculation = computeHomePurchaseCash({ ...HOME_PURCHASE_EXAMPLE, ...overrides });
+  const calculation = computeHomePurchaseCash({ ...HOME_PURCHASE_EXAMPLE, year: 2026, ...overrides });
   if (!calculation.ok) throw new Error(JSON.stringify(calculation.errors));
   return calculation.result;
 }
@@ -146,6 +196,13 @@ describe("cash needed at closing", () => {
       beyondCash: 9_292.04,
       totalCash: 259_292.04,
       ltv: 80,
+    });
+  });
+
+  it("itemises the same purchase with a deed signed in 2027, the page's worked example", () => {
+    expect(HOME_PURCHASE_EXAMPLE.year).toBe(2027);
+    expect(cashFor({ year: 2027 })).toMatchObject({
+      imt: 6_801.5, beyondFinanced: 11_245.1, totalFinanced: 61_245.1, beyondCash: 9_051.5, totalCash: 259_051.5,
     });
   });
 

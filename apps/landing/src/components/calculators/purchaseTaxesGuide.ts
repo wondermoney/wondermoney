@@ -9,7 +9,7 @@ import { Banknote, Building2, FileCheck2, Landmark, Receipt, Stamp } from "lucid
 import {
   HOME_PURCHASE_COSTS,
   HOME_PURCHASE_EXAMPLE,
-  PURCHASE_TAXES_TABLE,
+  PURCHASE_TAXES_TABLES,
   STAMP_LOAN_BP,
   STAMP_PURCHASE_BP,
   YOUNG_LIMITS,
@@ -49,13 +49,13 @@ export function buildPurchaseTaxesGuide(locale: Lang) {
   const example = computeHomePurchaseCash(HOME_PURCHASE_EXAMPLE);
   if (!example.ok) throw new Error("Invalid purchase taxes worked example");
   const result = example.result;
-  const { price, downPayment } = HOME_PURCHASE_EXAMPLE;
+  const { price, downPayment, year } = HOME_PURCHASE_EXAMPLE;
   const {
     imt, stampPurchase, stampLoan, registration, mortgageRegistration, dossier, appraisalFee,
     otherCharges, stampOnCommissions, totalFinanced, beyondFinanced, totalCash, beyondCash,
   } = result;
   const money = (value: number, decimals = 0) => formatMoney(locale, value, { decimals });
-  const young = YOUNG_LIMITS("mainland");
+  const young = YOUNG_LIMITS("mainland", year);
   const commissions = dossier + appraisalFee + otherCharges;
   const taxes = imt + stampPurchase + stampLoan;
   const values = {
@@ -74,12 +74,12 @@ export function buildPurchaseTaxesGuide(locale: Lang) {
     beyondFinanced: money(beyondFinanced, 2),
     totalCash: money(totalCash, 2),
     beyondCash: money(beyondCash, 2),
-    year: String(PURCHASE_TAXES_TABLE.year),
-    date: PURCHASE_TAXES_TABLE.reviewedOn,
+    year: String(year),
+    date: PURCHASE_TAXES_TABLES[year].reviewedOn,
     chargesDate: HOME_PURCHASE_COSTS.reviewedOn,
     cgdDate: HOME_PURCHASE_COSTS.inForce.cgd,
     millenniumDate: HOME_PURCHASE_COSTS.inForce.millenniumBcp,
-    exempt: money(ownPermanentExemptionLimit("mainland")),
+    exempt: money(ownPermanentExemptionLimit("mainland", year)),
     youngFull: money(young.full),
     youngPartial: money(young.partial),
     // The published emoluments and charge defaults, as the prose quotes them.
@@ -95,7 +95,7 @@ export function buildPurchaseTaxesGuide(locale: Lang) {
   };
 
   const rate = (bp: number) => formatPercent(locale, bp / 100, { decimals: bp % 100 ? 1 : 0 });
-  const rows = imtBands("ownPermanent", "mainland").map((band) => ({
+  const rows = imtBands("ownPermanent", "mainland", year).map((band) => ({
     limit: Number.isFinite(band.upTo) ? money(band.upTo) : guide("tableAbove"),
     rate: rate(band.rateBp),
     deduct: band.deductCents ? money(band.deductCents / 100, 2) : "-",

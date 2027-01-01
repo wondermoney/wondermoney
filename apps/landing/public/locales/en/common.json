@@ -3385,8 +3385,8 @@
       "shortName": "Cash to buy a home",
       "subtitle": "Add up everything the deed day takes, not only IMT and stamp duty: the down payment, the property registration, the bank's appraisal and its commissions, each one editable.",
       "description": "Add up the cash you need at closing: IMT, stamp duty, registration, the appraisal and bank charges.",
-      "pageTitle": "Cash needed to buy a home in Portugal (2026)",
-      "pageDescription": "The cash you need on the deed day in Portugal: 2026 IMT and stamp duty, registration, the appraisal and bank charges.",
+      "pageTitle": "Cash needed to buy a home in Portugal (2027)",
+      "pageDescription": "The cash you need on the deed day in Portugal: 2027 IMT and stamp duty, registration, the appraisal and bank charges.",
       "propertyTitle": "Property",
       "financingTitle": "Down payment and appraisal",
       "chargesTitle": "Registration and bank charges",
@@ -3408,7 +3408,8 @@
         "dossier": "Dossier commission",
         "appraisalFee": "Appraisal commission",
         "otherCharges": "Other bank charges",
-        "young": "I meet the young-buyer conditions"
+        "young": "I meet the young-buyer conditions",
+        "year": "Year of the deed"
       },
       "help": {
         "price": "The price on the deed.",
@@ -3489,7 +3490,9 @@
         "tableNote": "Up to {{exempt}} the first band is 0%. Secondary homes use their own table with 1% from the first euro. The Azores and Madeira have their own tables with higher limits.",
         "sourcesTitle": "Sources:",
         "sourceImt": "CIMT, article 17 (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: IMT tables (Tax Authority)",
+        "sourceCircular": "Ofício Circulado 40129/2026: IMT tables for 2026 (Tax Authority)",
+        "sourceLaw2027": "Lei n.º 71-D/2026, art. 110: IMT bands for 2027 (Diário da República)",
+        "sourceIslands": "Lei n.º 21/90: the Azores and Madeira coefficient (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Registration fees (IRN)",
         "sourceCgd": "CGD price list: housing loans (2.1)",
@@ -3503,7 +3506,7 @@
         "assumptionCharges": "The bank charges start from Caixa Geral de Depósitos' price list in force since {{cgdDate}}: study {{dossierDefault}}, appraisal {{appraisalDefault}}, contract formalisation {{otherChargesDefault}}. Millennium bcp charges {{millenniumAppraisalDefault}} for a residential appraisal (price list in force since {{millenniumDate}}). Each bank publishes its own price list, so edit each field. Stamp duty on the commissions is 4% (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Not included",
         "assumptionNotIncludedBody": "The deed itself (escritura or documento particular autenticado) and the notary's or solicitor's fee, moving and furnishing costs, the IMI you start paying in the following year, insurance, condominium charges, and stamp duty on interest or on other bank services.",
-        "assumptionIslands": "For the Azores and Madeira the calculator uses the regional limits of tables IV to VI of Ofício Circulado 40129/2026, with the same rates as the mainland.",
+        "assumptionIslands": "In the Azores and Madeira the limits are the mainland's multiplied by 1.25 (Lei n.º 21/90), with the same rates. Those for 2026 are in tables IV to VI of Ofício Circulado 40129/2026. The Tax Authority had not published the 2027 tables by {{date}}, so we rounded the limits to the euro, as in the 2026 ones.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Stamp duty on the purchase",
@@ -3541,12 +3544,12 @@
       "subtitle": "Check which State guarantee conditions your answers meet, then estimate the monthly payment, the upfront taxes and the cash you need at signing.",
       "description": "Estimate a youth mortgage in Portugal: payment, taxes and cash at signing.",
       "pageTitle": "Youth mortgage calculator Portugal: guarantee and payment",
-      "pageDescription": "Youth mortgage in Portugal 2026: check the public guarantee conditions and estimate the payment, IMT and stamp duty with and without the young exemption.",
+      "pageDescription": "Youth mortgage in Portugal 2027: check the public guarantee conditions and estimate the payment, IMT and stamp duty with and without the young exemption.",
       "checkTitle": "1. State guarantee: which conditions your answers meet",
       "checkIntro": "Informational only. This list shows which conditions the answers below meet; it does not say whether you are eligible. The bank and the State decide.",
       "checkSummary": "{{met}} of {{total}} conditions met by your answers.",
       "checkNote": "Conditions reviewed on {{date}}. The guarantee covers up to {{percent}}% of the transaction value, so financing can reach 100%. It does not change the interest rate.",
-      "deadlineNotice": "The State guarantee for buyers up to 35 only covers loan contracts signed by 31 December 2026. This page will be updated once the rules for 2027 are known.",
+      "deadlineNotice": "The State guarantee for buyers up to 35 covers loan contracts signed by 31 December 2027 (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Estimate your mortgage and cash needed",
       "years": "years",
       "fields": {
@@ -3557,14 +3560,18 @@
         "price": "Purchase price",
         "deposit": "Deposit",
         "annualRate": "Interest rate (TAN)",
-        "termYears": "Loan term"
+        "termYears": "Loan term",
+        "applicationYear": "Year you apply to the bank for the loan",
+        "year": "Year of the deed"
       },
       "help": {
         "income": "Used only for the checklist. The limit is the top of the 8th IRS bracket.",
         "price": "The price on the deed. The checklist uses this value too.",
         "deposit": "Cash you put in. It can be zero.",
         "annualRate": "Nominal annual rate. The guarantee does not lower it.",
-        "termYears": "Up to 40 years."
+        "termYears": "Up to 40 years.",
+        "applicationYear": "The income limit in force on the day you apply counts, even if you sign the deed the following year.",
+        "year": "Sets the IMT table."
       },
       "status": {
         "met": "Met",
@@ -3576,7 +3583,7 @@
         "ownHome": "The home is for your own permanent home.",
         "otherProperty": "You do not own, in whole or in part, another residential property.",
         "price": "The home costs up to {{maxPrice}}.",
-        "income": "Annual taxable income up to the 8th IRS bracket ({{maxIncome}} in 2026)."
+        "income": "Annual taxable income up to the 8th IRS bracket ({{maxIncome}} for loan applications made in {{year}})."
       },
       "errors": {
         "required": "Enter a valid number.",
@@ -3605,7 +3612,7 @@
         "example": "Buying a {{price}} home with no deposit, a {{rate}} rate and a {{years}}-year term means borrowing {{loan}} at about {{monthly}} a month. IMT and stamp duty come to {{taxesWithout}} without the young exemption and {{taxesWith}} with it (only the mortgage stamp duty remains). With the exemption, the cash needed at signing is {{cash}}.",
         "methodTitle": "How the estimate works",
         "methodPayment": "Loan = price minus deposit. The monthly payment is the level payment of a fixed-rate loan, the same engine as the mortgage calculator. LTV is the loan divided by the price.",
-        "methodTaxes": "IMT and stamp duty come from the property purchase taxes calculator for an own permanent home on the mainland: the young exemption removes both up to the full limit and charges IMT at 8% on the excess up to the partial limit.",
+        "methodTaxes": "IMT and stamp duty come from the property purchase taxes calculator for an own permanent home on the mainland: the young exemption removes both up to the full limit and charges IMT at 8% on the excess up to the partial limit. The example uses the {{year}} IMT table.",
         "methodCash": "Cash at signing is the deposit plus the taxes. We show it with and without the young exemption.",
         "methodGuarantee": "The guarantee does not enter the payment: it only helps the bank accept a higher LTV, up to 100%, and the rate is set by the bank.",
         "conditionsTitle": "State guarantee conditions checked (Decreto-Lei n.º 44/2024)",
@@ -3613,11 +3620,13 @@
         "conditionHome": "The home is bought as your own permanent home.",
         "conditionProperty": "You do not own, in whole or in part, another residential property.",
         "conditionPrice": "The home costs up to {{maxPrice}} (the bank valuation can lower the transaction value).",
-        "conditionIncome": "Income up to the 8th IRS bracket: {{maxIncome}} a year in 2026 (it was 83,696 euros in 2025).",
-        "conditionDate": "Only loan contracts signed by 31 December 2026 qualify (art. 5(4) of Portaria n.º 236-A/2024/1), and the guarantee covers up to {{percent}}% of the transaction value for at most 10 years.",
+        "conditionIncome": "Income up to the 8th IRS bracket in force on the day of the loan application (art. 4(1) of Portaria n.º 236-A/2024/1): {{maxIncome}} a year for applications made in 2027 and {{maxIncome2026}} for those made in 2026.",
+        "conditionDate": "Only loan contracts signed by 31 December 2027 qualify (art. 5(4) of Portaria n.º 236-A/2024/1, as amended by Portaria n.º 564/2026/1), and the guarantee covers up to {{percent}}% of the transaction value for at most 10 years.",
         "sourceGovernment": "Portuguese Government: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, art. 5(4), consolidated version in the Diário da República: contracts signed by 31 December 2026",
-        "review": "Conditions last reviewed on {{date}}. The 2026 income limit is the upper limit of the 8th IRS bracket in article 68 of the IRS Code, updated by 3.51% by Lei 73-A/2025 (State Budget 2026). Banks decide on each application.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: conditions and how income is assessed (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: contracts signed by 31 December 2027",
+        "sourceBrackets": "Lei n.º 71-D/2026, art. 92: IRS brackets for 2027",
+        "review": "Conditions last reviewed on {{date}}. The income limit is the upper limit of the 8th IRS bracket in article 68 of the IRS Code: the 2027 one comes from Lei n.º 71-D/2026 (State Budget 2027) and the 2026 one from Lei n.º 73-A/2025. Banks decide on each application.",
         "assumptionsTitle": "Assumptions and limits",
         "assumptionBanks": "Banks assess your credit risk and can refuse a loan or offer different terms, whatever the checklist says. Both buyers of a joint loan must meet the conditions.",
         "assumptionRate": "The rate is the one you enter. The guarantee does not change the interest rate.",
@@ -4358,13 +4367,14 @@
       "nextStepCta": "Use the net estimate in a monthly plan"
     },
     "unemploymentBenefit": {
-      "title": "Portugal unemployment benefit calculator 2026",
+      "title": "Portugal unemployment benefit calculator 2027",
       "shortName": "Unemployment benefit",
-      "subtitle": "Estimate the monthly subsídio de desemprego, how long it lasts and the total, with the 2026 limits.",
+      "subtitle": "Estimate the monthly subsídio de desemprego, how long it lasts and the total, with the 2026 and 2027 limits.",
       "description": "Estimate your unemployment benefit in Portugal: monthly amount, duration and total.",
-      "pageTitle": "Unemployment benefit calculator Portugal 2026",
-      "pageDescription": "Estimate unemployment benefit in Portugal: 65% of your reference pay, the 2026 IAS limits, the duration by age and contributions, and a reduced-income figure.",
+      "pageTitle": "Unemployment benefit calculator Portugal 2027",
+      "pageDescription": "Estimate unemployment benefit in Portugal: 65% of your reference pay, the 2026 and 2027 IAS limits, the duration by age and contributions, and the income drop.",
       "fields": {
+        "year": "Year the benefit is paid",
         "grossMonthly": "Gross monthly salary",
         "allowances": "Allowances",
         "age": "Age when you became unemployed",
@@ -4384,6 +4394,7 @@
         "singleParent": "I am the only parent in the household"
       },
       "help": {
+        "year": "The limits follow the IAS of the year each month is paid, even if the benefit started the year before.",
         "gross": "The base salary in the last months, before Social Security and IRS. The 12 months counted include the holiday and Christmas allowances.",
         "allowances": "With 14 payments the calculator counts 14 times your salary; in twelfths it counts 12 times, because the allowances are already inside.",
         "age": "Your age on the day you became unemployed.",
@@ -4413,10 +4424,10 @@
         "estimate": "An estimate for planning, not a decision. Segurança Social calculates the real amount from your registered pay.",
         "limit": {
           "none": "The amount is 65% of your reference pay; no limit applied.",
-          "max": "The amount reached the maximum of 2.5 times the IAS ({{max}} a month).",
+          "max": "The amount reached the maximum of 2.5 times the {{year}} IAS ({{max}} a month).",
           "netCap": "The amount was limited to 75% of your estimated net reference pay.",
-          "minimum": "The amount was raised to the minimum, 1 IAS ({{ias}} a month).",
-          "minimumWage": "The amount was raised to 1.15 times the IAS, the minimum when the pay used is at least the minimum wage."
+          "minimum": "The amount was raised to the minimum, 1 IAS ({{ias}} a month in {{year}}).",
+          "minimumWage": "The amount was raised to 1.15 times the {{year}} IAS, the minimum when the pay used is at least the minimum wage."
         }
       },
       "checklist": {
@@ -4430,15 +4441,15 @@
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "Someone aged {{age}}, earning {{gross}} a month in 14 payments, with {{months}} months and {{years}} years of registered pay in the last 20, living alone. The reference pay is {{reference}} a day, so 65% for 30 days gives {{monthly}} a month ({{daily}} a day). The period is {{base}} days plus {{extra}} extra days, {{days}} days in total, so about {{total}} over the whole period. Compared with an estimated net pay of {{net}} a month, the income drop is {{drop}} a month.",
+        "example": "Someone aged {{age}}, earning {{gross}} a month in 14 payments, with {{months}} months and {{years}} years of registered pay in the last 20, living alone. The reference pay is {{reference}} a day, so 65% for 30 days gives {{calculated}}. That is above the cap of 75% of the net reference pay, so the benefit is {{monthly}} a month ({{daily}} a day). The period is {{base}} days plus {{extra}} extra days, {{days}} days in total, so about {{total}} over the whole period. Compared with an estimated net pay of {{net}} a month, the income drop is {{drop}} a month.",
         "methodTitle": "How the estimate works",
         "methodReference": "The reference remuneration (RR) is all pay registered in the oldest 12 of the 14 months before the month you became unemployed, including the holiday and Christmas allowances, divided by 360. The calculator takes 14 or 12 times your monthly salary.",
         "methodAmount": "The daily benefit is 65% of the RR. The monthly figure is 30 days of it.",
-        "methodLimits": "The monthly benefit cannot exceed 2.5 times the IAS ({{max}} in 2026) or 75% of the net RR, and cannot be below 1 IAS ({{ias}}), except when the net RR is lower than the IAS. The 1 IAS minimum prevails over the 75% cap, but the benefit never exceeds the net RR itself (art. 29 of Decreto-Lei n.º 220/2006). When the pay used is at least the minimum wage ({{rmmg}}), the minimum is 1.15 IAS.",
-        "methodNet": "The net RR is the RR minus 11% Social Security and the IRS withholding rate (art. 29 n.º 4 of Decreto-Lei n.º 220/2006). The rate comes from the withholding tables for your household, according to the net RR. The calculator looks up the 2026 mainland tables at the RR minus 11% and applies that rate to the whole RR, as a single holder, or as married with two earners if your partner is in the household.",
+        "methodLimits": "The monthly benefit cannot exceed 2.5 times the IAS ({{max}} in 2027, {{max2026}} in 2026) or 75% of the net RR, and cannot be below 1 IAS ({{ias}} in 2027, {{ias2026}} in 2026), except when the net RR is lower than the IAS. The 1 IAS minimum prevails over the 75% cap, but the benefit never exceeds the net RR itself (art. 29 of Decreto-Lei n.º 220/2006). When the pay used is at least the minimum wage ({{rmmg}} in 2027, {{rmmg2026}} in 2026), the minimum is 1.15 IAS. A new IAS counts from the day it takes effect (art. 35), so a benefit that began in 2026 has the 2027 limits from January 2027. The total keeps the limits of the year you choose until the end.",
+        "methodNet": "The net RR is the RR minus 11% Social Security and the IRS withholding rate (art. 29 n.º 4 of Decreto-Lei n.º 220/2006). The rate comes from the withholding tables for your household, according to the net RR. The calculator looks up the 2026 mainland tables at the RR minus 11% and applies that rate to the whole RR, as a single holder, or as married with two earners if your partner is in the household. The 2027 tables were not published on 1 January 2027, so the 2026 tables are used for both years.",
         "methodIncrease": "The benefit goes up 10% when both partners are unemployed and registered, or you are the only parent, and there are children or dependants. It must be requested. The calculator applies it to the limited amount and never above 2.5 IAS.",
         "methodDuration": "The duration depends on your age and months with registered pay, plus extra days for every full 5 years with registered pay in the last 20: 30 days up to age 39, 45 days from 40 to 49 and 60 days from 50.",
-        "methodNoReduction": "The old 10% cut after 180 days of payment is not applied: the 2026 Segurança Social guide does not list it.",
+        "methodNoReduction": "The old 10% cut after 180 days of payment is not applied: art. 28 of the consolidated Decreto-Lei n.º 220/2006 no longer has it.",
         "methodTax": "The Segurança Social guide says the benefit does not have to be declared for IRS. Confirm your own case with the Tax Authority.",
         "methodBudget": "The monthly benefit is the income to plan with. Compare it with your net pay to see the drop, then see how long your savings cover the gap.",
         "methodFormulasLabel": "Formulas",
@@ -4457,14 +4468,16 @@
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Not supported",
         "unsupportedTransitional": "The transitional table for people who already met the contribution requirement on 31 March 2012 and have not been unemployed since. The calculator uses only the general table.",
-        "unsupportedSocial": "The social unemployment benefit (subsídio social de desemprego), which the guide says can only be requested until 30 December 2026.",
+        "unsupportedSocial": "The social unemployment benefit (subsídio social de desemprego): Decreto-Lei n.º 166/2026 revoked its amounts with effect from 31 December 2026 and created the prestação social única.",
         "unsupportedSelfEmployed": "Self-employed workers, company managers, partial unemployment benefit, teachers with their own contribution rules and former invalidity pensioners.",
         "unsupportedOther": "Pay that varied a lot in the 12 months counted, periods without registered pay inside them, other income and the one-off lump-sum payment to start a business.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 October 2026), which also lists the 2026 IAS of 537.13 euros (Portaria n.º 480-A/2025/1) and the minimum wage of 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, as amended: the unemployment protection regime",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, consolidated text: the unemployment protection regime",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: the 10% increase for households with children and the 1.15 IAS minimum",
-        "reviewed": "Rules and 2026 values reviewed on 19 November 2026 against the Segurança Social guide (v. October 2026), the gov.pt service page for the benefit (updated 19 October 2026) and the text of art. 29 of Decreto-Lei n.º 220/2006 (read in a secondary copy, not in the official consolidated version). The order of the limits follows that article; the order of the 10% increase relative to the limits is not stated in the sources we read, so it is our simplification. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown. The end of the 10% cut after 180 days is taken from the guide and press reports, not from the consolidated law."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): the 2027 IAS of 555.39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
+        "reviewed": "Rules and values reviewed on 1 January 2027 against the consolidated text of Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 and 37) in the Diário da República, and on 19 November 2026 against the Segurança Social guide (v. October 2026) and the gov.pt service page (updated 19 October 2026). Segurança Social's 2027 guide was not checked. The order of the limits follows art. 29. Art. 28-A applies the 10% to the amount of art. 28 and does not say how the limits then act, so applying it after them is our simplification. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown."
       },
       "nextStepHeadline": "Before the income drops, plan the cushion",
       "nextStepDescription": "WonderMoney shows your cash, your monthly spending and how long your savings last on a lower income.",
@@ -5095,11 +5108,11 @@
       }
     },
     "dismissalCompensation": {
-      "title": "Portugal dismissal compensation calculator 2026",
+      "title": "Portugal dismissal compensation calculator 2027",
       "shortName": "Dismissal compensation",
       "subtitle": "Estimate the compensation for a collective dismissal, extinction of the post or unsuitability on a permanent contract, or for the expiry of a fixed-term contract, with the caps and the rates.",
       "description": "Estimate your dismissal or fixed-term expiry compensation in Portugal: rates, caps and a payout plan.",
-      "pageTitle": "Dismissal compensation calculator Portugal 2026",
+      "pageTitle": "Dismissal compensation calculator Portugal 2027",
       "pageDescription": "Estimate severance pay in Portugal for a collective dismissal, a post being cut or a fixed-term contract ending (12 to 30 days per year), with the 12-month cap.",
       "fields": {
         "baseMonthly": "Monthly base pay (gross)",
@@ -5132,7 +5145,7 @@
         "invalidDate": "Enter a valid date.",
         "endBeforeStart": "The termination date cannot be before the start date.",
         "startFuture": "The contract cannot start in the future.",
-        "endOutsideYear": "This estimate covers terminations in {{year}}, the year whose minimum wage the caps use.",
+        "endOutsideYear": "This estimate covers terminations in {{year}}: the caps use the minimum wage of that year.",
         "summary": "Check the highlighted fields to see your estimate.",
         "wholeNumber": "Enter a whole number from {{min}} to {{max}}, or leave it empty."
       },
@@ -5161,7 +5174,7 @@
         },
         "caps": {
           "none": "No cap applied.",
-          "monthlyBase": "The monthly amount was limited to 20 times the minimum wage ({{limit}}; the minimum wage is {{rmmg}}).",
+          "monthlyBase": "The monthly amount was limited to 20 times the minimum wage ({{limit}}; the {{year}} minimum wage is {{rmmg}}).",
           "total": "The compensation was limited to 12 monthly amounts ({{cap}}).",
           "earlyPart": "The part up to 30 September 2013 already reaches the cap of {{cap}}, so the later period is not added."
         },
@@ -5177,7 +5190,7 @@
         "methodBase": "The base is the monthly base pay plus diuturnidades. The daily amount is that monthly amount divided by 30.",
         "methodRates": "For seniority from 1 May 2023, the compensation is 14 days of base pay and diuturnidades per full year (art. 366(1) of the Código do Trabalho, as amended by Lei n.º 13/2023). Seniority before that date keeps the earlier rate: 12 days a year from 1 October 2013.",
         "methodTransitional": "Older contracts keep the earlier rates for the time already worked (art. 5 of Lei n.º 69/2013). Before 1 November 2011: one month per year until 31 October 2012, then 20 days a year until 30 September 2013. From 1 November 2011 to 30 September 2013: 20 days a year until 30 September 2013. From 1 October 2013 to 30 April 2023 every contract counts 12 days a year, except that the first three years of seniority count 18 days when the contract was less than three years old on 1 October 2013. From 1 May 2023 every year counts 14 days.",
-        "methodCaps": "The monthly amount cannot exceed 20 times the minimum wage ({{baseCap}} with the 2026 minimum wage of {{rmmg}}), and the whole compensation cannot exceed 12 monthly amounts, at most {{totalCapRmmg}} (240 times the minimum wage). When the part up to 30 September 2013 already reaches that cap, the later periods are not added.",
+        "methodCaps": "The monthly amount cannot exceed 20 times the minimum wage in force on the termination date, and the whole compensation cannot exceed 12 monthly amounts, at most 240 times the minimum wage. In 2027 (minimum wage of {{rmmg}}) that is {{baseCap}} a month and {{totalCapRmmg}} in all; in 2026 ({{rmmg2026}}), {{baseCap2026}} and {{totalCap2026}}. When the part up to 30 September 2013 already reaches that cap, the later periods are not added.",
         "methodFraction": "An incomplete year counts proportionally: the calculator counts whole anniversaries of the start date plus the days since the last one over the days of that year. The termination date counts as a day worked.",
         "methodTax": "Information only, not part of the figure: part of a termination payment can be excluded from IRS under art. 2(4) of the CIRS, up to a limit tied to your regular pay over the last 12 months and your years of seniority. The rest is taxable income. Ask the Tax Authority or an accountant for the exact limit in your case.",
         "methodBudget": "The compensation is a one-off amount. Spreading it over your upcoming months, together with any unemployment benefit you are entitled to, shows how long it covers your spending.",
@@ -5198,7 +5211,7 @@
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Budget",
         "supportedTitle": "Supported",
-        "supported": "Collective dismissal, extinction of the post and unsuitability of the worker on a permanent contract, and the expiry of a fixed-term contract of certain or uncertain term, with termination in 2026.",
+        "supported": "Collective dismissal, extinction of the post and unsuitability of the worker on a permanent contract, and the expiry of a fixed-term contract of certain or uncertain term, with termination in 2026 or 2027.",
         "unsupportedTitle": "Not supported",
         "unsupportedFixedTerm": "Fixed-term contracts that expired before 1 May 2023 (18 days a year under the earlier text), early termination of a fixed-term contract, and expiry caused by the worker's own declaration.",
         "unsupportedJustCause": "Dismissal with just cause (disciplinary), which follows different rules.",
@@ -5209,13 +5222,14 @@
         "sourceLaw69": "Lei n.º 69/2013, of 30 August (Diário da República): new wording of art. 366 and the transitional regimes of arts. 5 and 6",
         "sourceCode": "Código do Trabalho, consolidated text (Diário da República): arts. 147, 148, 149, 344, 345 and 366",
         "sourceDgert": "DGERT: compensation for collective dismissal (art. 366)",
-        "reviewed": "Rules reviewed on 20 November 2026 against the Diário da República: the consolidated Código do Trabalho (arts. 147, 148, 149, 344, 345 and 366), Lei n.º 93/2019 (arts. 11 and 13), Lei n.º 13/2023 (art. 35) and Lei n.º 69/2013 (arts. 5 and 6), with the 2026 minimum wage of 920 euros (Decreto-Lei n.º 139/2025). The 14 days count only for seniority from 1 May 2023, as art. 35(2) of Lei n.º 13/2023 sets. The 24 days of a fixed-term expiry count for the whole contract: that reading of art. 35(1) is the one in the IGeFE note, and a court could read it differently for contracts signed before 1 May 2023. Educational, not legal advice.",
-        "methodFixedTerm": "Expiry of a fixed-term contract (arts. 344(2) and 345(4) of the Código do Trabalho, as amended by Lei n.º 13/2023): 24 days of base pay and diuturnidades per full year of seniority, calculated as in art. 366. The daily amount, the 20 times minimum wage cap on the monthly amount, the cap of 12 monthly amounts and the proportional fraction of a year all apply. Art. 35(1) of Lei n.º 13/2023 submits contracts signed before 1 May 2023 to the new text, and its art. 35(2) limits only the 14 days of art. 366(1) to the time from that date. The IGeFE note of 5 July 2023 reads this as 24 days for every contract that expires from 1 May 2023: its example of a contract from 1 September 2021 to 31 August 2023 counts all 730 days at 24 days. So the whole duration counts at 24 days, and the rates of permanent contracts (12, 14, 18 and 20 days) do not apply. A fixed-term contract lasts at most two years, or four with an uncertain term (art. 148), so one that keeps to those limits and expires in 2026 was not signed before 1 October 2013 and the transitional rules of art. 6 of Lei n.º 69/2013 do not apply.",
+        "reviewed": "Rules reviewed on 20 November 2026 against the Diário da República: the consolidated Código do Trabalho (arts. 147, 148, 149, 344, 345 and 366), Lei n.º 93/2019 (arts. 11 and 13), Lei n.º 13/2023 (art. 35) and Lei n.º 69/2013 (arts. 5 and 6), with the 2026 minimum wage of 920 euros (Decreto-Lei n.º 139/2025). On 1 January 2027 we checked art. 366 again and added the 2027 minimum wage, 970 euros (Decreto-Lei n.º 236-B/2026). The 14 days count only for seniority from 1 May 2023, as art. 35(2) of Lei n.º 13/2023 sets. The 24 days of a fixed-term expiry count for the whole contract: that reading of art. 35(1) is the one in the IGeFE note, and a court could read it differently for contracts signed before 1 May 2023. Educational, not legal advice.",
+        "methodFixedTerm": "Expiry of a fixed-term contract (arts. 344(2) and 345(4) of the Código do Trabalho, as amended by Lei n.º 13/2023): 24 days of base pay and diuturnidades per full year of seniority, calculated as in art. 366. The daily amount, the 20 times minimum wage cap on the monthly amount, the cap of 12 monthly amounts and the proportional fraction of a year all apply. Art. 35(1) of Lei n.º 13/2023 submits contracts signed before 1 May 2023 to the new text, and its art. 35(2) limits only the 14 days of art. 366(1) to the time from that date. The IGeFE note of 5 July 2023 reads this as 24 days for every contract that expires from 1 May 2023: its example of a contract from 1 September 2021 to 31 August 2023 counts all 730 days at 24 days. So the whole duration counts at 24 days, and the rates of permanent contracts (12, 14, 18 and 20 days) do not apply. A fixed-term contract lasts at most two years, or four with an uncertain term (art. 148), so one that keeps to those limits and expires in 2026 or 2027 was not signed before 1 October 2013 and the transitional rules of art. 6 of Lei n.º 69/2013 do not apply.",
         "sourceLaw13Text": "Lei n.º 13/2023, of 3 April (Diário da República): new wording of arts. 344(2), 345(4) and 366(1) of the Código do Trabalho and art. 35 on its application in time",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5 July 2023): 24 days for every fixed-term contract that expires from 1 May 2023, whatever its signing date",
         "methodDurationLimit": "Maximum duration (art. 148 of the Código do Trabalho, as amended by Lei n.º 93/2019): 2 years with a certain term, renewals included, and 4 years with an uncertain term. A certain-term contract can be renewed up to three times, and the renewals together cannot last longer than the first period (art. 149(4)). Earlier fixed-term contracts and temporary agency work in the same job, and service contracts for the same work, with the same employer also count towards the 2 years (art. 148(6)). Contracts signed before 1 October 2019 keep the earlier limits (art. 11(4) of Lei n.º 93/2019): 3 years with a certain term (18 months for a first job seeker and 2 years in the other cases of art. 140(4)) and 6 years with an uncertain term; the calculator takes the start date as the signing date. When the dates pass the limit, the calculator warns that the contract would likely be open-ended (art. 147(2)(b)) and that ending it would be a dismissal, but still shows the expiry figure. For a certain-term contract you can also enter the number of renewals, the length of the first period and the months of earlier contracts for the same job, and the warning then covers those rules too: more than three renewals, renewals longer in total than the first period (art. 147(2)(a)), or earlier contracts that bring the 2-year limit forward. Contracts signed before 1 October 2019 could be renewed three times with no limit on how long the renewals last (initial wording of art. 148(1)), and earlier contracts count towards their 3 years (initial wording of art. 148(5)). Earlier contracts do not count towards the limit of an uncertain term.",
         "sourceLaw93": "Lei n.º 93/2019, of 4 September (Diário da República): new wording of arts. 148 and 149 of the Código do Trabalho, its application in time (art. 11(4)) and entry into force on 1 October 2019 (art. 13)",
-        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), with its initial 2009 wording: the limits for contracts signed before 1 October 2019"
+        "sourceArt148": "Código do Trabalho, art. 148 (Diário da República), with its initial 2009 wording: the limits for contracts signed before 1 October 2019",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027"
       },
       "nextStepHeadline": "Plan the payout before it arrives",
       "nextStepDescription": "WonderMoney shows your accounts and monthly spending together, so you can spread a severance payment over the months ahead.",
@@ -5828,7 +5842,7 @@
           "title": "Data and sources",
           "tariffs": "Regulated tariffs: ERSE (Entidade Reguladora dos Serviços Energéticos), the transitional sales tariffs for low-voltage households up to 20.7 kVA in mainland Portugal, in force since {{from}}, plus the audiovisual contribution, electricity tax and VAT rules from ERSE's own documents. Read on {{checked}}. ERSE can change the energy price every quarter.",
           "eurostat": "Price index: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), band DC (2,500 to 4,999 kWh a year), all taxes and levies included, in euro per kWh, from {{firstPeriod}} to {{lastPeriod}}. Eurostat updated the dataset on {{updated}} and this page's copy was built on {{fetched}}.",
-          "tariffsLink": "ERSE, tariffs and prices for 2026 (Directive 4/2026)",
+          "tariffsLink": "ERSE, tariffs and prices for 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, price simulator manual (bill charges)",
           "vatLink": "ERSE, VAT on the electricity bill",
           "eurostatLink": "Eurostat, table nrg_pc_204",
@@ -6199,6 +6213,7 @@
         },
         "breakdownCaption": "Breakdown of {{offer}}",
         "socialNotApplied": "The social tariff applies up to {{kva}} kVA only, so it is not counted at this power.",
+        "fewerSuppliers": "ERSE's list of {{date}} has fewer suppliers than usual. Yours may not be in it.",
         "countPerSupplier": "{{count}} suppliers · {{kwh}} a year",
         "detailsClose": "Hide details"
       },
@@ -6256,6 +6271,7 @@
       },
       "source": {
         "asOf": "Offers: ERSE, export of {{date}} ({{offers}} offers from {{suppliers}} suppliers and the regulated tariff).",
+        "withheld": "Left out of the comparison: {{offers}}. The power price in ERSE's list is not the one in the supplier's contract sheet.",
         "negotiation": "Prices are the published ones, before any personal negotiation. Confirm the offer with the supplier before you sign.",
         "indexed": "Indexed prices are ERSE's estimates for the coming months, not a fixed price.",
         "indexedMarket": "Indexed offers with a published formula: real cost with OMIE's Portuguese prices from {{period}}, weighted by the E-REDES BTN C consumption profile, with E-REDES and REN network losses and today's access tariffs. It is what they would have cost, not a forecast. The others stay on ERSE's estimate.",
@@ -6754,7 +6770,7 @@
         "scopeBody": "Wear and maintenance, parking, ferries, charging session or charging card fees, and any toll you do not enter: the calculator does not work tolls out for a route. The price stays the same for the whole trip.",
         "sourcesTitle": "Sources",
         "sourceDgeg": "DGEG: daily average price of road fuels (mainland Portugal)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulated electricity prices from {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulated electricity prices from {{erseFrom}}",
         "sourceErseCharges": "ERSE: price simulator manual, with the IEC and the bill's other charges",
         "sourceErseVat": "ERSE: how VAT applies to the electricity bill",
         "sourceTolls": {
@@ -6888,7 +6904,7 @@
         },
         "tariffLink": "Compare electricity tariffs for your whole consumption",
         "sourcesTitle": "Sources",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: regulated electricity prices from {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: regulated electricity prices from {{erseFrom}}",
         "sourceErseCharges": "ERSE: price simulator manual, with the IEC",
         "sourceErseVat": "ERSE: how VAT applies to the electricity bill",
         "sourceLabel": "{{appliance}}:",
@@ -7952,7 +7968,7 @@
       "title": "Rent update calculator",
       "shortName": "Rent update",
       "description": "Apply the year's official coefficient to your rent and see the new rent, the increase, what it adds to the year's budget and what is left after the IRS withheld.",
-      "pageTitle": "Portugal rent update calculator 2026",
+      "pageTitle": "Portugal rent update calculator 2027",
       "pageDescription": "Work out the new rent with the year's coefficient or the accumulated ones, the monthly and yearly increase, the IRS withheld and the NRAU limits.",
       "subtitle": "Enter the rent, how often it is paid and the year of the update. See the official coefficient, the new rent and what it costs over the year.",
       "fields": {
@@ -7994,7 +8010,7 @@
       "tenantOptions": {
         "individual": "Private individual, no withholding",
         "company": "Company with organised accounting, 25% withheld",
-        "companyModerate": "Company, moderate rent, 10% withheld"
+        "companyModerate": "Company, moderate rent (10% until 2026 only)"
       },
       "capsSection": {
         "title": "A rent from before 1990 (optional)",
@@ -8024,6 +8040,8 @@
         "yearsTitle": "The coefficients you are applying",
         "overThreeYears": "More than three years have gone by since you could first have updated. The Civil Code only allows the coefficients of three years (article 1077, no. 2, alínea d)), so check which ones still apply.",
         "moderateAboveLimit": "The monthly rent is above the {{limit}} of a moderate rent, so the 10% rate does not apply and the general {{rate}} rate stands (Estatuto dos Benefícios Fiscais, article 45.º-C).",
+        "moderateRevoked": "25% is withheld from rent paid since 1 January 2027: article 106.º, no. 1, of Lei n.º 71-D/2026 revoked the 10% rate for moderate rents. The tax authority's own pages may still show the old text.",
+        "moderateUntil2026": "The 10% only covers rent paid up to 31 December 2026. From rent paid since 1 January 2027, 25% is withheld, because article 106.º, no. 1, of Lei n.º 71-D/2026 revoked that rate. The tax authority's own pages may still show the old text.",
         "rounding": "The rent is rounded up to the next cent once, at the end of the calculation, as NRAU article 25 requires; the IRS withheld is rounded to the nearest cent. Everything in euros.",
         "coverage": "An estimate for free-market residential leases with the {{year}} coefficient. Not legal or tax advice.",
         "oldRentReference": "On a lease from before 1990 that stayed outside the NRAU, 1/15 of the VPT comes to {{reference}} a month (Decreto-Lei n.º 132/2023, articles 3 and 5).",
@@ -8051,7 +8069,7 @@
           "accumulated": "Where the rent did not go up for years, those years' coefficients are multiplied and the product applied once. The Civil Code allows the coefficients of three years, counted from the date you could first have updated (article 1077, no. 2, alínea d)).",
           "rounding": "The rent that comes out of the update is rounded up to the next whole cent (article 25 of the NRAU). The calculator does the same, so it never quotes a rent below the one the law allows.",
           "periodicity": "The coefficient is yearly. On a quarterly, half-yearly or yearly rent the calculator applies it to the amount of each period, shows the monthly equivalent and counts the year's payments for the yearly cost.",
-          "withholding": "A company with organised accounting withholds IRS from the rent: 25% as a rule (CIRS article 101, no. 1, alínea e)) and 10% where the lease is for housing only and the monthly rent stays within {{limit}} (alínea f) and Estatuto dos Benefícios Fiscais article 45.º-C, up to 31 December 2029). Nothing is withheld when each payment's retention comes to less than {{threshold}} (article 101.º-B, no. 1, alínea d)). In the example, with a company as the tenant, {{withheld}} is withheld and {{net}} reaches the landlord.",
+          "withholding": "A company with organised accounting withholds 25% IRS when it pays the rent (CIRS article 101, no. 1, alínea e)). Up to 31 December 2026 the rate was 10% where the lease was for housing only and the monthly rent stayed within {{limit}} (alínea f) and Estatuto dos Benefícios Fiscais article 45.º-C). Article 106.º, no. 1, of Lei n.º 71-D/2026 revoked that rate from 1 January 2027; the tax authority's own pages may still show the old text. Nothing is withheld when each payment's retention comes to less than {{threshold}} (article 101.º-B, no. 1, alínea d)). In the example, with a company as the tenant, {{withheld}} is withheld and {{net}} reaches the landlord.",
           "annual": "The impact on the budget is one period's increase times the year's payments, and the yearly cost is the new rent times those payments. Other charges over the year are left out."
         },
         "oldRentTitle": "Rents from before 1990",
@@ -8068,7 +8086,8 @@
         "sourceNrau": "Lei n.º 6/2006 (NRAU): the coefficient, the rounding and old rents",
         "sourceCivilCode": "Código Civil, article 1077: the yearly update and the missed coefficients",
         "sourceWithholding": "Código do IRS, article 101: the withholding on rent",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C and Decreto-Lei n.º 97/2026: the 10% rate and the moderate rent ceiling",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, article 45.º-C and Decreto-Lei n.º 97/2026: the 10% rate and the moderate rent ceiling, up to 31 December 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, article 106.º, no. 1: the 10% rate ends on 1 January 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: the landlord compensation and the rent limits",
         "nextCoefficient": "The coefficients on this page run from {{firstYear}} to {{lastYear}}. The {{lastYear}} one, {{lastCoefficient}}, came with {{lastAct}}; the {{nextYear}} one is published by 30 October {{lastYear}} (NRAU article 24, no. 2).",
         "reviewed": "Coefficients and limits reviewed on {{reviewed}}.",
@@ -8816,15 +8835,15 @@
     },
     "cryptoTax": {
       "title": "Crypto gains tax in Portugal",
-      "subtitle": "Estimate 2026 IRS on supported cash sales, with fees and the 365-day exclusion.",
-      "pageTitle": "Portugal crypto capital gains tax calculator 2026",
-      "pageDescription": "Estimate 28% IRS on supported 2026 crypto cash sales in Portugal. Compare taxable and excluded FIFO lots, deduct transaction fees and see a worked example.",
+      "subtitle": "Estimate 2026 or 2027 IRS on supported cash sales, with fees and the 365-day exclusion.",
+      "pageTitle": "Portugal crypto capital gains tax calculator 2026-2027",
+      "pageDescription": "Estimate 28% IRS on crypto cash sales in Portugal in 2026 or 2027. Compare taxable and excluded FIFO lots, deduct fees and see a worked example.",
       "nextStepHeadline": "Make room for the tax in your budget",
       "nextStepDescription": "Use the estimate to plan a tax reserve in WonderMoney alongside your other household expenses.",
       "nextStepCta": "Plan my budget in the app",
-      "scope": "For tax residents in mainland Portugal selling personally held, fungible cryptoassets that are not securities, bought directly for EUR and sold for EUR cash. This is a standalone 28% estimate for 2026 income, not a tax return.",
+      "scope": "For tax residents in mainland Portugal selling personally held, fungible cryptoassets that are not securities, bought directly for EUR and sold for EUR cash. This is a standalone 28% estimate for 2026 or 2027 income, not a tax return.",
       "sales": "Your FIFO sale lots",
-      "year": "Income year: 2026",
+      "year": "Income year: {{year}}",
       "lot": "Lot {{number}}",
       "add": "Add FIFO lot",
       "remove": "Remove lot",
@@ -8862,12 +8881,12 @@
         "scope": "Confirm this condition to use the estimate; otherwise this tool cannot assess your case.",
         "date": "Enter a valid calendar date from 2009 onwards.",
         "order": "Purchase must be on or before the sale.",
-        "year": "Only sales in the 2026 income year are supported.",
+        "year": "This sale is outside the income year {{year}}, set by the first sale. Use one year at a time, 2026 or 2027.",
         "amount": "Enter a finite amount from €0 to €100,000,000.",
         "empty": "Add at least one sale."
       },
       "result": {
-        "title": "2026 annual estimate",
+        "title": "{{year}} annual estimate",
         "tax": "Estimated IRS at 28%",
         "balance": "Balance included in tax",
         "taxable": "Positive taxable balance",
@@ -8892,19 +8911,20 @@
         "basis": "Cost basis and fees",
         "basisText": "Use the documented EUR purchase cost for the sold FIFO lot. The result is gross proceeds minus purchase cost minus necessary purchase and sale fees. Keep the evidence; the tool does not verify deductibility.",
         "taxYear": "The year of disposal",
-        "taxYearText": "The sale date determines the income year. Only sales from 1 January to 31 December 2026 belong in this balance; the return is filed the following year. This tool blocks dates outside 2026 rather than netting years together.",
+        "taxYearText": "The sale date determines the income year. Only sales of the same calendar year belong in one balance; the return is filed the following year. The first sale sets the year, 2026 or 2027, and the tool blocks sales from another year rather than netting years together.",
         "limitsTitle": "Accepted cases and limits",
         "limitsText": "Only the EUR cash sales described above. Swaps can defer taxation with carry-over basis under CIRS article 10(23); this tool does not reconstruct swap chains. Payments, gifts, transfers, NFTs, securities, rewards, business activity and exit tax require separate treatment. Residency or counterparty exceptions and preferential jurisdictions need individual review. Exclusion does not remove any reporting obligation.",
         "sourcesTitle": "Official rules and effective dates",
-        "reviewed": "2026 income rules, checked {{reviewed}}. The crypto rules began on 1 January 2023 (Law 24-D/2022, including article 220); article 10 was renumbered by Decree-Law 97/2026. Current article 10(24) retains old cross-references, so jurisdiction exceptions are outside this estimate.",
+        "reviewed": "Rules for 2026 and 2027 income, checked {{reviewed}}. The 2027 State Budget (Law 71-D/2026) keeps the 28% rate and the 365-day exclusion. The crypto rules began on 1 January 2023 (Law 24-D/2022, including article 220); article 10 was renumbered by Decree-Law 97/2026. Current article 10(24) retains old cross-references, so jurisdiction exceptions are outside this estimate.",
         "sourceGains": "CIRS article 10 — scope, timing, 365 days and swaps",
         "sourceBalance": "CIRS article 43 — annual balance and FIFO by provider",
         "sourceProceeds": "CIRS article 44 — disposal proceeds",
         "sourceFees": "CIRS article 51 — necessary expenses",
         "sourceRate": "CIRS article 72 — 28% and optional aggregation",
-        "sourceCommencement": "Law 24-D/2022 — commencement and pre-2023 holding time"
+        "sourceCommencement": "Law 24-D/2022 — commencement and pre-2023 holding time",
+        "sourceBudget2027": "Law 71-D/2026, article 92 — the CIRS articles the 2027 State Budget changes"
       },
-      "description": "Estimate 2026 IRS on supported cash sales, with fees and the 365-day exclusion.",
+      "description": "Estimate 2026 or 2027 IRS on supported cash sales, with fees and the 365-day exclusion.",
       "shortName": "Crypto gains tax"
     },
     "vatExemption": {
@@ -9324,7 +9344,7 @@
       "title": "Recibos Verdes contributions calculator",
       "shortName": "Recibos Verdes",
       "subtitle": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve.",
-      "scopeShort": "Portugal · 2026 contribution months · quarterly regime. Enter totals for all three income months, before IRS withholding and without VAT.",
+      "scopeShort": "Portugal · 2026 and 2027 contribution months · quarterly regime. Enter totals for all three income months, before IRS withholding and without VAT.",
       "fields": {
         "period": "Quarterly declaration month",
         "services": "Quarterly services received (70%)",
@@ -9351,7 +9371,7 @@
       },
       "conditions": {
         "ordinary": "Includes the €20 monthly minimum. An exemption is never inferred from low receipts alone.",
-        "employment": "Use only if all three months qualify: a different employer outside the same group, full social protection and an average employment salary of at least €537.13. Only relevant monthly income above €2,148.52 contributes; amounts below €5 are disregarded. No optional adjustment.",
+        "employment": "Use only if all three months qualify: a different employer outside the same group, full social protection and an average employment salary of at least {{ias}} (one IAS of {{year}}). Only relevant monthly income above {{iasFour}} contributes; amounts below €5 are disregarded. No optional adjustment.",
         "initial": "Only before the first registration takes effect, normally the first day of the 12th month after starting. No early coverage request or restart. Confirm your effective date with Social Security; the whole three-month period must precede it.",
         "pension": "Only with a legally compatible old-age or invalidity pension, or an occupational-risk pension with incapacity of at least 70%. Assume the exemption is already effective for all three months.",
         "lowIncome": "Only if Social Security has recognised the exemption after a preceding year of minimum contributions due to no or low income. Zero receipts this quarter alone do not qualify."
@@ -9377,21 +9397,22 @@
       "nextStepCta": "Plan the reserve in WonderMoney",
       "guide": {
         "exampleTitle": "Worked example: quarterly services of €6,000",
-        "example": "Receive {{receipts}} in January–March 2026 and declare it in April. At 70%, relevant income is {{relevant}}; divided by three, the monthly base is {{base}}. At 21.4% with no adjustment or exemption, contribute {{monthly}} for April, May and June. Pay in May, June and July: {{total}} in total. Reserve {{monthly}} each month.",
+        "example": "Receive {{receipts}} in January–March 2027 and declare it in April. At 70%, relevant income is {{relevant}}; divided by three, the monthly base is {{base}}. At 21.4% with no adjustment or exemption, contribute {{monthly}} for April, May and June. Pay in May, June and July: {{total}} in total. Reserve {{monthly}} each month.",
         "methodTitle": "How the estimate works",
-        "method": "Relevant income = 70% of ordinary services + 20% of goods and eligible hospitality. Divide by three, apply any permitted adjustment, cap the monthly base at 12 IAS (€6,445.56) and multiply by the category rate. Round the relevant income, monthly base and each payment to cents.",
-        "limits": "Ordinary contributions have a €20 monthly minimum. For qualifying concurrent employment, subtract 4 IAS (€2,148.52) from monthly relevant income, apply the cap and rate, and disregard contributions below €5. The €20 floor and optional adjustment do not apply to this excess.",
+        "method": "Relevant income = 70% of ordinary services + 20% of goods and eligible hospitality. Divide by three, apply any permitted adjustment, cap the monthly base at 12 IAS ({{cap}} in 2027, {{cap2026}} in 2026) and multiply by the category rate. Round the relevant income, monthly base and each payment to cents.",
+        "limits": "Ordinary contributions have a €20 monthly minimum. For qualifying concurrent employment, subtract 4 IAS ({{iasFour}} in 2027, {{iasFour2026}} in 2026) from monthly relevant income, apply the cap and rate, and disregard contributions below €5. The €20 floor and optional adjustment do not apply to this excess.",
         "scopeTitle": "Covered scenarios and limits",
         "scope": "Supports quarterly reporting, services, production/sales of goods and eligible hotel, restaurant and beverage services, including mixed receipts, at 21.4% or 25.2%. Exempt scenarios assume conditions hold throughout all three contribution months; they do not establish entitlement.",
         "excluded": "Excludes organised accounts using annual taxable profit, spouses/partners with a derived contribution base, CPAS, cross-border rules, annual corrections and special regimes. Do not enter rental income, local accommodation in a house/apartment, renewable electricity income, capital gains, investment grants or intellectual/industrial property income; optional inclusion of otherwise excluded income is not modelled.",
-        "transitions": "Partial-quarter starts, restarts, cessations and changes of exemption need a Social Security assessment. Q4 2026 receipts are declared in January 2027, outside these 2026 rules. December 2026 contributions paid in January 2027 still use the 2026 base. January 2026 reporting covers Q4 2025 receipts.",
+        "transitions": "Partial-quarter starts, restarts, cessations and changes of exemption need a Social Security assessment. Q4 2026 receipts are declared in January 2027 and set the contributions of January to March 2027, with the 2027 IAS. December 2026 contributions paid in January 2027 still use the 2026 base. January 2026 reporting covers Q4 2025 receipts.",
         "sourcesTitle": "Official sources and effective dates",
         "sourceGuide": "ISS practical guide 1009 v1.09 · 12 January 2026 · pages 8–10 and 14–19",
         "sourcePortal": "Social Security · independent workers",
-        "reviewed": "Rules effective for contribution months from 1 January to 31 December 2026; IAS €537.13 under Portaria 480-A/2025/1. Official sources checked on 2 December 2026. Recheck each January and after legal changes."
+        "sourceCode": "Código dos Regimes Contributivos · consolidated text · arts. 145, 155, 157, 162–164 and 168",
+        "reviewed": "Rules for contribution months of 2026 and 2027. The contribution month picks the IAS: {{ias}} in 2027 (Portaria 620-E/2026/1) and {{ias2026}} in 2026 (Portaria 480-A/2025/1). The code was checked on 1 January 2027; Social Security had not yet published a 2027 guide, and we found no new amount for the €20 minimum."
       },
       "description": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve.",
-      "pageTitle": "Recibos Verdes contributions calculator 2026",
+      "pageTitle": "Recibos Verdes contributions calculator 2027",
       "pageDescription": "Estimate Portuguese Social Security contributions from quarterly receipts and plan a monthly reserve."
     }
   },

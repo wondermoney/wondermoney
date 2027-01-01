@@ -13,7 +13,8 @@ import {
   HOME_PURCHASE_COSTS,
   HOME_PURCHASE_EXAMPLE,
   HOME_PURCHASE_LIMITS,
-  PURCHASE_TAXES_TABLE,
+  PURCHASE_TAXES_TABLES,
+  PURCHASE_TAX_YEARS,
   REGIONS,
   USES,
   YOUNG_LIMITS,
@@ -89,7 +90,7 @@ function PurchaseTaxesCalculator() {
 
   const result = calculation.ok ? calculation.result : null;
   const own = input.use === "ownPermanent";
-  const limits = YOUNG_LIMITS(input.region);
+  const limits = YOUNG_LIMITS(input.region, input.year);
   const youngValues = {
     full: formatMoney(locale, limits.full, { decimals: 0 }),
     partial: formatMoney(locale, limits.partial, { decimals: 0 }),
@@ -145,13 +146,14 @@ function PurchaseTaxesCalculator() {
     return {
       title: t(k("title")),
       reviewed: [
-        { date: PURCHASE_TAXES_TABLE.reviewedOn, label: t(p("purchaseTaxes.reviewedTaxes")) },
+        { date: PURCHASE_TAXES_TABLES[input.year].reviewedOn, label: t(p("purchaseTaxes.reviewedTaxes")) },
         { date: HOME_PURCHASE_COSTS.reviewedOn, label: t(p("purchaseTaxes.reviewedCharges")) },
       ],
       inputs: [
         {
           title: t(k("propertyTitle")),
           rows: [
+            { label: t(k("fields.year")), value: String(input.year) },
             amount("price"),
             amount("taxValue"),
             { label: t(k("fields.region")), value: t(k(`regions.${input.region}`)) },
@@ -198,7 +200,7 @@ function PurchaseTaxesCalculator() {
           notes: [t(k("result.beyondCash"), { amount: money(result.beyondCash) }), ...exemption],
         },
       ],
-      sources: purchaseTaxesSources(t),
+      sources: purchaseTaxesSources(t, [input.year]),
     };
   })();
 
@@ -219,6 +221,18 @@ function PurchaseTaxesCalculator() {
       <div className="space-y-6 rounded-card border border-border bg-background p-6">
         <fieldset className="space-y-4">
           <legend className="mb-3 text-lg font-semibold">{t(k("propertyTitle"))}</legend>
+          <RadioGroup
+            name="purchaseTaxes-year"
+            legend={t(k("fields.year"))}
+            value={String(input.year)}
+            options={PURCHASE_TAX_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+            onChange={(value) =>
+              setInput((current) => ({
+                ...current,
+                year: PURCHASE_TAX_YEARS.find((year) => String(year) === value) ?? current.year,
+              }))
+            }
+          />
           {field("price")}
           {field("taxValue")}
           <RadioGroup
@@ -332,8 +346,8 @@ function PurchaseTaxesCalculator() {
             <CalculatorNextSteps routeId="toolPurchaseTaxes" />
             <p className="text-xs text-muted-foreground">
               {t(k("result.tableNote"), {
-                year: String(PURCHASE_TAXES_TABLE.year),
-                date: PURCHASE_TAXES_TABLE.reviewedOn,
+                year: String(input.year),
+                date: PURCHASE_TAXES_TABLES[input.year].reviewedOn,
                 chargesDate: HOME_PURCHASE_COSTS.reviewedOn,
               })}
             </p>

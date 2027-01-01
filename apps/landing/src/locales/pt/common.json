@@ -3387,8 +3387,8 @@
       "shortName": "Dinheiro para comprar casa",
       "subtitle": "Soma tudo o que o dia da escritura leva, não só o IMT e o Imposto do Selo: a entrada, o registo predial, a avaliação do banco e as comissões dele, cada uma editável.",
       "description": "Soma o dinheiro necessário no dia da escritura: IMT, Imposto do Selo, registo, avaliação e encargos do banco.",
-      "pageTitle": "Dinheiro para comprar casa em Portugal (2026)",
-      "pageDescription": "O dinheiro que precisas no dia da escritura: IMT e Imposto do Selo de 2026, registo, avaliação e encargos do banco.",
+      "pageTitle": "Dinheiro para comprar casa em Portugal (2027)",
+      "pageDescription": "O dinheiro que precisas no dia da escritura: IMT e Imposto do Selo de 2027, registo, avaliação e encargos do banco.",
       "propertyTitle": "Imóvel",
       "financingTitle": "Entrada e avaliação",
       "chargesTitle": "Registo e encargos do banco",
@@ -3410,7 +3410,8 @@
         "dossier": "Comissão de dossier",
         "appraisalFee": "Comissão de avaliação",
         "otherCharges": "Outros encargos do banco",
-        "young": "Cumpro as condições para jovens"
+        "young": "Cumpro as condições para jovens",
+        "year": "Ano da escritura"
       },
       "help": {
         "price": "O preço que fica na escritura.",
@@ -3491,7 +3492,9 @@
         "tableNote": "Até {{exempt}} o primeiro escalão é 0%. As habitações secundárias têm tabela própria, com 1% desde o primeiro euro. Os Açores e a Madeira têm tabelas próprias, com limites mais altos.",
         "sourcesTitle": "Fontes:",
         "sourceImt": "CIMT, artigo 17.º (Portal das Finanças)",
-        "sourceCircular": "Ofício Circulado 40129/2026: tabelas do IMT (Autoridade Tributária)",
+        "sourceCircular": "Ofício Circulado 40129/2026: tabelas do IMT de 2026 (Autoridade Tributária)",
+        "sourceLaw2027": "Lei n.º 71-D/2026, art. 110.º: escalões do IMT de 2027 (Diário da República)",
+        "sourceIslands": "Lei n.º 21/90: coeficiente dos Açores e da Madeira (Diário da República)",
         "sourceStamp": "Tabela Geral do Imposto do Selo (Portal das Finanças)",
         "sourceRegistration": "Custos dos serviços (IRN)",
         "sourceCgd": "Preçário da CGD: crédito à habitação (2.1)",
@@ -3505,7 +3508,7 @@
         "assumptionCharges": "Os encargos do banco partem do preçário da Caixa Geral de Depósitos em vigor desde {{cgdDate}}: estudo {{dossierDefault}}, avaliação {{appraisalDefault}}, formalização do contrato {{otherChargesDefault}}. O Millennium bcp cobra {{millenniumAppraisalDefault}} pela avaliação de um imóvel residencial (preçário em vigor desde {{millenniumDate}}). Cada banco publica o seu preçário, por isso edita cada campo. O Imposto do Selo sobre as comissões é 4% (verba 17.3.4).",
         "assumptionNotIncludedTerm": "Não incluído",
         "assumptionNotIncludedBody": "A escritura em si (escritura pública ou documento particular autenticado) e os honorários do notário ou do advogado, mudanças e mobiliário, o IMI que começas a pagar no ano seguinte, seguros, condomínio e o Imposto do Selo sobre juros ou sobre outros serviços do banco.",
-        "assumptionIslands": "Nos Açores e na Madeira a calculadora usa os limites regionais das tabelas IV a VI do Ofício Circulado 40129/2026, com as mesmas taxas do continente.",
+        "assumptionIslands": "Nos Açores e na Madeira os limites são os do continente multiplicados por 1,25 (Lei n.º 21/90), com as mesmas taxas. Os de 2026 são os das tabelas IV a VI do Ofício Circulado 40129/2026. A Autoridade Tributária ainda não tinha publicado as tabelas de 2027 a {{date}}, por isso arredondámos os limites ao euro, como nas de 2026.",
         "labels": {
           "vpt": "VPT",
           "stampPurchase": "Imposto do Selo da compra",
@@ -3543,12 +3546,12 @@
       "subtitle": "Vê que condições da garantia pública as tuas respostas cumprem e estima a prestação, os impostos da compra e o dinheiro necessário na escritura.",
       "description": "Estima um crédito habitação jovem: prestação, impostos e dinheiro na escritura.",
       "pageTitle": "Simulador de crédito habitação jovem: garantia e prestação",
-      "pageDescription": "Crédito habitação jovem 2026: vê as condições da garantia pública e estima a prestação, o IMT e o Selo com e sem isenção jovem e o dinheiro para a escritura.",
+      "pageDescription": "Crédito habitação jovem 2027: vê as condições da garantia pública e estima a prestação, o IMT e o Selo com e sem isenção jovem e o dinheiro para a escritura.",
       "checkTitle": "1. Garantia pública: que condições as tuas respostas cumprem",
       "checkIntro": "Apenas informativo. Esta lista mostra que condições as respostas abaixo cumprem; não diz se tens direito à garantia. Quem decide são o banco e o Estado.",
       "checkSummary": "{{met}} de {{total}} condições cumpridas pelas tuas respostas.",
       "checkNote": "Condições revistas em {{date}}. A garantia cobre até {{percent}}% do valor da transação, pelo que o financiamento pode chegar a 100%. Não altera a taxa de juro.",
-      "deadlineNotice": "A garantia do Estado para compradores até aos 35 anos só cobre contratos de crédito celebrados até 31 de dezembro de 2026. Vamos atualizar esta página quando forem conhecidas as regras para 2027.",
+      "deadlineNotice": "A garantia do Estado para compradores até aos 35 anos cobre contratos de crédito celebrados até 31 de dezembro de 2027 (Portaria n.º 564/2026/1).",
       "estimateTitle": "2. Estima o crédito e o dinheiro necessário",
       "years": "anos",
       "fields": {
@@ -3559,14 +3562,18 @@
         "price": "Preço de compra",
         "deposit": "Entrada",
         "annualRate": "Taxa de juro (TAN)",
-        "termYears": "Prazo do crédito"
+        "termYears": "Prazo do crédito",
+        "applicationYear": "Ano do pedido de crédito ao banco",
+        "year": "Ano da escritura"
       },
       "help": {
         "income": "Usado apenas na lista de condições. O limite é o topo do 8.º escalão de IRS.",
         "price": "O preço da escritura. A lista de condições também usa este valor.",
         "deposit": "O dinheiro que sai do teu bolso. Pode ser zero.",
         "annualRate": "Taxa anual nominal. A garantia não a reduz.",
-        "termYears": "Até 40 anos."
+        "termYears": "Até 40 anos.",
+        "applicationYear": "Conta o limite de rendimento em vigor no dia do pedido, mesmo que a escritura seja no ano seguinte.",
+        "year": "Define a tabela do IMT."
       },
       "status": {
         "met": "Cumprida",
@@ -3578,7 +3585,7 @@
         "ownHome": "A casa destina-se a habitação própria e permanente.",
         "otherProperty": "Não ser proprietário, total ou parcial, de outro imóvel para habitação.",
         "price": "A casa custa até {{maxPrice}}.",
-        "income": "Rendimento coletável anual até ao 8.º escalão de IRS ({{maxIncome}} em 2026)."
+        "income": "Rendimento coletável anual até ao 8.º escalão de IRS ({{maxIncome}} em pedidos de crédito feitos em {{year}})."
       },
       "errors": {
         "required": "Introduz um número válido.",
@@ -3607,7 +3614,7 @@
         "example": "Comprar uma casa de {{price}} sem entrada, com taxa de {{rate}} e prazo de {{years}} anos, implica pedir {{loan}} e pagar cerca de {{monthly}} por mês. O IMT e o Imposto do Selo somam {{taxesWithout}} sem isenção jovem e {{taxesWith}} com ela (fica só o selo do crédito). Com a isenção, o dinheiro necessário na escritura é {{cash}}.",
         "methodTitle": "Como funciona a estimativa",
         "methodPayment": "Crédito = preço menos entrada. A prestação mensal é a de um crédito de taxa fixa com prestações constantes, o mesmo motor do simulador de crédito habitação. O LTV é o crédito a dividir pelo preço.",
-        "methodTaxes": "O IMT e o Imposto do Selo vêm do simulador de impostos de compra de casa, para habitação própria e permanente no continente: a isenção jovem elimina ambos até ao limite total e cobra IMT a 8% sobre o excedente até ao limite parcial.",
+        "methodTaxes": "O IMT e o Imposto do Selo vêm do simulador de impostos de compra de casa, para habitação própria e permanente no continente: a isenção jovem elimina ambos até ao limite total e cobra IMT a 8% sobre o excedente até ao limite parcial. O exemplo usa a tabela do IMT de {{year}}.",
         "methodCash": "O dinheiro na escritura é a entrada mais os impostos. Mostramos com e sem isenção jovem.",
         "methodGuarantee": "A garantia não entra na prestação: apenas ajuda o banco a aceitar um LTV mais alto, até 100%, e a taxa é definida pelo banco.",
         "conditionsTitle": "Condições da garantia pública verificadas (Decreto-Lei n.º 44/2024)",
@@ -3615,11 +3622,13 @@
         "conditionHome": "A casa é comprada como habitação própria e permanente.",
         "conditionProperty": "Não ser proprietário, total ou parcial, de outro imóvel para habitação.",
         "conditionPrice": "A casa custa até {{maxPrice}} (a avaliação do banco pode reduzir o valor da transação).",
-        "conditionIncome": "Rendimento até ao 8.º escalão de IRS: {{maxIncome}} por ano em 2026 (eram 83 696 euros em 2025).",
-        "conditionDate": "Só contratos de crédito celebrados até 31 de dezembro de 2026 podem beneficiar (n.º 4 do art. 5.º da Portaria n.º 236-A/2024/1), e a garantia cobre até {{percent}}% do valor da transação durante um máximo de 10 anos.",
+        "conditionIncome": "Rendimento até ao 8.º escalão de IRS em vigor na data do pedido de crédito (n.º 1 do art. 4.º da Portaria n.º 236-A/2024/1): {{maxIncome}} por ano em pedidos feitos em 2027 e {{maxIncome2026}} em pedidos feitos em 2026.",
+        "conditionDate": "Só contratos de crédito celebrados até 31 de dezembro de 2027 podem beneficiar (n.º 4 do art. 5.º da Portaria n.º 236-A/2024/1, alterado pela Portaria n.º 564/2026/1), e a garantia cobre até {{percent}}% do valor da transação durante um máximo de 10 anos.",
         "sourceGovernment": "Governo de Portugal: Garantia Pública",
-        "sourcePortaria": "Portaria n.º 236-A/2024/1, n.º 4 do art. 5.º, versão consolidada no Diário da República: contratos celebrados até 31 de dezembro de 2026",
-        "review": "Condições revistas pela última vez em {{date}}. O limite de rendimento de 2026 é o limite superior do 8.º escalão de IRS do artigo 68.º do Código do IRS, atualizado em 3,51% pela Lei n.º 73-A/2025 (Orçamento do Estado para 2026). Os bancos decidem cada pedido.",
+        "sourcePortaria": "Portaria n.º 236-A/2024/1: condições e apuramento do rendimento (Diário da República)",
+        "sourceExtension": "Portaria n.º 564/2026/1: contratos celebrados até 31 de dezembro de 2027",
+        "sourceBrackets": "Lei n.º 71-D/2026, art. 92.º: escalões de IRS de 2027",
+        "review": "Condições revistas pela última vez em {{date}}. O limite de rendimento é o limite superior do 8.º escalão de IRS do artigo 68.º do Código do IRS: o de 2027 vem da Lei n.º 71-D/2026 (Orçamento do Estado para 2027) e o de 2026 da Lei n.º 73-A/2025. Os bancos decidem cada pedido.",
         "assumptionsTitle": "Pressupostos e limites",
         "assumptionBanks": "Os bancos avaliam o teu risco de crédito e podem recusar o crédito ou propor outras condições, independentemente da lista. Num crédito com dois titulares, ambos têm de cumprir as condições.",
         "assumptionRate": "A taxa é a que introduzires. A garantia não altera a taxa de juro.",
@@ -4360,13 +4369,14 @@
       "nextStepCta": "Usa a estimativa líquida num plano mensal"
     },
     "unemploymentBenefit": {
-      "title": "Simulador de subsídio de desemprego 2026",
+      "title": "Simulador de subsídio de desemprego 2027",
       "shortName": "Subsídio de desemprego",
-      "subtitle": "Estima o subsídio de desemprego mensal, durante quanto tempo o recebes e o total, com os limites de 2026.",
+      "subtitle": "Estima o subsídio de desemprego mensal, durante quanto tempo o recebes e o total, com os limites de 2026 e 2027.",
       "description": "Estima o teu subsídio de desemprego em Portugal: valor mensal, duração e total.",
-      "pageTitle": "Simulador de Subsídio de Desemprego 2026: Valor e Duração",
-      "pageDescription": "Estima o subsídio de desemprego em Portugal: 65% da remuneração de referência, limites do IAS de 2026, duração por idade e descontos e o rendimento reduzido.",
+      "pageTitle": "Simulador de Subsídio de Desemprego 2027: Valor e Duração",
+      "pageDescription": "Estima o subsídio de desemprego em Portugal: 65% da remuneração de referência, limites do IAS de 2026 e 2027, duração por idade e descontos e a quebra mensal.",
       "fields": {
+        "year": "Ano em que recebes o subsídio",
         "grossMonthly": "Salário bruto mensal",
         "allowances": "Subsídios de férias e de Natal",
         "age": "Idade quando ficaste desempregado/a",
@@ -4386,6 +4396,7 @@
         "singleParent": "Sou o único responsável do agregado"
       },
       "help": {
+        "year": "Os limites seguem o IAS do ano em que cada mês é pago, mesmo que o subsídio tenha começado no ano anterior.",
         "gross": "O salário base dos últimos meses, antes de Segurança Social e IRS. Os 12 meses contados incluem os subsídios de férias e de Natal.",
         "allowances": "Com 14 pagamentos o simulador conta 14 vezes o salário; em duodécimos conta 12 vezes, porque os subsídios já estão incluídos.",
         "age": "A tua idade no dia em que ficaste desempregado/a.",
@@ -4415,10 +4426,10 @@
         "estimate": "Uma estimativa para planear, não uma decisão. A Segurança Social calcula o valor real a partir das remunerações registadas.",
         "limit": {
           "none": "O valor é 65% da remuneração de referência; nenhum limite se aplicou.",
-          "max": "O valor atingiu o máximo de 2,5 vezes o IAS ({{max}} por mês).",
+          "max": "O valor atingiu o máximo de 2,5 vezes o IAS de {{year}} ({{max}} por mês).",
           "netCap": "O valor ficou limitado a 75% da remuneração de referência líquida estimada.",
-          "minimum": "O valor foi elevado ao mínimo, 1 IAS ({{ias}} por mês).",
-          "minimumWage": "O valor foi elevado a 1,15 vezes o IAS, o mínimo quando as remunerações usadas atingem o salário mínimo."
+          "minimum": "O valor foi elevado ao mínimo, 1 IAS ({{ias}} por mês em {{year}}).",
+          "minimumWage": "O valor foi elevado a 1,15 vezes o IAS de {{year}}, o mínimo quando as remunerações usadas atingem o salário mínimo."
         }
       },
       "checklist": {
@@ -4432,15 +4443,15 @@
       },
       "guide": {
         "exampleTitle": "Exemplo",
-        "example": "Uma pessoa de {{age}} anos, com {{gross}} por mês em 14 pagamentos, com {{months}} meses e {{years}} anos de registo de remunerações nos últimos 20 e que vive sozinha. A remuneração de referência é {{reference}} por dia, pelo que 65% durante 30 dias dá {{monthly}} por mês ({{daily}} por dia). O período é de {{base}} dias mais {{extra}} dias de acréscimo, {{days}} dias no total, ou seja, cerca de {{total}} em todo o período. Face a uma remuneração líquida estimada de {{net}} por mês, a quebra de rendimento é de {{drop}} por mês.",
+        "example": "Uma pessoa de {{age}} anos, com {{gross}} por mês em 14 pagamentos, com {{months}} meses e {{years}} anos de registo de remunerações nos últimos 20 e que vive sozinha. A remuneração de referência é {{reference}} por dia, pelo que 65% durante 30 dias dá {{calculated}}. Passa o limite de 75% da remuneração de referência líquida, por isso o subsídio fica em {{monthly}} por mês ({{daily}} por dia). O período é de {{base}} dias mais {{extra}} dias de acréscimo, {{days}} dias no total, ou seja, cerca de {{total}} em todo o período. Face a uma remuneração líquida estimada de {{net}} por mês, a quebra de rendimento é de {{drop}} por mês.",
         "methodTitle": "Como funciona a estimativa",
         "methodReference": "A remuneração de referência (RR) é o total das remunerações registadas nos 12 meses mais antigos dos 14 meses anteriores ao mês do desemprego, incluindo os subsídios de férias e de Natal, a dividir por 360. O simulador usa 14 ou 12 vezes o salário mensal.",
         "methodAmount": "O subsídio diário é 65% da RR. O valor mensal corresponde a 30 dias.",
-        "methodLimits": "O subsídio mensal não pode ultrapassar 2,5 vezes o IAS ({{max}} em 2026) nem 75% da RR líquida, nem ser inferior a 1 IAS ({{ias}}), exceto se a RR líquida for inferior ao IAS. O mínimo de 1 IAS prevalece sobre o limite de 75%, mas o subsídio nunca excede a própria RR líquida (art. 29.º do Decreto-Lei n.º 220/2006). Quando as remunerações usadas são pelo menos iguais ao salário mínimo ({{rmmg}}), o mínimo é 1,15 IAS.",
-        "methodNet": "A RR líquida é a RR menos 11% de Segurança Social e a taxa de retenção de IRS (art. 29.º, n.º 4, do Decreto-Lei n.º 220/2006). A taxa vem das tabelas de retenção para o teu agregado, de acordo com a RR líquida. O simulador procura nas tabelas de 2026 do continente o valor da RR menos 11% e aplica essa taxa a toda a RR, como solteiro/a, ou como casado/a com dois titulares se o/a parceiro/a estiver no agregado.",
+        "methodLimits": "O subsídio mensal não pode ultrapassar 2,5 vezes o IAS ({{max}} em 2027, {{max2026}} em 2026) nem 75% da RR líquida, nem ser inferior a 1 IAS ({{ias}} em 2027, {{ias2026}} em 2026), exceto se a RR líquida for inferior ao IAS. O mínimo de 1 IAS prevalece sobre o limite de 75%, mas o subsídio nunca excede a própria RR líquida (art. 29.º do Decreto-Lei n.º 220/2006). Quando as remunerações usadas são pelo menos iguais ao salário mínimo ({{rmmg}} em 2027, {{rmmg2026}} em 2026), o mínimo é 1,15 IAS. Um novo IAS conta desde o dia em que produz efeitos (art. 35.º), por isso um subsídio que começou em 2026 tem os limites de 2027 desde janeiro de 2027. O total mantém até ao fim os limites do ano que escolheres.",
+        "methodNet": "A RR líquida é a RR menos 11% de Segurança Social e a taxa de retenção de IRS (art. 29.º, n.º 4, do Decreto-Lei n.º 220/2006). A taxa vem das tabelas de retenção para o teu agregado, de acordo com a RR líquida. O simulador procura nas tabelas de 2026 do continente o valor da RR menos 11% e aplica essa taxa a toda a RR, como solteiro/a, ou como casado/a com dois titulares se o/a parceiro/a estiver no agregado. As tabelas de 2027 não estavam publicadas a 1 de janeiro de 2027, por isso as de 2026 servem para os dois anos.",
         "methodIncrease": "O subsídio aumenta 10% quando ambos os elementos do casal estão desempregados e inscritos, ou é o único responsável, e há filhos ou dependentes. Tem de ser pedido. O simulador aplica-o ao valor já limitado e nunca acima de 2,5 IAS.",
         "methodDuration": "A duração depende da idade e dos meses com registo de remunerações, com dias a mais por cada 5 anos completos com registo nos últimos 20: 30 dias até aos 39 anos, 45 dias dos 40 aos 49 e 60 dias a partir dos 50.",
-        "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o guia prático da Segurança Social de 2026 não a refere.",
+        "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o art. 28.º do Decreto-Lei n.º 220/2006, no texto consolidado, já não a prevê.",
         "methodTax": "O guia da Segurança Social diz que o subsídio não tem de ser declarado em IRS. Confirma o teu caso junto da Autoridade Tributária.",
         "methodBudget": "O subsídio mensal é o rendimento com que deves planear. Compara-o com o salário líquido para veres a quebra e depois vê durante quanto tempo as poupanças cobrem a diferença.",
         "methodFormulasLabel": "Fórmulas",
@@ -4459,14 +4470,16 @@
         "methodBudgetTerm": "Orçamento",
         "unsupportedTitle": "Não suportado",
         "unsupportedTransitional": "A tabela transitória para quem já cumpria o prazo de garantia a 31 de março de 2012 e não esteve desempregado desde então. O simulador usa só a tabela geral.",
-        "unsupportedSocial": "O subsídio social de desemprego, que segundo o guia só pode ser pedido até 30 de dezembro de 2026.",
+        "unsupportedSocial": "O subsídio social de desemprego: o Decreto-Lei n.º 166/2026 revogou os seus montantes com efeitos a 31 de dezembro de 2026 e criou a prestação social única.",
         "unsupportedSelfEmployed": "Trabalhadores independentes, gerentes e administradores, subsídio de desemprego parcial, professores com regras próprias e ex-pensionistas de invalidez.",
         "unsupportedOther": "Salários que variaram muito nos 12 meses contados, períodos sem remunerações registadas nesse intervalo, outros rendimentos e o pagamento único para criar o próprio emprego.",
         "sourcesTitle": "Fontes",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 de outubro de 2026), que refere também o IAS de 2026 de 537,13 euros (Portaria n.º 480-A/2025/1) e o salário mínimo de 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, na redação atual: regime de proteção no desemprego",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, texto consolidado: regime de proteção no desemprego",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: majoração de 10% para agregados com filhos e mínimo de 1,15 IAS",
-        "reviewed": "Regras e valores de 2026 revistos a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026), à página do serviço no gov.pt (atualizada a 19 de outubro de 2026) e ao texto do art. 29.º do Decreto-Lei n.º 220/2006 (lido numa cópia secundária, não na versão consolidada oficial). A ordem dos limites segue esse artigo; a ordem da majoração de 10% em relação aos limites não vem nas fontes que lemos, por isso é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado. O fim da redução de 10% ao fim de 180 dias vem do guia e da imprensa, não da lei consolidada."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
+        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites, por isso aplicá-los no fim é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
       },
       "nextStepHeadline": "Antes de o rendimento baixar, planeia a almofada",
       "nextStepDescription": "O WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",
@@ -5097,11 +5110,11 @@
       }
     },
     "dismissalCompensation": {
-      "title": "Simulador de compensação por despedimento 2026",
+      "title": "Simulador de compensação por despedimento 2027",
       "shortName": "Compensação por despedimento",
       "subtitle": "Estima a compensação por despedimento coletivo, extinção do posto de trabalho ou inadaptação num contrato sem termo, ou pela caducidade de um contrato a termo, com os limites e as taxas.",
       "description": "Estima a tua compensação por despedimento ou por caducidade de contrato a termo em Portugal: taxas, limites e plano de recebimento.",
-      "pageTitle": "Simulador de compensação por despedimento 2026",
+      "pageTitle": "Simulador de compensação por despedimento 2027",
       "pageDescription": "Estima a compensação por despedimento coletivo, extinção do posto ou fim de contrato a termo (12 a 30 dias por ano de antiguidade), com o limite de 12 meses.",
       "fields": {
         "baseMonthly": "Retribuição base mensal (bruta)",
@@ -5134,7 +5147,7 @@
         "invalidDate": "Indica uma data válida.",
         "endBeforeStart": "A data de cessação não pode ser anterior à data de início.",
         "startFuture": "O contrato não pode começar no futuro.",
-        "endOutsideYear": "Esta estimativa cobre cessações em {{year}}, o ano do salário mínimo usado nos limites.",
+        "endOutsideYear": "Esta estimativa cobre cessações em {{year}}: os limites usam o salário mínimo desse ano.",
         "summary": "Verifica os campos assinalados para veres a estimativa.",
         "wholeNumber": "Indica um número inteiro de {{min}} a {{max}}, ou deixa em branco."
       },
@@ -5163,7 +5176,7 @@
         },
         "caps": {
           "none": "Não foi aplicado nenhum limite.",
-          "monthlyBase": "O valor mensal foi limitado a 20 vezes o salário mínimo ({{limit}}; o salário mínimo é {{rmmg}}).",
+          "monthlyBase": "O valor mensal foi limitado a 20 vezes o salário mínimo ({{limit}}; o salário mínimo de {{year}} é {{rmmg}}).",
           "total": "A compensação foi limitada a 12 valores mensais ({{cap}}).",
           "earlyPart": "A parte até 30 de setembro de 2013 já atinge o limite de {{cap}}, por isso o período seguinte não é somado."
         },
@@ -5179,7 +5192,7 @@
         "methodBase": "A base é a retribuição base mensal mais as diuturnidades. O valor diário é esse valor mensal dividido por 30.",
         "methodRates": "Para a antiguidade a partir de 1 de maio de 2023, a compensação é de 14 dias de retribuição base e diuturnidades por cada ano completo (art. 366.º, n.º 1, do Código do Trabalho, na redação da Lei n.º 13/2023). A antiguidade anterior mantém a taxa antiga: 12 dias por ano desde 1 de outubro de 2013.",
         "methodTransitional": "Os contratos mais antigos mantêm as taxas anteriores para o tempo já trabalhado (art. 5.º da Lei n.º 69/2013). Antes de 1 de novembro de 2011: um mês por ano até 31 de outubro de 2012 e depois 20 dias por ano até 30 de setembro de 2013. De 1 de novembro de 2011 a 30 de setembro de 2013: 20 dias por ano até 30 de setembro de 2013. De 1 de outubro de 2013 a 30 de abril de 2023 todos os contratos contam 12 dias por ano, exceto que os três primeiros anos de antiguidade contam 18 dias quando o contrato tinha menos de três anos a 1 de outubro de 2013. A partir de 1 de maio de 2023 cada ano conta 14 dias.",
-        "methodCaps": "O valor mensal não pode exceder 20 vezes o salário mínimo ({{baseCap}} com o salário mínimo de {{rmmg}} em 2026) e a compensação total não pode exceder 12 valores mensais, no máximo {{totalCapRmmg}} (240 vezes o salário mínimo). Quando a parte até 30 de setembro de 2013 já atinge esse limite, os períodos seguintes não são somados.",
+        "methodCaps": "O valor mensal não pode exceder 20 vezes o salário mínimo em vigor na data da cessação, e a compensação total não pode exceder 12 valores mensais, no máximo 240 vezes o salário mínimo. Em 2027 (salário mínimo de {{rmmg}}) são {{baseCap}} por mês e {{totalCapRmmg}} no total; em 2026 ({{rmmg2026}}), {{baseCap2026}} e {{totalCap2026}}. Quando a parte até 30 de setembro de 2013 já atinge esse limite, os períodos seguintes não são somados.",
         "methodFraction": "Um ano incompleto conta proporcionalmente: o simulador conta os aniversários completos da data de início mais os dias desde o último, a dividir pelos dias desse ano. A data de cessação conta como dia trabalhado.",
         "methodTax": "Só como informação, não entra no valor: parte da indemnização pode ficar excluída de IRS ao abrigo do art. 2.º, n.º 4, do CIRS, até um limite ligado à remuneração regular dos últimos 12 meses e aos anos de antiguidade. O resto é rendimento tributável. Pergunta à Autoridade Tributária ou a um contabilista qual é o limite exato no teu caso.",
         "methodBudget": "A compensação é um valor único. Repartires o valor pelos próximos meses, juntamente com o subsídio de desemprego a que tenhas direito, mostra quanto tempo cobre as tuas despesas.",
@@ -5200,7 +5213,7 @@
         "methodTaxTerm": "IRS",
         "methodBudgetTerm": "Orçamento",
         "supportedTitle": "Situações cobertas",
-        "supported": "Despedimento coletivo, extinção do posto de trabalho e inadaptação do trabalhador num contrato sem termo, e caducidade de contrato a termo, certo ou incerto, com cessação em 2026.",
+        "supported": "Despedimento coletivo, extinção do posto de trabalho e inadaptação do trabalhador num contrato sem termo, e caducidade de contrato a termo, certo ou incerto, com cessação em 2026 ou 2027.",
         "unsupportedTitle": "Não cobre",
         "unsupportedFixedTerm": "Contratos a termo que caducaram antes de 1 de maio de 2023 (18 dias por ano no texto anterior), cessação antecipada de contrato a termo e caducidade provocada por declaração do próprio trabalhador.",
         "unsupportedJustCause": "O despedimento com justa causa (disciplinar), que segue outras regras.",
@@ -5211,13 +5224,14 @@
         "sourceLaw69": "Lei n.º 69/2013, de 30 de agosto (Diário da República): nova redação do art. 366.º e regimes transitórios dos arts. 5.º e 6.º",
         "sourceCode": "Código do Trabalho, texto consolidado (Diário da República): arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º",
         "sourceDgert": "DGERT: compensação por despedimento coletivo (art. 366.º)",
-        "reviewed": "Regras revistas a 20 de novembro de 2026 com o Diário da República: o Código do Trabalho consolidado (arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º), a Lei n.º 93/2019 (arts. 11.º e 13.º), a Lei n.º 13/2023 (art. 35.º) e a Lei n.º 69/2013 (arts. 5.º e 6.º), com o salário mínimo de 2026 de 920 euros (Decreto-Lei n.º 139/2025). Os 14 dias contam só para a antiguidade desde 1 de maio de 2023, como manda o art. 35.º, n.º 2, da Lei n.º 13/2023. Os 24 dias da caducidade de contrato a termo contam para todo o contrato: é a leitura do art. 35.º, n.º 1, feita na nota do IGeFE, e um tribunal pode lê-lo de outra forma nos contratos celebrados antes de 1 de maio de 2023. Informação para aprender, não é aconselhamento jurídico.",
-        "methodFixedTerm": "Caducidade de contrato a termo (arts. 344.º, n.º 2, e 345.º, n.º 4, do Código do Trabalho, na redação da Lei n.º 13/2023): 24 dias de retribuição base e diuturnidades por cada ano completo de antiguidade, calculados como no art. 366.º. Aplicam-se o valor diário, o limite de 20 vezes o salário mínimo para o valor mensal, o limite de 12 valores mensais e a fração proporcional de um ano. O art. 35.º, n.º 1, da Lei n.º 13/2023 sujeita ao novo texto os contratos celebrados antes de 1 de maio de 2023, e o n.º 2 do mesmo artigo limita ao tempo a partir dessa data apenas os 14 dias do art. 366.º, n.º 1. A nota do IGeFE de 5 de julho de 2023 lê-o como 24 dias para todos os contratos que caduquem a partir de 1 de maio de 2023: o seu exemplo de um contrato de 1 de setembro de 2021 a 31 de agosto de 2023 conta os 730 dias a 24 dias. Assim, toda a duração conta a 24 dias, e as taxas dos contratos sem termo (12, 14, 18 e 20 dias) não se aplicam. Um contrato a termo dura no máximo dois anos, ou quatro se for a termo incerto (art. 148.º), por isso um contrato que respeite esse limite e caduque em 2026 não foi celebrado antes de 1 de outubro de 2013 e o regime transitório do art. 6.º da Lei n.º 69/2013 não se aplica.",
+        "reviewed": "Regras revistas a 20 de novembro de 2026 com o Diário da República: o Código do Trabalho consolidado (arts. 147.º, 148.º, 149.º, 344.º, 345.º e 366.º), a Lei n.º 93/2019 (arts. 11.º e 13.º), a Lei n.º 13/2023 (art. 35.º) e a Lei n.º 69/2013 (arts. 5.º e 6.º), com o salário mínimo de 2026 de 920 euros (Decreto-Lei n.º 139/2025). A 1 de janeiro de 2027 voltámos a confirmar o art. 366.º e juntámos o salário mínimo de 2027, 970 euros (Decreto-Lei n.º 236-B/2026). Os 14 dias contam só para a antiguidade desde 1 de maio de 2023, como manda o art. 35.º, n.º 2, da Lei n.º 13/2023. Os 24 dias da caducidade de contrato a termo contam para todo o contrato: é a leitura do art. 35.º, n.º 1, feita na nota do IGeFE, e um tribunal pode lê-lo de outra forma nos contratos celebrados antes de 1 de maio de 2023. Informação para aprender, não é aconselhamento jurídico.",
+        "methodFixedTerm": "Caducidade de contrato a termo (arts. 344.º, n.º 2, e 345.º, n.º 4, do Código do Trabalho, na redação da Lei n.º 13/2023): 24 dias de retribuição base e diuturnidades por cada ano completo de antiguidade, calculados como no art. 366.º. Aplicam-se o valor diário, o limite de 20 vezes o salário mínimo para o valor mensal, o limite de 12 valores mensais e a fração proporcional de um ano. O art. 35.º, n.º 1, da Lei n.º 13/2023 sujeita ao novo texto os contratos celebrados antes de 1 de maio de 2023, e o n.º 2 do mesmo artigo limita ao tempo a partir dessa data apenas os 14 dias do art. 366.º, n.º 1. A nota do IGeFE de 5 de julho de 2023 lê-o como 24 dias para todos os contratos que caduquem a partir de 1 de maio de 2023: o seu exemplo de um contrato de 1 de setembro de 2021 a 31 de agosto de 2023 conta os 730 dias a 24 dias. Assim, toda a duração conta a 24 dias, e as taxas dos contratos sem termo (12, 14, 18 e 20 dias) não se aplicam. Um contrato a termo dura no máximo dois anos, ou quatro se for a termo incerto (art. 148.º), por isso um contrato que respeite esse limite e caduque em 2026 ou 2027 não foi celebrado antes de 1 de outubro de 2013 e o regime transitório do art. 6.º da Lei n.º 69/2013 não se aplica.",
         "sourceLaw13Text": "Lei n.º 13/2023, de 3 de abril (Diário da República): nova redação dos arts. 344.º, n.º 2, 345.º, n.º 4, e 366.º, n.º 1, do Código do Trabalho e art. 35.º sobre a aplicação no tempo",
         "sourceIgefe": "IGeFE, Nota Informativa n.º 10/2023 (5 de julho de 2023): 24 dias para todos os contratos a termo que caduquem a partir de 1 de maio de 2023, seja qual for a data de celebração",
         "methodDurationLimit": "Duração máxima (art. 148.º do Código do Trabalho, na redação da Lei n.º 93/2019): 2 anos a termo certo, renovações incluídas, e 4 anos a termo incerto. Um contrato a termo certo pode ser renovado até três vezes, e a duração total das renovações não pode exceder a do período inicial (art. 149.º, n.º 4). Para os 2 anos contam também os contratos a termo e o trabalho temporário no mesmo posto de trabalho, e as prestações de serviço para o mesmo objeto, com o mesmo empregador (art. 148.º, n.º 6). Os contratos celebrados antes de 1 de outubro de 2019 mantêm os limites anteriores (art. 11.º, n.º 4, da Lei n.º 93/2019): 3 anos a termo certo (18 meses para quem procura o primeiro emprego e 2 anos nos outros casos do art. 140.º, n.º 4) e 6 anos a termo incerto; o simulador usa a data de início como data de celebração. Quando as datas ultrapassam o limite, o simulador avisa que o contrato seria provavelmente sem termo (art. 147.º, n.º 2, alínea b)) e que pôr-lhe fim seria um despedimento, mas continua a mostrar o valor da caducidade. Num contrato a termo certo podes indicar também o número de renovações, a duração do período inicial e os meses de contratos anteriores para o mesmo posto, e o aviso cobre também essas regras: mais de três renovações, renovações mais longas no total do que o período inicial (art. 147.º, n.º 2, alínea a)) ou contratos anteriores que antecipam o limite de 2 anos. Os contratos celebrados antes de 1 de outubro de 2019 podiam ser renovados três vezes sem limite à duração das renovações (redação inicial do art. 148.º, n.º 1), e os contratos anteriores contam para os seus 3 anos (redação inicial do art. 148.º, n.º 5). Os contratos anteriores não contam para o limite do termo incerto.",
         "sourceLaw93": "Lei n.º 93/2019, de 4 de setembro (Diário da República): nova redação dos arts. 148.º e 149.º do Código do Trabalho, aplicação no tempo (art. 11.º, n.º 4) e entrada em vigor a 1 de outubro de 2019 (art. 13.º)",
-        "sourceArt148": "Código do Trabalho, art. 148.º (Diário da República), com a redação inicial de 2009: os limites dos contratos celebrados antes de 1 de outubro de 2019"
+        "sourceArt148": "Código do Trabalho, art. 148.º (Diário da República), com a redação inicial de 2009: os limites dos contratos celebrados antes de 1 de outubro de 2019",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027"
       },
       "nextStepHeadline": "Planeia o recebimento antes de ele chegar",
       "nextStepDescription": "O WonderMoney mostra as tuas contas e as despesas mensais em conjunto, para repartires uma indemnização pelos meses seguintes.",
@@ -5830,7 +5844,7 @@
           "title": "Dados e fontes",
           "tariffs": "Tarifas reguladas: ERSE (Entidade Reguladora dos Serviços Energéticos), tarifas transitórias de venda a clientes finais em baixa tensão até 20,7 kVA no continente, em vigor desde {{from}}, e a contribuição para o audiovisual, o imposto da eletricidade e as regras do IVA, dos documentos da própria ERSE. Lidas a {{checked}}. A ERSE pode alterar o preço da energia todos os trimestres.",
           "eurostat": "Índice de preços: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), escalão DC (2500 a 4999 kWh por ano), com todos os impostos e taxas, em euros por kWh, de {{firstPeriod}} a {{lastPeriod}}. O Eurostat atualizou o conjunto de dados a {{updated}} e a cópia desta página foi gerada a {{fetched}}.",
-          "tariffsLink": "ERSE, tarifas e preços para 2026 (Diretiva 4/2026)",
+          "tariffsLink": "ERSE, tarifas e preços para 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manual do simulador de preços (encargos da fatura)",
           "vatLink": "ERSE, IVA na fatura de eletricidade",
           "eurostatLink": "Eurostat, tabela nrg_pc_204",
@@ -6201,6 +6215,7 @@
         },
         "breakdownCaption": "Detalhe de {{offer}}",
         "socialNotApplied": "A tarifa social só se aplica até {{kva}} kVA, por isso não é contada nesta potência.",
+        "fewerSuppliers": "A lista da ERSE de {{date}} tem menos comercializadores do que o habitual. O teu pode não estar nela.",
         "countPerSupplier": "{{count}} comercializadores · {{kwh}} por ano",
         "detailsClose": "Fechar detalhes"
       },
@@ -6258,6 +6273,7 @@
       },
       "source": {
         "asOf": "Ofertas: ERSE, exportação de {{date}} ({{offers}} ofertas de {{suppliers}} comercializadores e a tarifa regulada).",
+        "withheld": "Fora da comparação: {{offers}}. O preço da potência na lista da ERSE não é o da ficha do comercializador.",
         "negotiation": "Os preços são os publicados, antes de qualquer negociação pessoal. Confirma a oferta com o comercializador antes de assinares.",
         "indexed": "Os preços indexados são estimativas da ERSE para os próximos meses, não um preço fixo.",
         "indexedMarket": "Ofertas indexadas com fórmula publicada: custo real com os preços OMIE de Portugal de {{period}}, ponderados pelo perfil de consumo BTN C da E-REDES, com as perdas da E-REDES e da REN e as tarifas de acesso de hoje. É o que teriam custado, não uma previsão. As restantes ficam na estimativa da ERSE.",
@@ -6756,7 +6772,7 @@
         "scopeBody": "Desgaste e manutenção, estacionamento, travessias de barco, taxas de carregamento ou de cartão de carregamento, e portagens que não indiques: a calculadora não calcula as portagens de um percurso. O preço fica igual durante a viagem toda.",
         "sourcesTitle": "Fontes",
         "sourceDgeg": "DGEG: preço médio diário dos combustíveis rodoviários (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC e as outras parcelas da fatura",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceTolls": {
@@ -6890,7 +6906,7 @@
         },
         "tariffLink": "Compara tarifários de eletricidade para todo o teu consumo",
         "sourcesTitle": "Fontes",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceLabel": "{{appliance}}:",
@@ -7954,7 +7970,7 @@
       "title": "Simulador de atualização de rendas",
       "shortName": "Atualização de rendas",
       "description": "Aplica o coeficiente oficial do ano à tua renda e vê a renda nova, o aumento, o que pesa no orçamento e o que sobra depois do IRS retido.",
-      "pageTitle": "Simulador de atualização de rendas 2026",
+      "pageTitle": "Simulador de atualização de rendas 2027",
       "pageDescription": "Calcula a renda nova com o coeficiente oficial do ano ou os coeficientes acumulados, o aumento mensal e anual, o IRS retido e os limites do NRAU.",
       "subtitle": "Indica a renda, a periodicidade e o ano da atualização. Vê o coeficiente oficial, a renda nova e o que ela custa ao longo do ano.",
       "fields": {
@@ -7996,7 +8012,7 @@
       "tenantOptions": {
         "individual": "Particular, sem retenção",
         "company": "Empresa com contabilidade organizada, retenção de 25%",
-        "companyModerate": "Empresa, renda moderada, retenção de 10%"
+        "companyModerate": "Empresa, renda moderada (10% só até 2026)"
       },
       "capsSection": {
         "title": "Renda anterior a 1990 (opcional)",
@@ -8026,6 +8042,8 @@
         "yearsTitle": "Coeficientes que estás a aplicar",
         "overThreeYears": "Passaram mais de três anos desde que podias ter atualizado pela primeira vez. O Código Civil só deixa aplicar os coeficientes de três anos (artigo 1077.º, n.º 2, alínea d)), por isso confirma quais ainda podes usar.",
         "moderateAboveLimit": "A renda mensal passa dos {{limit}} da renda moderada, por isso a retenção de 10% não se aplica e fica a taxa geral de {{rate}} (Estatuto dos Benefícios Fiscais, artigo 45.º-C).",
+        "moderateRevoked": "A retenção é de 25% nas rendas pagas desde 1 de janeiro de 2027: o artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou a taxa de 10% das rendas moderadas. As páginas da Autoridade Tributária ainda podem mostrar o texto antigo.",
+        "moderateUntil2026": "Os 10% valem só para as rendas pagas até 31 de dezembro de 2026. Nas pagas desde 1 de janeiro de 2027 a retenção é de 25%, porque o artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou essa taxa. As páginas da Autoridade Tributária ainda podem mostrar o texto antigo.",
         "rounding": "A renda é arredondada ao cêntimo seguinte, para cima, uma só vez no fim do cálculo, como manda o artigo 25.º do NRAU; a retenção de IRS é arredondada ao cêntimo mais próximo. Tudo em euros.",
         "coverage": "Estimativa para arrendamentos habitacionais de renda livre com o coeficiente de {{year}}. Não é aconselhamento jurídico nem fiscal.",
         "oldRentReference": "Numa renda anterior a 1990 fora do NRAU, 1/15 do VPT dá {{reference}} por mês (artigos 3.º e 5.º do Decreto-Lei n.º 132/2023).",
@@ -8053,7 +8071,7 @@
           "accumulated": "Se a renda não subiu durante anos, os coeficientes desses anos multiplicam-se e o produto aplica-se uma vez. O Código Civil deixa recuperar os coeficientes de três anos, contados da data em que podias ter atualizado pela primeira vez (artigo 1077.º, n.º 2, alínea d)).",
           "rounding": "A renda que resulta da atualização é arredondada ao cêntimo seguinte, para cima (artigo 25.º do NRAU). O simulador faz o mesmo, por isso nunca te dá uma renda abaixo da que a lei permite.",
           "periodicity": "O coeficiente é anual. Se a renda for trimestral, semestral ou anual, o simulador aplica-o ao valor de cada período, mostra o equivalente mensal e conta os pagamentos do ano para o custo anual.",
-          "withholding": "Uma empresa com contabilidade organizada retém IRS na fonte sobre a renda: 25% em regra (artigo 101.º, n.º 1, alínea e), do Código do IRS) e 10% quando o arrendamento é só para habitação e a renda mensal não passa de {{limit}} (alínea f) e artigo 45.º-C do Estatuto dos Benefícios Fiscais, até 31 de dezembro de 2029). Nada é retido quando a retenção de cada pagamento fica abaixo de {{threshold}} (artigo 101.º-B, n.º 1, alínea d)). No exemplo, com uma empresa como inquilina, a retenção é {{withheld}} e chegam {{net}} ao senhorio.",
+          "withholding": "Uma empresa com contabilidade organizada retém 25% de IRS quando paga a renda (artigo 101.º, n.º 1, alínea e), do Código do IRS). Até 31 de dezembro de 2026 a taxa era de 10% quando o arrendamento era só para habitação e a renda mensal não passava de {{limit}} (alínea f) e artigo 45.º-C do Estatuto dos Benefícios Fiscais). O artigo 106.º, n.º 1, da Lei n.º 71-D/2026 revogou essa taxa a partir de 1 de janeiro de 2027; as páginas da Autoridade Tributária ainda podem mostrar o texto antigo. Nada é retido quando a retenção de cada pagamento fica abaixo de {{threshold}} (artigo 101.º-B, n.º 1, alínea d)). No exemplo, com uma empresa como inquilina, a retenção é {{withheld}} e chegam {{net}} ao senhorio.",
           "annual": "O impacto no orçamento é o aumento de um período vezes os pagamentos do ano e o custo anual é a renda nova vezes esses pagamentos. Outros encargos do ano ficam de fora."
         },
         "oldRentTitle": "Rendas anteriores a 1990",
@@ -8070,7 +8088,8 @@
         "sourceNrau": "Lei n.º 6/2006 (NRAU): coeficiente, arredondamento e rendas antigas",
         "sourceCivilCode": "Código Civil, artigo 1077.º: atualização anual e coeficientes em falta",
         "sourceWithholding": "Código do IRS, artigo 101.º: retenção na fonte sobre rendas",
-        "sourceModerate": "Estatuto dos Benefícios Fiscais, artigo 45.º-C e Decreto-Lei n.º 97/2026: taxa de 10% e limite da renda moderada",
+        "sourceModerate": "Estatuto dos Benefícios Fiscais, artigo 45.º-C e Decreto-Lei n.º 97/2026: taxa de 10% e limite da renda moderada, até 31 de dezembro de 2026",
+        "sourceModerateRevocation": "Lei n.º 71-D/2026, artigo 106.º, n.º 1: fim da taxa de 10% a 1 de janeiro de 2027",
         "sourceCompensation": "Decreto-Lei n.º 132/2023: compensação aos senhorios e limites da renda",
         "nextCoefficient": "Os coeficientes desta tabela vão de {{firstYear}} a {{lastYear}}. O de {{lastYear}}, {{lastCoefficient}}, foi publicado pelo {{lastAct}}; o de {{nextYear}} sai até 30 de outubro de {{lastYear}} (artigo 24.º, n.º 2, do NRAU).",
         "reviewed": "Coeficientes e limites revistos a {{reviewed}}.",
@@ -8818,15 +8837,15 @@
     },
     "cryptoTax": {
       "title": "Imposto sobre mais-valias de criptoativos",
-      "subtitle": "Estima o IRS de 2026 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
-      "pageTitle": "Simulador de IRS sobre mais-valias de criptoativos 2026",
-      "pageDescription": "Estima o IRS de 28% de vendas de criptoativos em Portugal em 2026. Separa lotes FIFO tributáveis e excluídos, deduz despesas e consulta um exemplo.",
+      "subtitle": "Estima o IRS de 2026 ou 2027 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
+      "pageTitle": "Simulador de IRS sobre mais-valias de criptoativos 2026-2027",
+      "pageDescription": "Estima o IRS de 28% de vendas de criptoativos em Portugal em 2026 ou 2027. Separa lotes FIFO tributáveis e excluídos, deduz despesas e consulta um exemplo.",
       "nextStepHeadline": "Reserva o imposto no teu orçamento",
       "nextStepDescription": "Usa a estimativa para planear uma reserva para impostos no WonderMoney, juntamente com as outras despesas do agregado.",
       "nextStepCta": "Planear o meu orçamento na app",
-      "scope": "Para residentes fiscais em Portugal continental que vendem criptoativos fungíveis do património pessoal, que não sejam valores mobiliários, comprados diretamente em EUR e vendidos por dinheiro em EUR. Estimativa autónoma a 28% para rendimentos de 2026; não substitui a declaração.",
+      "scope": "Para residentes fiscais em Portugal continental que vendem criptoativos fungíveis do património pessoal, que não sejam valores mobiliários, comprados diretamente em EUR e vendidos por dinheiro em EUR. Estimativa autónoma a 28% para rendimentos de 2026 ou 2027; não substitui a declaração.",
       "sales": "Os teus lotes FIFO vendidos",
-      "year": "Ano dos rendimentos: 2026",
+      "year": "Ano dos rendimentos: {{year}}",
       "lot": "Lote {{number}}",
       "add": "Adicionar lote FIFO",
       "remove": "Remover lote",
@@ -8864,12 +8883,12 @@
         "scope": "Confirma esta condição para usar a estimativa; caso contrário, esta ferramenta não avalia o teu caso.",
         "date": "Introduz uma data válida a partir de 2009.",
         "order": "A compra tem de ser anterior ou igual à venda.",
-        "year": "Apenas são aceites vendas no ano de rendimentos de 2026.",
+        "year": "Esta venda fica fora do ano de rendimentos de {{year}}, definido pela primeira venda. Usa um ano de cada vez, 2026 ou 2027.",
         "amount": "Introduz um valor finito entre 0 € e 100 000 000 €.",
         "empty": "Adiciona pelo menos uma venda."
       },
       "result": {
-        "title": "Estimativa anual de 2026",
+        "title": "Estimativa anual de {{year}}",
         "tax": "IRS estimado a 28%",
         "balance": "Saldo incluído na tributação",
         "taxable": "Saldo positivo tributável",
@@ -8894,19 +8913,20 @@
         "basis": "Custo de aquisição e despesas",
         "basisText": "Usa o custo de compra em EUR comprovado para o lote FIFO vendido. O resultado é o valor bruto da venda menos o custo de compra e as despesas necessárias de compra e venda. Guarda os comprovativos; a ferramenta não verifica a dedutibilidade.",
         "taxYear": "O ano da alienação",
-        "taxYearText": "A data de venda determina o ano dos rendimentos. Só as vendas de 1 de janeiro a 31 de dezembro de 2026 entram neste saldo; a declaração entrega-se no ano seguinte. A ferramenta bloqueia datas fora de 2026 em vez de compensar anos diferentes.",
+        "taxYearText": "A data de venda determina o ano dos rendimentos. Só as vendas do mesmo ano civil entram num saldo; a declaração entrega-se no ano seguinte. A primeira venda define o ano, 2026 ou 2027, e a ferramenta bloqueia vendas de outro ano em vez de compensar anos diferentes.",
         "limitsTitle": "Casos aceites e limites",
         "limitsText": "Apenas as vendas por dinheiro em EUR descritas acima. As trocas podem diferir a tributação com transferência do custo nos termos do artigo 10.º, n.º 23, do CIRS; a ferramenta não reconstrói cadeias de trocas. Pagamentos, doações, transferências, NFTs, valores mobiliários, recompensas, atividade empresarial e imposto de saída exigem tratamento separado. Exceções de residência, contrapartes e jurisdições privilegiadas precisam de análise individual. A exclusão não elimina obrigações declarativas.",
         "sourcesTitle": "Regras oficiais e datas de aplicação",
-        "reviewed": "Regras para rendimentos de 2026, verificadas em {{reviewed}}. O regime dos criptoativos começou em 1 de janeiro de 2023 (Lei n.º 24-D/2022, incluindo o artigo 220.º); o Decreto-Lei n.º 97/2026 renumerou o artigo 10.º. O atual n.º 24 mantém remissões antigas, pelo que as exceções de jurisdição ficam fora desta estimativa.",
+        "reviewed": "Regras para rendimentos de 2026 e 2027, verificadas em {{reviewed}}. O Orçamento do Estado para 2027 (Lei n.º 71-D/2026) mantém a taxa de 28% e a exclusão aos 365 dias. O regime dos criptoativos começou em 1 de janeiro de 2023 (Lei n.º 24-D/2022, incluindo o artigo 220.º); o Decreto-Lei n.º 97/2026 renumerou o artigo 10.º. O atual n.º 24 mantém remissões antigas, pelo que as exceções de jurisdição ficam fora desta estimativa.",
         "sourceGains": "CIRS, artigo 10.º — âmbito, momento, 365 dias e trocas",
         "sourceBalance": "CIRS, artigo 43.º — saldo anual e FIFO por prestador",
         "sourceProceeds": "CIRS, artigo 44.º — valor de realização",
         "sourceFees": "CIRS, artigo 51.º — despesas necessárias",
         "sourceRate": "CIRS, artigo 72.º — 28% e englobamento opcional",
-        "sourceCommencement": "Lei n.º 24-D/2022 — início e detenção anterior a 2023"
+        "sourceCommencement": "Lei n.º 24-D/2022 — início e detenção anterior a 2023",
+        "sourceBudget2027": "Lei n.º 71-D/2026, artigo 92.º — os artigos do CIRS que o Orçamento do Estado para 2027 altera"
       },
-      "description": "Estima o IRS de 2026 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
+      "description": "Estima o IRS de 2026 ou 2027 de vendas por dinheiro, com despesas e exclusão aos 365 dias.",
       "shortName": "IRS de criptoativos"
     },
     "vatExemption": {
@@ -9326,7 +9346,7 @@
       "title": "Simulador de contribuições dos recibos verdes",
       "shortName": "Recibos verdes",
       "subtitle": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal.",
-      "scopeShort": "Portugal · meses contributivos de 2026 · regime trimestral. Introduz os totais dos três meses de rendimento, antes da retenção de IRS e sem IVA.",
+      "scopeShort": "Portugal · meses contributivos de 2026 e 2027 · regime trimestral. Introduz os totais dos três meses de rendimento, antes da retenção de IRS e sem IVA.",
       "fields": {
         "period": "Mês da declaração trimestral",
         "services": "Serviços recebidos no trimestre (70%)",
@@ -9353,7 +9373,7 @@
       },
       "conditions": {
         "ordinary": "Inclui o mínimo mensal de 20 €. Rendimentos baixos, por si só, não dão direito à isenção.",
-        "employment": "Usa apenas se reunires as condições nos três meses: entidades diferentes e fora do mesmo grupo, proteção social completa e salário médio de pelo menos 537,13 €. Só contribui o rendimento relevante mensal acima de 2 148,52 €; contribuições inferiores a 5 € não contam. Sem ajuste opcional.",
+        "employment": "Usa apenas se reunires as condições nos três meses: entidades diferentes e fora do mesmo grupo, proteção social completa e salário médio de pelo menos {{ias}} (um IAS de {{year}}). Só contribui o rendimento relevante mensal acima de {{iasFour}}; contribuições inferiores a 5 € não contam. Sem ajuste opcional.",
         "initial": "Apenas antes dos efeitos do primeiro enquadramento, normalmente no primeiro dia do 12.º mês após o início. Sem antecipação nem reinício. Confirma a data com a Segurança Social; os três meses devem ser anteriores.",
         "pension": "Apenas com pensão de velhice ou invalidez legalmente compatível, ou pensão por risco profissional com incapacidade de pelo menos 70%. Pressupõe isenção em vigor nos três meses.",
         "lowIncome": "Apenas se a Segurança Social reconheceu a isenção após um ano anterior de contribuições mínimas por ausência ou insuficiência de rendimentos. Não basta não teres recebimentos neste trimestre."
@@ -9379,21 +9399,22 @@
       "nextStepCta": "Planear a reserva no WonderMoney",
       "guide": {
         "exampleTitle": "Exemplo: 6 000 € de serviços num trimestre",
-        "example": "Recebes {{receipts}} entre janeiro e março de 2026 e declaras em abril. A 70%, o rendimento relevante é {{relevant}}; dividido por três, a base mensal é {{base}}. A 21,4%, sem ajuste nem isenção, contribuis {{monthly}} por abril, maio e junho. Pagas em maio, junho e julho: {{total}} no total. Reserva {{monthly}} por mês.",
+        "example": "Recebes {{receipts}} entre janeiro e março de 2027 e declaras em abril. A 70%, o rendimento relevante é {{relevant}}; dividido por três, a base mensal é {{base}}. A 21,4%, sem ajuste nem isenção, contribuis {{monthly}} por abril, maio e junho. Pagas em maio, junho e julho: {{total}} no total. Reserva {{monthly}} por mês.",
         "methodTitle": "Como funciona a estimativa",
-        "method": "Rendimento relevante = 70% dos serviços comuns + 20% dos bens e hotelaria elegível. Divide por três, aplica o ajuste permitido, limita a base mensal a 12 IAS (6 445,56 €) e multiplica pela taxa da categoria. Arredonda o rendimento relevante, a base mensal e cada pagamento aos cêntimos.",
-        "limits": "As contribuições normais têm um mínimo mensal de 20 €. Na acumulação elegível, subtrai 4 IAS (2 148,52 €) ao rendimento relevante mensal, aplica o teto e a taxa e ignora contribuições inferiores a 5 €. O mínimo de 20 € e o ajuste opcional não se aplicam a este excedente.",
+        "method": "Rendimento relevante = 70% dos serviços comuns + 20% dos bens e hotelaria elegível. Divide por três, aplica o ajuste permitido, limita a base mensal a 12 IAS ({{cap}} em 2027, {{cap2026}} em 2026) e multiplica pela taxa da categoria. Arredonda o rendimento relevante, a base mensal e cada pagamento aos cêntimos.",
+        "limits": "As contribuições normais têm um mínimo mensal de 20 €. Na acumulação elegível, subtrai 4 IAS ({{iasFour}} em 2027, {{iasFour2026}} em 2026) ao rendimento relevante mensal, aplica o teto e a taxa e ignora contribuições inferiores a 5 €. O mínimo de 20 € e o ajuste opcional não se aplicam a este excedente.",
         "scopeTitle": "Cenários abrangidos e limites",
         "scope": "Abrange declaração trimestral, serviços, produção/venda de bens e serviços elegíveis de hotelaria, restauração e bebidas, incluindo rendimentos mistos, a 21,4% ou 25,2%. Os cenários de isenção pressupõem condições válidas nos três meses contributivos; não determinam o direito à isenção.",
         "excluded": "Exclui contabilidade organizada apurada pelo lucro tributável anual, cônjuges com base derivada, CPAS, regras transfronteiriças, acertos anuais e regimes especiais. Não introduzas rendas, alojamento local em moradia/apartamento, eletricidade renovável, mais-valias, subsídios ao investimento nem propriedade intelectual/industrial; a inclusão opcional destes rendimentos não está modelada.",
-        "transitions": "Inícios, reinícios, cessações e alterações de isenção a meio do trimestre exigem avaliação da Segurança Social. Os recebimentos do 4.º trimestre de 2026 são declarados em janeiro de 2027, fora destas regras de 2026. As contribuições de dezembro de 2026 pagas em janeiro de 2027 mantêm a base de 2026. A declaração de janeiro de 2026 abrange o 4.º trimestre de 2025.",
+        "transitions": "Inícios, reinícios, cessações e alterações de isenção a meio do trimestre exigem avaliação da Segurança Social. Os recebimentos do 4.º trimestre de 2026 são declarados em janeiro de 2027 e definem as contribuições de janeiro a março de 2027, com o IAS de 2027. As contribuições de dezembro de 2026 pagas em janeiro de 2027 mantêm a base de 2026. A declaração de janeiro de 2026 abrange o 4.º trimestre de 2025.",
         "sourcesTitle": "Fontes oficiais e datas de aplicação",
         "sourceGuide": "Guia prático ISS 1009 v1.09 · 12 de janeiro de 2026 · páginas 8–10 e 14–19",
         "sourcePortal": "Segurança Social · trabalhadores independentes",
-        "reviewed": "Regras para meses contributivos de 1 de janeiro a 31 de dezembro de 2026; IAS de 537,13 € pela Portaria 480-A/2025/1. Fontes oficiais verificadas em 2 de dezembro de 2026. Rever em janeiro e após alterações legais."
+        "sourceCode": "Código dos Regimes Contributivos · texto consolidado · arts. 145.º, 155.º, 157.º, 162.º a 164.º e 168.º",
+        "reviewed": "Regras para os meses contributivos de 2026 e 2027. O mês da contribuição define o IAS: {{ias}} em 2027 (Portaria 620-E/2026/1) e {{ias2026}} em 2026 (Portaria 480-A/2025/1). O código foi verificado em 1 de janeiro de 2027; a Segurança Social ainda não tinha publicado um guia de 2027 e não encontrámos um novo valor para o mínimo de 20 €."
       },
       "description": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal.",
-      "pageTitle": "Simulador de contribuições dos recibos verdes 2026",
+      "pageTitle": "Simulador de contribuições dos recibos verdes 2027",
       "pageDescription": "Estima as contribuições para a Segurança Social a partir dos recebimentos trimestrais e planeia uma reserva mensal."
     }
   },
