@@ -68,6 +68,7 @@ import {
   fundGoalTransactionRequestSchema,
   goalAccountLinkRequestSchema,
   goalActivityQueryRequestSchema,
+  goalLeftToPayRequestSchema,
   goalParamsRequestSchema,
   listGoalsRequestSchema,
   moveGoalMoneyOutRequestSchema,
@@ -758,6 +759,18 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Goals',
     summary: 'Get the debt payoff strategy',
     response: debtStrategySchema,
+  },
+  'GET /v1/goals/left-to-pay': {
+    tag: 'Goals',
+    summary: 'Get what goals can still pay toward a transaction',
+    description: 'For an expense you can change. What goals already paid is taken off; a payment that was undone is not.',
+    request: goalLeftToPayRequestSchema,
+    response: z.object({
+      amounts: z.array(z.object({
+        currency: z.string().describe('The currency of the goals this is for.'),
+        max: z.number().describe('The most a goal in that currency can pay, whatever the goal holds; 0 when goals already pay for all of it.'),
+      })).describe('One entry per currency the transaction has an amount in: its owner\u2019s main one and its account\u2019s. Each is the whole of what is left, so they are not added up.'),
+    }).passthrough().openapi('GoalLeftToPay'),
   },
   'GET /v1/goals/:goalKey/activity': {
     tag: 'Goals',

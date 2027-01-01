@@ -3795,7 +3795,8 @@
       "amountMax": "L'importo non può superare {{amount}}.",
       "wrongCurrency": "Questa transazione non ha un importo in {{currency}}, quindi questo obiettivo non può finanziarla.",
       "exceeds": "È più di quanto resta da finanziare. Questo obiettivo può pagare fino a {{amount}}.",
-      "nothingLeft": "Di questa transazione non resta nulla da finanziare con questo obiettivo."
+      "nothingLeft": "Di questa transazione non resta nulla da finanziare con questo obiettivo.",
+      "paid": "Gli obiettivi coprono già questa transazione. Non resta nulla da finanziare."
     },
     "heldInBudget": {
       "line": "Le categorie del tuo budget hanno già da parte {{amount}}. Questo denaro è ancora incluso in Disponibile da assegnare.",

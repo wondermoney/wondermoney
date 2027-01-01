@@ -506,6 +506,10 @@ describe('documented responses match the API', () => {
       variant: 'no debts',
     },
     {
+      call: async (household) => goals.as(household.appuser).get(`/v1/goals/left-to-pay?transactionKey=${(await expense(household)).transactionKey}`),
+      route: 'GET /v1/goals/left-to-pay',
+    },
+    {
       call: async (household) => {
         const goalKey = await fundedGoal(household);
         const spent = await expense(household);

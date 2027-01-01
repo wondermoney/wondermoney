@@ -146,6 +146,7 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/goals/:param/restore',
   '/v1/goals/available-to-assign',
   '/v1/goals/debt-strategy',
+  '/v1/goals/left-to-pay',
   '/v1/health',
   '/v1/health/details',
   '/v1/health/ready',

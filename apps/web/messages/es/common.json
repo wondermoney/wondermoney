@@ -2577,6 +2577,7 @@
     "fund-transaction-wrong-currency": "Esta transacción no tiene un importe en {currency}, así que este objetivo no puede financiarla.",
     "fund-transaction-exceeds": "Es más de lo que queda por financiar. Este objetivo puede pagar hasta {amount}.",
     "fund-transaction-nothing-left": "No queda nada de esta transacción que este objetivo pueda financiar.",
+    "fund-transaction-paid": "Los objetivos ya pagan esta transacción. No queda nada por financiar.",
     "fund-transaction-no-amount": "Este gasto todavía no se puede financiar, porque no tiene un importe en la moneda de la cuenta.",
     "undo-funding": "Revertir financiación",
     "undo-funding-label": "Revertir financiación de {amount}",
