@@ -45,7 +45,7 @@ paths (Markdown aside), and runs for those only. `--dry-run` prints the plan.
 
 | Tier | Steps |
 |---|---|
-| 1 | `build:lib` when `packages/*` changed, then the tests related to the changed files: `vitest related` (api, web, landing, shared), `jest --findRelatedTests` (mobile, under Node 24 through volta or fnm), react-email's `test` |
+| 1 | `build:lib` when `packages/*` changed, then the tests related to the changed files: `vitest related` (api, web, landing, shared), `jest --findRelatedTests` (mobile, under Node 24 through volta or fnm), react-email's `test`. The related oracles (`*.oracle.ts`) of api and shared run as a step of their own |
 | 2 | `type-check` of touched packages and of those depending on a changed library; ESLint on the changed files (docs: its whole `lint`, which carries the locale-parity checks) |
 | 3 | `leak-check.sh` and gitleaks over the branch's commits; the docs build when `apps/docs` changed; API `openapi --check` (routes, validators, `src/openapi`); swagger regenerated and compared (routes, validators, controllers); the ChatGPT plugin package check (`integrations/chatgpt-plugin`, the AI tools, the MCP service); the MCP Registry entry check (`server.json`, `render.yaml`); `migrate:dev` plus `migrate:dev:check` on a scratch database when migrations or entities changed |
 
@@ -58,6 +58,7 @@ packages that import a library's `dist/` when its build tools or dependencies ch
 installs first, then per package:
 
 - its `type-check`;
+- all its oracles, for api and shared: an update can stop an oracle file from loading;
 - its whole `test` for docs, indexnow, react-email and shared, which take seconds;
 - for api, web, mobile and landing, the tests that reach a file importing a changed dependency of
   its `package.json`, up to 100 test files. Nothing when only something deeper changed.

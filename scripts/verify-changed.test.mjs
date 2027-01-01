@@ -186,6 +186,19 @@ test('verify:changed', { concurrency: 4 }, async (t) => {
       assert.doesNotMatch(run.summary, /install|lockfile|NOT RUN/);
       assert.doesNotMatch(run.pnpm, /install/);
     }),
+    it('a changed source runs the oracles it reaches, a changed dependency all of them', async () => {
+      const source = { 'apps/api/src/logger.ts': "import 'pino';\n" };
+      const config = '--config vitest.oracle.config.ts';
+      const changed = await verify(source);
+      assert.match(changed.pnpm, new RegExp(`api: exec vitest related --run --passWithNoTests ${config} src/logger\\.ts\\n`));
+      assert.match(changed.row('api: oracles'), /^\s+pass/);
+      for (const run of [await verify(source, { args: ['--full'] }), await verify({ ...source, ...lock({ versions: { pino: '1.1.0' } }) }), await verify(lock({ versions: { pino: '1.1.0' } }))]) {
+        assert.equal(run.pnpm.match(/api: run test:oracles\n/g)?.length, 1);
+        assert.ok(!run.pnpm.includes(config));
+      }
+      // A package without oracles has no row.
+      assert.equal((await verify({ 'apps/web/lib/font.ts': 'export {};\n' })).row('web: oracles'), '');
+    }),
     it('a lockfile-only change installs, type-checks and runs related tests, and names the rest', async () => {
       const run = await verify(lock({ tarballs: { geist: 'other' } }));
       partly(run, ['the other web tests', 'lint', 'builds']);

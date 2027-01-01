@@ -5,7 +5,7 @@ job runs it, and every other job is gated on its outputs.
 
 | Run | Checks |
 |---|---|
-| Pull request | Type-check, lint, unit tests and builds of the packages the change affects |
+| Pull request | Type-check, lint, unit tests, [oracles](#oracles) and builds of the packages the change affects |
 | Merge queue | The same on top of `develop`, plus the API database tests |
 | Push to `develop` or `main` | Nothing again if CI already passed this code, otherwise everything |
 | Nightly, on `develop` | Everything, with coverage, the perf tier, the self-hosting install, the Helm chart and the advisory reports |
@@ -25,6 +25,27 @@ job runs it, and every other job is gated on its outputs.
   stay on the "all green" strategy, as each entry's run checks only that entry.
 - The nightly run is the net under all of this. When it fails, `develop`'s head has a failed
   required check, so the release pull request is blocked until a later run passes.
+
+## Oracles
+
+The oracles (`*.oracle.ts`, in the API and `packages/shared`) check the money arithmetic against
+thousands of generated cases. The normal test runs do not load them. The `API extras` job runs
+both sets, on pull requests and in the merge queue, when the change affects the API. Every change
+to `packages/shared` or the lockfile does. The job fails on a broken rule, on an oracle file that does not
+load and on a run that finds no oracle file, and the required check fails with it.
+
+The seed is fixed in each `vitest.oracle.config.ts`, so these commands repeat a red run. The
+report's `Replay` line runs the one failing case.
+
+```sh
+pnpm --filter @wondermoney/shared test:oracles
+pnpm --filter @wondermoney/api test:oracles
+```
+
+A fixed seed tries the same cases every time. Set `ORACLE_SEED` to another whole number to try new
+ones. When you write or change an oracle, or the code one owns, run the gap check
+(`pnpm --filter @wondermoney/api oracles`) as well: it also finds code that no oracle covers. CI
+does not run it because it takes much longer.
 
 ## QA tooling
 
