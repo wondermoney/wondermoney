@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Table } from "@/components/ui/Table";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/Table/features";
 import useDeleteCategory from "@/lib/api/category/useDeleteCategory";
 import useEditCategory from "@/lib/api/category/useEditCategory";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { cn } from "@/lib/utils";
 import {
   countsAsSpending,
@@ -100,6 +102,7 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
   const t = useTranslations();
   const useDeleteCategoryMutation = useDeleteCategory();
   const editCategory = useEditCategory();
+  const { canWrite, checking } = useHouseholdWriteAccess();
 
   // Works on every category, built-in ones included: the choice is the
   // household's own and never changes another household's totals. Switching a
@@ -220,7 +223,9 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
           <Switch
             aria-label={`${t("counts-as-spending")}: ${name}`}
             checked={countsAsSpending(info.row.original, parent)}
-            disabled={lockedByParent || editCategory.isPending}
+            disabled={
+              !canWrite || lockedByParent || editCategory.isPending
+            }
             onCheckedChange={(checked) =>
               onToggleCountsAsSpending(info.row.original.categoryKey, checked)
             }
@@ -241,37 +246,43 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
         );
       },
     }),
-    columnHelper.display({
-      header: t("actions"),
-      id: "actions",
-      cell: (info) => {
-        const category = info.row.original;
-        const name = categoryName(category);
-        const locked = category.isSystemCategory;
-        return (
-          <div className="flex items-center gap-1">
-            <ActionButton
-              label={t("edit-category-named", { name })}
-              tooltip={t(locked ? "edit-category-system" : "edit-category")}
-              locked={locked}
-              className="hover:text-info-text"
-              onClick={() => onEditCategory(category)}
-            >
-              <Pencil className="size-4" aria-hidden />
-            </ActionButton>
-            <ActionButton
-              label={t("delete-category-named", { name })}
-              tooltip={t(locked ? "delete-category-system" : "delete-category")}
-              locked={locked}
-              className="hover:text-destructive-text"
-              onClick={() => onDeleteCategory(category.categoryKey)}
-            >
-              <Trash className="size-4" aria-hidden />
-            </ActionButton>
-          </div>
-        );
-      },
-    }),
+    ...(canWrite || checking
+      ? [
+        columnHelper.display({
+          header: t("actions"),
+          id: "actions",
+          cell: (info) => {
+            const category = info.row.original;
+            const name = categoryName(category);
+            const locked = category.isSystemCategory;
+            return (
+              <WritersOnly>
+                <div className="flex items-center gap-1">
+                  <ActionButton
+                    label={t("edit-category-named", { name })}
+                    tooltip={t(locked ? "edit-category-system" : "edit-category")}
+                    locked={locked}
+                    className="hover:text-info-text"
+                    onClick={() => onEditCategory(category)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </ActionButton>
+                  <ActionButton
+                    label={t("delete-category-named", { name })}
+                    tooltip={t(locked ? "delete-category-system" : "delete-category")}
+                    locked={locked}
+                    className="hover:text-destructive-text"
+                    onClick={() => onDeleteCategory(category.categoryKey)}
+                  >
+                    <Trash className="size-4" aria-hidden />
+                  </ActionButton>
+                </div>
+              </WritersOnly>
+            );
+          },
+        }),
+        ]
+      : []),
   ];
 
   return (

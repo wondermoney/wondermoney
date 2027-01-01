@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
@@ -26,6 +27,7 @@ import {
   useLoanAdjustmentMutations,
   useLoanAdjustments,
 } from "@/lib/api/loan/useLoanHistory";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { parseDateInputValue } from "@/lib/loans/calendar-day";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
@@ -51,6 +53,7 @@ export default function LoanAdjustmentHistory({
 }) {
   const t = useTranslations("loans.detail.adjustment");
   const tCommon = useTranslations();
+  const { viewer } = useHouseholdWriteAccess();
   const formatShortDate = useFormatShortDate();
   const { data, error, isLoading, isError, refetch } = useLoanAdjustments(
     loan.loanKey,
@@ -76,10 +79,12 @@ export default function LoanAdjustmentHistory({
   // The API refuses both on a closed or paid-off loan, and takes a removal.
   const editable = loan.status === "ACTIVE";
   const addButton = editable ? (
-    <Button variant="secondary" size="sm" onClick={onAdd}>
-      <Plus className="size-4" aria-hidden="true" />
-      {t("add")}
-    </Button>
+    <WritersOnly>
+      <Button variant="secondary" size="sm" onClick={onAdd}>
+        <Plus className="size-4" aria-hidden="true" />
+        {t("add")}
+      </Button>
+    </WritersOnly>
   ) : undefined;
 
   return (
@@ -101,7 +106,7 @@ export default function LoanAdjustmentHistory({
       ) : adjustments.length === 0 ? (
         <SectionEmpty
           title={t("empty")}
-          body={editable ? t("emptyBody") : undefined}
+          body={editable && !viewer ? t("emptyBody") : undefined}
           action={addButton}
         />
       ) : (
@@ -151,25 +156,27 @@ export default function LoanAdjustmentHistory({
                       </>
                     )}
                   </span>
-                  {editable ? (
+                  <WritersOnly>
+                    {editable ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("edit")}
+                        onClick={() => onEdit(adjustment)}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : null}
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={t("edit")}
-                      onClick={() => onEdit(adjustment)}
+                      aria-label={t("delete")}
+                      disabled={remove.isPending}
+                      onClick={() => void removeAdjustment(adjustment)}
                     >
-                      <Pencil className="size-4" aria-hidden="true" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
-                  ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("delete")}
-                    disabled={remove.isPending}
-                    onClick={() => void removeAdjustment(adjustment)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
+                  </WritersOnly>
                 </div>
               </li>
             );

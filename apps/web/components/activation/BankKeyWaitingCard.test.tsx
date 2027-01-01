@@ -32,7 +32,12 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h
 vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => h.enabled, useInstanceKnown: () => true }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({ default: () => h.credential }));
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({ default: () => ({ credentialRequired: h.credentialRequired }) }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer,
+  }),
+}));
 vi.mock("@/components/settings/BankProvider/EnableBankingSetupWizard", () => ({
   default: (props: NonNullable<typeof h.wizard>) => {
     h.wizard = props;

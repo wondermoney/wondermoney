@@ -30,7 +30,7 @@ import {
   upcomingPayments,
 } from "@/lib/home/timeline";
 import type { MemberFilter } from "@/lib/household/member-attribution";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
@@ -50,12 +50,12 @@ function ReviewStatusRow() {
   const formatCurrency = useFormatCurrency();
   const summary = useTransactionReviewSummary();
   const returning = useReturnVisit();
-  const viewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const accounts = useAccounts({ enabled: false });
   const review = summary.data;
 
   // The summary may still be cached when the household or the last edit share changes.
-  if (viewer || accounts.data?.accounts.every((account) => account.myAccess === "read"))
+  if (!canWrite || accounts.data?.accounts.every((account) => account.myAccess === "read"))
     return null;
   if (returning?.promoted || summary.isError || !review || review.count === 0)
     return null;

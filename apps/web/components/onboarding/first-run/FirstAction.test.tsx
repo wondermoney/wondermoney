@@ -41,8 +41,11 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({
   default: () => ({ credentialRequired: h.needsKey }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => h.viewer,
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: h.viewer,
+    canWrite: !h.viewer,
+  }),
 }));
 vi.mock("@/lib/onboarding/onboarding-goals", () => ({
   saveOnboardingGoals: h.save,

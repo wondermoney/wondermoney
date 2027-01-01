@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PreviewCard } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
@@ -81,10 +82,12 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
 
       {/* Primary CTA */}
       <div className="flex flex-wrap gap-2">
-        <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
-          <Plus className="size-4" />
-          {t("portfolio-empty-create-first")}
-        </Button>
+        <WritersOnly>
+          <Button className="max-sm:min-h-11" onClick={onCreatePortfolio}>
+            <Plus className="size-4" />
+            {t("portfolio-empty-create-first")}
+          </Button>
+        </WritersOnly>
       </div>
 
       {/* Data-forward preview */}

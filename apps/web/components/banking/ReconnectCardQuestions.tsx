@@ -16,7 +16,7 @@ import {
   isReconnectCardConnectionEndedError,
   isReconnectCardUnavailableError,
 } from "@/lib/api/errors";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 
 /**
  * The cards a Reconnect of the person's could not match for sure to an
@@ -32,7 +32,7 @@ export default function ReconnectCardQuestions({
 }) {
   const t = useTranslations("reconnect-card-questions");
   const { data } = useReconnectCardQuestions();
-  const readOnly = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const questions = data?.questions ?? [];
   if (questions.length === 0) return null;
 
@@ -49,7 +49,7 @@ export default function ReconnectCardQuestions({
             <QuestionRow
               key={question.questionId}
               question={question}
-              readOnly={readOnly}
+              canWrite={canWrite}
             />
           ))}
         </ul>
@@ -63,10 +63,10 @@ type Pending = number | "different" | "dismiss" | null;
 
 function QuestionRow({
   question,
-  readOnly,
+  canWrite,
 }: {
   question: ReconnectCardQuestion;
-  readOnly: boolean;
+  canWrite: boolean;
 }) {
   const t = useTranslations("reconnect-card-questions");
   const answerQuestion = useAnswerReconnectCardQuestion();
@@ -89,7 +89,7 @@ function QuestionRow({
           ? t("question", { card, bank: question.institutionName })
           : t("question-none-left", { card, bank: question.institutionName })}
       </p>
-      {readOnly ? null : (
+      {!canWrite ? null : (
         <>
           <div className="flex flex-wrap gap-2">
             {question.lookAlikes.map((lookAlike) => (

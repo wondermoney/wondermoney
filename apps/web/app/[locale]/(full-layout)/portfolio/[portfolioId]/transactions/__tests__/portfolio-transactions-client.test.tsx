@@ -36,6 +36,20 @@ const h = vi.hoisted(() => ({
   },
 }));
 
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/api", () => ({ default: { get: h.get } }));
 // The table's own behaviour has its own tests; here it shows what the page hands it.
 vi.mock("@/components/portfolio/PortfolioTransactionsTable", () => ({
@@ -358,3 +372,20 @@ test.each([false, true])(
     assert.ok(screen.getByText(commonMessages["portfolio-transactions-other-dates"]));
   },
 );
+
+test.each(["viewer", "loading"] as const)("offers no trade and no import while the reader is: %s", async (access) => {
+  household.access = access;
+  answer(NO_TRADES);
+  for (const aggregate of [false, true]) {
+    renderPage(aggregate, false, { importOpen: true, trades: NO_TRADES });
+    assert.equal(screen.queryByRole("button", addFirst), null);
+    assert.equal(screen.queryByRole("dialog"), null);
+    cleanup();
+    renderPage(aggregate);
+    assert.equal(
+      screen.queryByRole("button", { name: commonMessages["add-transaction"] }),
+      null,
+    );
+    cleanup();
+  }
+});

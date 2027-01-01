@@ -21,9 +21,6 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }: { children: unknown }) => children,
   useRouter: () => ({ push: () => {} }),
 }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
-  useIsHouseholdViewer: () => false,
-}));
 vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
   useHouseholdWriteAccess: () => ({ viewer: false, canWrite: true }),
 }));

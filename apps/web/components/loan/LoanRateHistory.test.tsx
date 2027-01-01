@@ -29,6 +29,20 @@ const mock = vi.hoisted(() => ({
   failed: false,
   periods: [] as LoanRatePeriod[],
 }));
+const household = vi.hoisted(() => ({
+  access: "writer" as "writer" | "viewer" | "loading",
+}));
+vi.mock("@/lib/household/useHouseholdWriteAccess", () => ({
+  useHouseholdWriteAccess: () => ({
+    viewer: household.access === "viewer",
+    canWrite: household.access === "writer",
+    checking: household.access === "loading",
+  }),
+}));
+afterEach(() => {
+  household.access = "writer";
+});
+
 vi.mock("@/lib/api/loan/useLoanHistory", () => ({
   useLoanRatePeriods: () => ({
     data: mock.failed ? undefined : { ratePeriods: mock.periods },
@@ -312,4 +326,13 @@ it("sends only the date when only the date was changed, and nothing when nothing
       [{ key: 9, body: { effectiveDate: "2026-02-01" } }],
     ]),
   );
+});
+
+it.each(["viewer", "loading"] as const)("only lists the rate changes while the reader is: %s", (access) => {
+  household.access = access;
+  mock.periods = [period];
+  renderHistory();
+  expect(screen.getByRole("listitem").textContent).toMatch(/4\.25%/);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
 });

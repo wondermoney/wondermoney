@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { WritersOnly } from "@/components/household/WritersOnly";
 import {
   PageActionsMenu,
   useImportTransactionsAction,
@@ -46,7 +47,7 @@ import usePortfolioHistoryStatus from "@/lib/api/portfolio/usePortfolioHistorySt
 import usePortfolioHoldings from "@/lib/api/portfolio/usePortfolioHoldings";
 import useRefreshAfterHistoryBuild from "@/lib/api/portfolio/useRefreshAfterHistoryBuild";
 import useUpdatePortfolio from "@/lib/api/portfolio/useUpdatePortfolio";
-import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
+import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import { getPortfolioImportTransactionsHref } from "@/lib/portfolio/portfolio-modal-transition";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -64,7 +65,7 @@ export default function PortfolioClient({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
-  const isHouseholdViewer = useIsHouseholdViewer();
+  const { canWrite } = useHouseholdWriteAccess();
   const timeframes = useTimeframeOptions();
   const [period, setPeriod] = useState<Period>("YTD");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -147,32 +148,38 @@ export default function PortfolioClient({
         actions={
           <>
             <PageActionsMenu
-              actions={[
-                importAction,
-                {
-                  icon: Settings,
-                  label: t("portfolio-settings"),
-                  onSelect: () => setIsSettingsOpen(true),
-                },
-              ]}
+              actions={
+                canWrite
+                  ? [
+                      importAction,
+                      {
+                        icon: Settings,
+                        label: t("portfolio-settings"),
+                        onSelect: () => setIsSettingsOpen(true),
+                      },
+                    ]
+                  : []
+              }
               timeframe={
                 hasNoHoldings
                   ? undefined
                   : { options: timeframes, value: period, onChange: setPeriod }
               }
             />
-            <PortfolioTransactionAddModal
-              isOpen={isAddTransactionOpen}
-              setOpen={setIsAddTransactionOpen}
-              defaultPortfolioId={String(portfolioId)}
-              importHref={`/${locale}${getPortfolioImportTransactionsHref(String(portfolioId))}`}
-              trigger={
-                <ToolbarAction
-                  label={t("add-transaction")}
-                  icon={<Plus className="size-4" />}
-                />
-              }
-            />
+            <WritersOnly>
+              <PortfolioTransactionAddModal
+                isOpen={isAddTransactionOpen}
+                setOpen={setIsAddTransactionOpen}
+                defaultPortfolioId={String(portfolioId)}
+                importHref={`/${locale}${getPortfolioImportTransactionsHref(String(portfolioId))}`}
+                trigger={
+                  <ToolbarAction
+                    label={t("add-transaction")}
+                    icon={<Plus className="size-4" />}
+                  />
+                }
+              />
+            </WritersOnly>
           </>
         }
       />
@@ -183,14 +190,10 @@ export default function PortfolioClient({
         closeModal={() => setIsSettingsOpen(false)}
         portfolio={portfolioData.portfolio}
         deleting={deletePortfolio.isPending}
-        onDelete={
-          isHouseholdViewer
-            ? undefined
-            : async () => {
-                await deletePortfolio.mutateAsync(portfolioId);
-                router.replace("/portfolio");
-              }
-        }
+        onDelete={async () => {
+          await deletePortfolio.mutateAsync(portfolioId);
+          router.replace("/portfolio");
+        }}
       />
 
       <PortfolioTransactionImportModal
@@ -267,13 +270,15 @@ export default function PortfolioClient({
                 <h2 className="text-foreground text-lg font-semibold tracking-tight">
                   {t("target-allocation")}
                 </h2>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsTargetEditorOpen(true)}
-                >
-                  {t("edit")}
-                </Button>
+                <WritersOnly>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsTargetEditorOpen(true)}
+                  >
+                    {t("edit")}
+                  </Button>
+                </WritersOnly>
               </div>
               <PortfolioTargetAllocation
                 driftRows={allocationData?.driftRows}
@@ -285,10 +290,12 @@ export default function PortfolioClient({
           ) : (
             allocationData?.byAssetClass &&
             allocationData.byAssetClass.length > 0 && (
-              <PortfolioAllocationEmptyState
-                onApplyPreset={handleApplyPreset}
-                onCustomize={() => setIsTargetEditorOpen(true)}
-              />
+              <WritersOnly>
+                <PortfolioAllocationEmptyState
+                  onApplyPreset={handleApplyPreset}
+                  onCustomize={() => setIsTargetEditorOpen(true)}
+                />
+              </WritersOnly>
             )
           )}
 
