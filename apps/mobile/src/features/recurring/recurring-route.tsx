@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCategories } from '@/features/categories/use-categories'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
@@ -120,6 +121,7 @@ export function RecurringRoute() {
     categoriesUnavailable={categories.isError && !categories.data}
     demoReadOnly={demoReadOnly}
     readOnly={access !== 'allowed'}
+    readOnlyAccounts={readOnlyAccountKeys(accounts.data?.accounts)}
     pending={mutation.isPending ? mutation.variables ?? null : null}
     scanNeedsRefresh={scanNeedsRefresh}
     onScan={scan}

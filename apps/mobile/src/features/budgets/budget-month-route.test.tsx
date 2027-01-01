@@ -28,8 +28,8 @@ jest.mock('@/features/household/use-household', () => ({ useHousehold: () => ({
   isSuccess: true,
   data: { viewerAppuserKey: 3, members: [{ appuserKey: 1, role: 'owner' }, { appuserKey: 3, role: mockState.role }] },
 }) }))
-jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ ...jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS, roleKnown: true, refetch: jest.fn(), readOnly: mockState.role === 'viewer' }),
+jest.mock('@/features/household/use-write-access', () => ({
+  useHouseholdWriteAccess: () => ({ access: mockState.role === 'viewer' ? 'refused' : 'allowed', refetch: jest.fn() }),
 }))
 jest.mock('./first-budget-push-offer', () => ({ FirstBudgetPushOffer: () => null }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: () => mockMonth() }))

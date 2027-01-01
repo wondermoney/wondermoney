@@ -51,6 +51,18 @@ export const getPortfolioTransactionMutationInvalidationKeys = () => [
   ...getPortfolioMutationsNetWorthInvalidationKeys(),
 ];
 
+/**
+ * Of those, what is read from the stored day-by-day history: the chart, its figures and net worth
+ * over time.
+ */
+export const portfolioHistoryKeys = [
+  ["portfolio-dashboard"],
+  ["portfolio-performance"],
+  ["portfolio-metrics"],
+  [...reportsKeys.all, "portfolio-performance"],
+  [...netWorthHistoryKey],
+];
+
 /** Refetches everything `getPortfolioTransactionMutationInvalidationKeys` names. */
 export const invalidateAfterPortfolioTransaction = (queryClient: QueryClient) =>
   Promise.all(
