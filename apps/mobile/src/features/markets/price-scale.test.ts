@@ -18,6 +18,11 @@ describe('priceScale', () => {
 })
 
 describe('tickDigits', () => {
+  it('shows a very high price that barely moves with the decimals its steps need', () => {
+    const { ticks } = priceScale([712_345.5, 712_346.1])
+    expect(tickDigits(ticks, 'USD')).toEqual({ minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  })
+
   it.each([
     [[240, 260], 'USD', 0],
     [[97.5, 100], 'USD', 2],
@@ -25,6 +30,9 @@ describe('tickDigits', () => {
     [[3250, 3250.5], 'JPY', 1],
     [[97.5, 100], null, 2],
     [[0.000011, 0.0000115], 'USD', 7],
+    [[0.00000011, 0.000000115], 'USD', 9],
+    [[712345.4, 712345.6, 712345.8, 712346, 712346.2], 'USD', 2],
+    [[712345.4, 712345.6, 712345.8, 712346, 712346.2], null, 2],
   ])('%j in %s: %d', (ticks, currency, digits) => {
     expect(tickDigits(ticks, currency)).toEqual({ minimumFractionDigits: digits, maximumFractionDigits: digits })
   })

@@ -28,7 +28,11 @@ export function priceScale(values: readonly number[]): ChartScale {
 
 /** The decimals every tick shows: those the finest of them needs, so "$250" but "$1.0825" between close prices. */
 export function tickDigits(ticks: readonly number[], currency: string | null) {
-  const needed = Math.max(...ticks.map((tick) => tick.toFixed(12).replace(/\.?0+$/, '').split('.')[1]?.length ?? 0))
+  const needed = Math.max(...ticks.map((tick) => {
+    // The 12 digits a tick is rounded to, as `toPrecision(12)` but always with an exponent: 712345.6 is 7.123456e+5.
+    const [mantissa, exponent] = tick.toExponential(11).split('e')
+    return Math.max(0, (mantissa!.replace(/\.?0+$/, '').split('.')[1]?.length ?? 0) - Number(exponent))
+  }))
   const digits = needed === 0 ? 0 : Math.max(needed, currency ? currencyDecimals(currency) : 2)
   return { minimumFractionDigits: digits, maximumFractionDigits: digits }
 }
