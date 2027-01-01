@@ -58,8 +58,8 @@ describe('portfolio csv column mapping confirmation service', () => {
   const session = (overrides: Record<string, unknown> = {}) => ({ columnMappingJson: { suggestion: { confidence: 0.9 } }, financialBrokerKey: { financialBrokerKey: 7 }, portfolioImportSessionKey: 11, portfolioKey: { portfolioKey: 12 }, s3Bucket: 'bucket', s3Key: 'key.csv', status: 'needs_column_mapping', summaryJson: {}, tenantKey: { tenantKey: 2 }, ...overrides });
   /** Every trade looked up is stored already; the session has no draft rows. */
   const alreadyStored = (entity: { name: string }, where: { internalTransactionId?: { $in: string[] } }) => Promise.resolve(entity.name === 'FinancialTransaction' ? (where.internalTransactionId?.$in ?? []).map((internalTransactionId) => ({ internalTransactionId, quantity: 2, settlementUnitAmount: 10 })) : []);
-  const transformations: PortfolioColumnMappingTransformations = { dateFormat: 'yyyy-MM-dd', decimalSeparator: ',', negativeAmountMeansBuy: true, thousandsSeparator: '.' };
-  const input = { appuser: { appuserKey: 1 } as unknown as ConfirmPortfolioColumnMappingInput['appuser'], columnMapping: { assetName: 'Asset', currency: 'Currency', externalTransactionId: 'ExtId', quantity: 'Qty', totalAmount: 'Total', transactionDate: 'Date' }, importSessionId: 11, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, tenant: { tenantKey: 2 }, transformations };
+  const transformations: PortfolioColumnMappingTransformations = { dateFormat: 'yyyy-MM-dd', decimalSeparator: ',', thousandsSeparator: '.' };
+  const input = { appuser: { appuserKey: 1 } as unknown as ConfirmPortfolioColumnMappingInput['appuser'], columnMapping: { assetName: 'Asset', currency: 'Currency', externalTransactionId: 'ExtId', quantity: 'Qty', totalAmount: 'Total', transactionDate: 'Date' }, derivedValues: { transactionType: 'totalAmountSign' } as const, importSessionId: 11, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, tenant: { tenantKey: 2 }, transformations };
 
   it('uses the confirmed decimal convention only for spreadsheet text cells', async () => {
     const upload = handWrittenXlsx({

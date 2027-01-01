@@ -274,10 +274,9 @@ describe('shared broker parser specs', () => {
     const transformations: PortfolioColumnMappingTransformations = { quantitySignIndicatesDirection: true };
     const rowsOf = (importSessionId: number) => DI.em.fork().find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: { portfolioImportSessionKey: importSessionId } }, { orderBy: { rowNumber: 'asc' } });
 
-    it.each([
-      ['that every row is a sale', { derivedValues: {}, fixedValues: { currency: 'EUR', transactionType: 'SELL' } }, ['SELL', 'SELL']],
-      ['the sign of the total', { derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } }, ['BUY', 'SELL']],
-    ] satisfies [string, Pick<PortfolioColumnMappingSuggestion, 'derivedValues' | 'fixedValues'>, string[]][])('imports the next file as the web client accepts its preview: %s', async (_, chosen, directions) => {
+    it('imports the next file as the web client accepts its preview: the sign of the total', async () => {
+      const chosen: Pick<PortfolioColumnMappingSuggestion, 'derivedValues' | 'fixedValues'> = { derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } };
+      const directions = ['BUY', 'SELL'];
       const importer = await seedImporter();
       const first = [SIGNED_HEADERS.join(','), '10/02/2026,WRLD,XX0000000011,2,-200', '11/02/2026,WRLD,XX0000000011,3,300'].join('\n');
       const firstSession = await startSession(importer, first);
@@ -291,6 +290,179 @@ describe('shared broker parser specs', () => {
       await confirm(importer, nextSession, next, { ...emptySuggestion, fixedValues: { currency: 'EUR' }, ...(preview.columnMapping?.suggestion as Partial<PortfolioColumnMappingSuggestion>) });
 
       expect((await rowsOf(nextSession)).map((row) => [row.normalizedJson?.['settlementCurrencyCode'], row.normalizedJson?.['transactionType']])).toEqual(directions.map((direction) => ['EUR', direction]));
+    });
+
+    const fileOf = (...rows: string[]) => [SIGNED_HEADERS.join(','), ...rows].join('\n');
+    const ONLY_BUYS = fileOf('10/02/2026,WRLD,XX0000000011,10,1000', '11/02/2026,WRLD,XX0000000011,4,480');
+    const BUY_AND_SALE = fileOf('10/03/2026,WRLD,XX0000000011,3,300', '11/03/2026,WRLD,XX0000000011,-2,200');
+    const directionsOf = async (importSessionId: number) => (await rowsOf(importSessionId)).map((row) => row.normalizedJson?.['transactionType']);
+    const savedSpec = (importer: Importer) => DI.em.fork().findOneOrFail(PortfolioImportParserSpec, { scope: PortfolioImportParserSpecScope.TENANT, status: PortfolioImportParserSpecStatus.ACTIVE, tenantKey: { tenantKey: importer.household.tenant.tenantKey } });
+    const chosenFor = (fixedValues: PortfolioImportFixedValues, derivedValues: PortfolioImportDerivedValues = {}) => ({ columnMapping: SIGNED_MAPPING, derivedValues, fixedValues, layout: LAYOUT, transformations: { decimalSeparator: '.' as const } });
+    /** A file imported with the person's choices, which saves its layout. */
+    const importFirst = async (csv: string, chosen: Parameters<typeof confirm>[3]) => {
+      const importer = await seedImporter();
+      await confirm(importer, await startSession(importer, csv), csv, chosen);
+      return importer;
+    };
+    /** A session whose stored suggestion is the saved layout as it was offered before its direction was left out. */
+    const startWithStoredSuggestion = async (importer: Importer, csv: string, suggestion: Parameters<typeof confirm>[3]) => {
+      const importSessionId = await startSession(importer, csv);
+      const { contentHash, portfolioImportParserSpecKey } = await savedSpec(importer);
+      await DI.em.nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { columnMappingJson: { parserSpecContentHash: contentHash, parserSpecKey: portfolioImportParserSpecKey, source: 'spec', suggestion: { ...suggestion, confidence: 1 }, version: 1 } });
+      DI.em.clear();
+      return importSessionId;
+    };
+    const ASKS_FOR_DIRECTION = { message: 'Missing required mapping fields: transactionTypeOrDirectionRule', status: 400 };
+
+    it.each([
+      ['all buys', 'BUY', {}],
+      ['all sales', 'SELL', {}],
+      ['all buys, beside a sign rule the model had suggested', 'BUY', { quantitySignIndicatesDirection: true }],
+    ] satisfies [string, 'BUY' | 'SELL', PortfolioColumnMappingTransformations][])('asks for the direction again after a file of %s, and keeps the rest of the layout', async (_, transactionType, rules) => {
+      // Confirming still saves the choice with the layout, so this is also a layout saved before it was left out.
+      const chosen = chosenFor({ currency: 'EUR', transactionType });
+      const importer = await importFirst(ONLY_BUYS, { ...chosen, transformations: { ...chosen.transformations, ...rules } });
+      await expect(savedSpec(importer)).resolves.toMatchObject({ specJson: { fixedValues: { transactionType } } });
+
+      const next = await startSession(importer, BUY_AND_SALE);
+      const offered = await suggest(importer, next, BUY_AND_SALE);
+
+      // With the columns, the app shows the mapping as unfinished instead of saving it at once.
+      expect(offered).toMatchObject({ columnMapping: { columnMapping: SIGNED_MAPPING, derivedValues: {}, layout: LAYOUT, transformations: { dateFormat: 'dd/MM/yyyy', decimalSeparator: '.' } }, columns: SIGNED_HEADERS, mappingSource: 'saved_spec' });
+      expect(offered.columnMapping?.fixedValues).toEqual({ currency: 'EUR' });
+      expect(offered.columnMapping?.transformations.quantitySignIndicatesDirection).toBeUndefined();
+      const preview = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId: next, limit: 5, tenant: tenantOf(importer.household) });
+      expect(preview.columnMapping?.suggestion).toMatchObject({ columnMapping: SIGNED_MAPPING, fixedValues: { currency: 'EUR' } });
+      expect(preview.columnMapping?.suggestion).not.toHaveProperty('fixedValues.transactionType');
+      await expect(confirm(importer, next, BUY_AND_SALE, offered.columnMapping ?? emptySuggestion)).rejects.toMatchObject(ASKS_FOR_DIRECTION);
+
+      await confirm(importer, next, BUY_AND_SALE, { ...(offered.columnMapping ?? emptySuggestion), derivedValues: { transactionType: 'quantitySign' } });
+      await expect(directionsOf(next)).resolves.toEqual(['BUY', 'SELL']);
+    });
+
+    it('asks each time, and never counts it against the layout', async () => {
+      const allBuys = chosenFor({ currency: 'EUR', transactionType: 'BUY' });
+      const importer = await importFirst(ONLY_BUYS, allBuys);
+      for (const month of ['03', '04', '05', '06']) {
+        const csv = ONLY_BUYS.replaceAll('/02/2026', `/${month}/2026`);
+        const importSessionId = await startSession(importer, csv);
+        const offered = await suggest(importer, importSessionId, csv);
+        expect(offered).toMatchObject({ columns: SIGNED_HEADERS, mappingSource: 'saved_spec' });
+        // Chosen in this import, the same answer counts at once.
+        await confirm(importer, importSessionId, csv, { ...(offered.columnMapping ?? emptySuggestion), fixedValues: allBuys.fixedValues });
+        await expect(directionsOf(importSessionId)).resolves.toEqual(['BUY', 'BUY']);
+      }
+      await expect(savedSpec(importer)).resolves.toMatchObject({ failureCount: 0 });
+    });
+
+    it('keeps the fixed currency of a layout that names its directions in a column', async () => {
+      const headers = ['Trade Date', 'Symbol', 'ISIN', 'Quantity', 'Total', 'Action'];
+      const mapping: PortfolioColumnMapping = { ...SIGNED_MAPPING, totalAmount: 'Total', transactionType: 'Action' };
+      const csv = [headers.join(','), '10/02/2026,WRLD,XX0000000011,2,200,BUY'].join('\n');
+      const importer = await importFirst(csv, { ...chosenFor({ currency: 'EUR' }), columnMapping: mapping });
+      const offered = await suggest(importer, await startSession(importer, csv), csv);
+
+      expect(offered).toMatchObject({ columnMapping: { columnMapping: mapping, fixedValues: { currency: 'EUR' } }, mappingSource: 'saved_spec' });
+      expect(offered.columns).toBeUndefined();
+    });
+
+    it('asks again when the next file contradicts the sign the person chose', async () => {
+      const bySign = chosenFor({ currency: 'EUR' }, { transactionType: 'totalAmountSign' });
+      const importer = await importFirst(fileOf('10/02/2026,WRLD,XX0000000011,2,-200', '11/02/2026,WRLD,XX0000000011,3,300'), { ...bySign, transformations: { ...bySign.transformations, quantitySignIndicatesDirection: true } });
+      const next = await startSession(importer, BUY_AND_SALE);
+      const offered = await suggest(importer, next, BUY_AND_SALE);
+
+      expect(offered).toMatchObject({ columnMapping: { columnMapping: SIGNED_MAPPING, derivedValues: {}, fixedValues: { currency: 'EUR' } }, columns: SIGNED_HEADERS, mappingSource: 'saved_spec' });
+      expect(offered.columnMapping?.derivedValues.transactionType).toBeUndefined();
+      // Nobody chose the model's rule either.
+      expect(offered.columnMapping?.transformations.quantitySignIndicatesDirection).toBeUndefined();
+    });
+
+    it.each([
+      ['all buys', { fixedValues: { currency: 'EUR', transactionType: 'BUY' } }, ONLY_BUYS],
+      ['a sign the file contradicts', { derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } }, fileOf('10/02/2026,WRLD,XX0000000011,2,-200', '11/02/2026,WRLD,XX0000000011,3,300')],
+    ] satisfies [string, { derivedValues?: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues }, string][])('refuses a remembered direction sent back from an import opened earlier, once: %s', async (_, { derivedValues = {}, fixedValues }: { derivedValues?: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues }, first) => {
+      const remembered = chosenFor(fixedValues, derivedValues);
+      const importer = await importFirst(first, remembered);
+      const next = await startWithStoredSuggestion(importer, BUY_AND_SALE, remembered);
+
+      await expect(confirm(importer, next, BUY_AND_SALE, remembered)).rejects.toMatchObject(ASKS_FOR_DIRECTION);
+
+      await expect(directionsOf(next)).resolves.toEqual([]);
+      const preview = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId: next, limit: 5, tenant: tenantOf(importer.household) });
+      expect(preview.status).toBe(PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING);
+      expect(preview.columnMapping?.suggestion).toMatchObject({ columnMapping: SIGNED_MAPPING, fixedValues: { currency: 'EUR' } });
+      expect(preview.columnMapping?.suggestion).not.toHaveProperty('fixedValues.transactionType');
+      expect(preview.columnMapping?.suggestion).not.toHaveProperty('derivedValues.transactionType');
+      await expect(savedSpec(importer)).resolves.toMatchObject({ failureCount: 0 });
+      // Sent again, it is the person's answer.
+      await confirm(importer, next, BUY_AND_SALE, remembered);
+      await expect(directionsOf(next)).resolves.toHaveLength(2);
+    });
+
+    it('takes another direction chosen in an import opened earlier at once', async () => {
+      const remembered = chosenFor({ currency: 'EUR', transactionType: 'BUY' });
+      const importer = await importFirst(ONLY_BUYS, remembered);
+      const next = await startWithStoredSuggestion(importer, BUY_AND_SALE, remembered);
+
+      await confirm(importer, next, BUY_AND_SALE, chosenFor({ currency: 'EUR' }, { transactionType: 'quantitySign' }));
+      await expect(directionsOf(next)).resolves.toEqual(['BUY', 'SELL']);
+    });
+  });
+
+  describe('a sign rule the model suggested, when nobody chose one', () => {
+    const SIGNED_HEADERS = ['Trade Date', 'Symbol', 'ISIN', 'Quantity', 'Total EUR'];
+    const SIGNED_MAPPING: PortfolioColumnMapping = { isin: 'ISIN', quantity: 'Quantity', ticker: 'Symbol', totalAmount: 'Total EUR', transactionDate: 'Trade Date' };
+    /** Every quantity is positive: only the total tells the purchase from the sale. */
+    const CSV = [SIGNED_HEADERS.join(','), '10/02/2026,WRLD,XX0000000011,10,-1000', '11/02/2026,WRLD,XX0000000011,4,480'].join('\n');
+    const BY_QUANTITY: PortfolioColumnMappingTransformations = { quantitySignIndicatesDirection: true };
+    const accepted = { columnMapping: SIGNED_MAPPING, derivedValues: {}, fixedValues: { currency: 'EUR' }, layout: LAYOUT } satisfies Partial<PortfolioColumnMappingSuggestion>;
+    const directionsOf = async (importSessionId: number) => (await DI.em.fork().find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: { portfolioImportSessionKey: importSessionId } }, { orderBy: { rowNumber: 'asc' } })).map((row) => row.normalizedJson?.['transactionType']);
+
+    it('refuses a mapping that still carries it, stops showing it as set, and takes the sign the person then chooses', async () => {
+      const importer = await seedImporter();
+      const importSessionId = await startSession(importer, CSV);
+      // As the model answered before its rules were checked against the file.
+      await DI.em.nativeUpdate(PortfolioImportSession, { portfolioImportSessionKey: importSessionId }, { columnMappingJson: { source: 'llm', suggestion: { ...accepted, confidence: 0.9, transformations: { ...BY_QUANTITY, decimalSeparator: '.' } }, version: 1 } });
+      DI.em.clear();
+
+      await expect(confirm(importer, importSessionId, CSV, { ...accepted, transformations: BY_QUANTITY })).rejects.toMatchObject({ message: 'Missing required mapping fields: transactionTypeOrDirectionRule', status: 400 });
+
+      await expect(directionsOf(importSessionId)).resolves.toEqual([]);
+      const preview = await portfolioImportSessionPreviewService.getPreview({ appuser: importer.appuser, importSessionId, limit: 5, tenant: tenantOf(importer.household) });
+      expect(preview.status).toBe(PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING);
+      expect(preview.columnMapping?.suggestion).toMatchObject({ columnMapping: SIGNED_MAPPING, transformations: { decimalSeparator: '.' } });
+      expect(preview.columnMapping?.suggestion).not.toHaveProperty('transformations.quantitySignIndicatesDirection');
+
+      await confirm(importer, importSessionId, CSV, { ...accepted, derivedValues: { transactionType: 'totalAmountSign' }, transformations: BY_QUANTITY });
+      await expect(directionsOf(importSessionId)).resolves.toEqual(['BUY', 'SELL']);
+    });
+
+    it('offers a layout saved with it without the rule, asks for the direction once, and remembers the answer', async () => {
+      const importer = await seedImporter();
+      const payload = buildPortfolioImportParserSpecPayload({ ...accepted, headers: SIGNED_HEADERS, transformations: { ...BY_QUANTITY, decimalSeparator: '.' } });
+      const fingerprint = buildPortfolioCsvShapeFingerprint({ headers: SIGNED_HEADERS, layout: LAYOUT });
+      const em = db.em();
+      const saved = em.create(PortfolioImportParserSpec, { contentHash: hashPortfolioImportParserSpecPayload(payload), engineVersion: PORTFOLIO_IMPORT_SPEC_ENGINE_VERSION, financialBrokerKey: await em.findOneOrFail(FinancialBroker, { financialBrokerKey: broker.financialBrokerKey }), headerOrderHash: fingerprint.headerOrderHash, headerSetHash: fingerprint.headerSetHash, normalizedHeadersJson: fingerprint.normalizedHeaders, schemaVersion: PORTFOLIO_IMPORT_SPEC_SCHEMA_VERSION, scope: PortfolioImportParserSpecScope.TENANT, shapeHash: fingerprint.shapeHash, source: PortfolioImportParserSpecSource.USER_CONFIRMED, specJson: payload, status: PortfolioImportParserSpecStatus.ACTIVE, tenantKey: importer.household.tenant }, { partial: true });
+      await em.flush();
+
+      const first = await startSession(importer, CSV);
+      const offered = await suggest(importer, first, CSV);
+      // With the columns, the app lets the person choose instead of saving the suggestion at once.
+      expect(offered).toMatchObject({ columnMapping: { ...accepted, transformations: { decimalSeparator: '.' } }, columns: SIGNED_HEADERS, mappingSource: 'saved_spec' });
+      expect(offered.columnMapping?.transformations).not.toHaveProperty('quantitySignIndicatesDirection');
+      await confirm(importer, first, CSV, { ...(offered.columnMapping ?? emptySuggestion), derivedValues: { transactionType: 'totalAmountSign' } });
+      await expect(directionsOf(first)).resolves.toEqual(['BUY', 'SELL']);
+
+      // A month with one sale says nothing about which sign decides, and is not asked about again.
+      const next = [SIGNED_HEADERS.join(','), '10/03/2026,WRLD,XX0000000011,2,250'].join('\n');
+      const second = await startSession(importer, next);
+      const remembered = await suggest(importer, second, next);
+      expect(remembered).toMatchObject({ columnMapping: { derivedValues: { transactionType: 'totalAmountSign' } }, mappingSource: 'saved_spec' });
+      expect(remembered.columns).toBeUndefined();
+      await confirm(importer, second, next, remembered.columnMapping ?? emptySuggestion);
+      await expect(directionsOf(second)).resolves.toEqual(['SELL']);
+      await expect(DI.em.fork().findOneOrFail(PortfolioImportParserSpec, { portfolioImportParserSpecKey: saved.portfolioImportParserSpecKey })).resolves.toMatchObject({ failureCount: 0 });
     });
   });
 
