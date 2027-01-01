@@ -439,6 +439,25 @@ test('tells the failure issue which journeys ran, and blames the setup for anyth
   )
 })
 
+test('says which known screen showed instead of the expected one', async () => {
+  const { message, results } = await exercise({
+    change: ({ action, current }) => {
+      if (action !== 'capture') return
+      const { tree } = current.review.rows[0].captures[0]
+      writeFileSync(tree, JSON.stringify({ children: [{ text: 'I already have an account' }, { text: privateText }] }))
+      const error = 'Landed on the wrong screen: "Continue" is missing.'
+      const step = { index: 1, result: 'failed', ms: 41200, error, tree }
+      const trazo = JSON.stringify({ flows: [{ steps: [step] }] }, null, 2)
+      throw Object.assign(Error(privateText), {
+        stdout: JSON.stringify({ error: 'Trazo run failed. ' + trazo + '\n ' + privateText }),
+      })
+    },
+  })
+  const reason = "(missing sign-in landmark, showing sign-up-welcome, after 41 s with the app's start)"
+  assert.equal(message, 'Native QA (ios) failed during sign-in capture ' + reason + '. Verified 0 screens.')
+  assert.equal(results[0].error, 'capture ' + reason)
+})
+
 test('invalid input fails without reflecting arguments to either CI output channel', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'native-summary-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))

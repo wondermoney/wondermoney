@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { setup } from './failure-issue.mjs'
+import { lastScreen } from './native-screen.mjs'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
@@ -281,7 +282,8 @@ export async function nativeCI(
     cancel.signal.throwIfAborted()
     stage = 'passed'
   } catch (error) {
-    hint = failureHint(error)
+    // Before the evidence is deleted below.
+    hint = [failureHint(error), home && lastScreen(error, home)].filter(Boolean).join(', ')
     const journey = nativeJourneys.find((id) => stage.startsWith(id + ' '))
     const step =
       (journey ? stage.slice(journey.length + 1) : profile + ' ' + stage) + (hint && ' (' + hint + ')')
