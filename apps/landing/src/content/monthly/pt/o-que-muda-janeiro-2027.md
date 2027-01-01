@@ -102,6 +102,7 @@ items:
     source:
       title: "Lei n.º 71-C/2026, arts. 5.º e 8.º"
       url: https://files.diariodarepublica.pt/1s/2026/12/25101/0000200011.pdf
+    relatedCalculator: toolParentalLeave
   - id: abono-de-familia
     section: pay
     title: "O abono de família sobe"
