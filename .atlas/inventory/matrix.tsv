@@ -142,6 +142,8 @@ accounts	native-funding	ios	owner		.atlas/modules/accounts/flows/native-funding.
 accounts	native-funding	android	owner		.atlas/modules/accounts/flows/native-funding.flow.yaml	bank-setup, bank-history, simplefin, crypto-wallet
 accounts	native-finances	ios	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
 accounts	native-finances	android	owner		.atlas/modules/accounts/flows/native-finances.flow.yaml	account-manual, new-installment, debt-strategy, loan-edit, asset-edit
+accounts	account-ownership	ios	member	An account of someone else in a household of two. Nothing can be changed.	.atlas/modules/accounts/flows/account-ownership.flow.yaml	account-ownership
+accounts	account-ownership	android	member	An account of someone else in a household of two. Nothing can be changed.	.atlas/modules/accounts/flows/account-ownership.flow.yaml	account-ownership
 transactions	—	—	—	—	—	—
 transactions	ledger	desktop	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters
 transactions	ledger	phone	owner		.atlas/modules/transactions/flows/ledger-web.flow.yaml	recurring, transactions, transaction-filters

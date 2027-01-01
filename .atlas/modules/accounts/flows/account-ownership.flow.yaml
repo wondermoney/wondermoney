@@ -1,0 +1,10 @@
+name: account-ownership
+title: See who owns what part of a shared account on mobile
+steps:
+  - on: app
+    open: /accounts/11/edit
+    do:
+      - wait: { for: Ownership, timeout: 30000 }
+      - scroll: { to: { id: account-ownership } }
+    screen: account-ownership
+    landmarks: [Ownership]

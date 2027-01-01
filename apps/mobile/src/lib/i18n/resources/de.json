@@ -988,6 +988,33 @@
     "privacyTitle": "Privates Konto",
     "privacyHelper": "Nur Sie sehen dieses Konto und seine Transaktionen. Andere Personen in Ihrem Haushalt sehen es nirgends.",
     "privacySwitch": "Privates Konto",
+    "ownership": {
+      "title": "Anteil je Mitglied",
+      "description": "Welcher Teil dieses Kontos im Nettovermögen jedes Mitglieds zählt. Ausgabenberichte werden nicht aufgeteilt.",
+      "split": "Unter Mitgliedern aufteilen",
+      "splitDescription": "Aus: Das Konto zählt ganz bei der Person, der es gehört.",
+      "splitDescriptionJoint": "Aus: Dieses Gemeinschaftskonto zählt als „Gemeinsam“.",
+      "percentLabel": "Anteil von {{name}} in Prozent",
+      "total": "Summe: {{total}} von 100 %",
+      "invalid": "Geben Sie jeden Anteil als Prozentwert von 0 bis 100 mit höchstens zwei Nachkommastellen ein.",
+      "notSplit": "Nicht aufgeteilt: Es zählt ganz bei {{name}}.",
+      "notSplitJoint": "Nicht aufgeteilt: Dieses Gemeinschaftskonto zählt als „Gemeinsam“.",
+      "formerMembers": "{{percent}} gehören Personen, die den Haushalt verlassen haben, und zählen als „Gemeinsam“. Wenn Sie neue Anteile speichern, gehen sie an die Mitglieder oben.",
+      "managerOnly": "Das kann nur ändern, wem das Konto oder der Haushalt gehört.",
+      "loadError": "Die Anteile konnten nicht geladen werden. Ihre anderen Änderungen können Sie trotzdem speichern.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Die Anteile müssen zusammen 100 % ergeben.",
+        "general": "Die Anteile konnten nicht gespeichert werden. Versuchen Sie es erneut."
+      }
+    },
     "sharing": {
       "title": "Freigabe",
       "screenTitle": "Konto teilen",

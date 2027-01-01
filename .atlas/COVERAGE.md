@@ -100,6 +100,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `forecast-shortfall`<br>Review payments behind a forecast shortfall | `forecast-shortfall` → `forecast-payments` | [Desktop + Phone web](modules/accounts/flows/forecast-shortfall-web.flow.yaml) · [iOS + Android](modules/accounts/flows/forecast-shortfall.flow.yaml) |
 | `native-funding`<br>Inspect bank and wallet entry points | `bank-setup` → `bank-history` → `simplefin` → `crypto-wallet` | [iOS + Android](modules/accounts/flows/native-funding.flow.yaml) |
 | `native-finances`<br>Review additional account and debt forms | `account-manual` → `new-installment` → `debt-strategy` → `loan-edit` → `asset-edit` | [iOS + Android](modules/accounts/flows/native-finances.flow.yaml) |
+| `account-ownership`<br>See who owns what part of a shared account on mobile | `account-ownership` | [iOS + Android](modules/accounts/flows/account-ownership.flow.yaml) |
 
 ## Transactions
 

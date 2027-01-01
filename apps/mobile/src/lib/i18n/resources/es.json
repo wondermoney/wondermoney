@@ -988,6 +988,33 @@
     "privacyTitle": "Cuenta privada",
     "privacyHelper": "Solo tú puedes ver esta cuenta y sus transacciones; las demás personas de tu hogar no la verán en ningún sitio.",
     "privacySwitch": "Cuenta privada",
+    "ownership": {
+      "title": "Titularidad",
+      "description": "Qué parte de esta cuenta entra en el patrimonio neto de cada miembro. Los informes de gastos no se dividen.",
+      "split": "Dividir entre miembros",
+      "splitDescription": "Desactivado: la cuenta suma entera al patrimonio neto de su titular.",
+      "splitDescriptionJoint": "Desactivado: esta cuenta conjunta cuenta como Compartido.",
+      "percentLabel": "Parte de {{name}}, en porcentaje",
+      "total": "Total: {{total}} de 100 %",
+      "invalid": "Introduce cada parte como un porcentaje de 0 a 100, con hasta dos decimales.",
+      "notSplit": "Sin dividir: suma entera al patrimonio neto de {{name}}.",
+      "notSplitJoint": "Sin dividir: esta cuenta conjunta cuenta como Compartido.",
+      "formerMembers": "El {{percent}} pertenece a personas que han dejado el hogar y cuenta como Compartido. Al guardar nuevas partes, pasa a los miembros de arriba.",
+      "managerOnly": "Solo el titular de la cuenta o el titular del hogar pueden cambiar esto.",
+      "loadError": "No se ha podido cargar la titularidad. Puedes guardar los demás cambios.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Las partes deben sumar 100 %.",
+        "general": "No se ha podido guardar la titularidad. Inténtalo de nuevo."
+      }
+    },
     "sharing": {
       "title": "Compartir",
       "screenTitle": "Compartir la cuenta",

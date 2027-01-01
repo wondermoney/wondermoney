@@ -57,6 +57,16 @@ account-edit:
   notes:
     - Save can be disabled until a field changes. Leave without saving.
     - With other members who all have their most access, both clients show Share with the whole household below them, and a line that says what is saved. The fixture's owner is alone and has neither.
+    - With other members, both clients have Ownership, which splits the account by percentage for each member's net worth, in the same order and with the same rules. The fixture's owner is alone and has none.
+account-ownership:
+  checks:
+    - label: Ownership
+      any: [Ownership]
+    - label: Who can change it
+      any: ["Only the account's owner or the household owner can change this."]
+  notes:
+    - Web has the same section in the account's edit sheet. Someone who can't change the split reads the shares, or that the account isn't split.
+    - No fixture has an account owner in a household of several, so the switch and the percentages are not captured.
 account-page-menu:
   checks:
     - label: Edit

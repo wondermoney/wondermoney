@@ -988,6 +988,33 @@
     "privacyTitle": "Compte privé",
     "privacyHelper": "Ce compte et ses transactions ne sont visibles que par vous. Les autres membres de votre foyer ne les verront nulle part.",
     "privacySwitch": "Compte privé",
+    "ownership": {
+      "title": "Part de chaque membre",
+      "description": "La part de ce compte dans le patrimoine net de chaque membre. Les rapports de dépenses ne sont pas partagés.",
+      "split": "Partager entre les membres",
+      "splitDescription": "Désactivé : le compte est compté en entier pour son propriétaire.",
+      "splitDescriptionJoint": "Désactivé : ce compte joint est compté dans « Partagé ».",
+      "percentLabel": "Part pour {{name}}, en pourcentage",
+      "total": "Total : {{total}} sur 100 %",
+      "invalid": "Saisissez chaque part en pourcentage de 0 à 100, avec deux décimales au maximum.",
+      "notSplit": "Non partagé : compté en entier pour {{name}}.",
+      "notSplitJoint": "Non partagé : ce compte joint est compté dans « Partagé ».",
+      "formerMembers": "{{percent}} appartiennent à des personnes qui ont quitté le foyer et sont comptés dans « Partagé ». Si vous enregistrez de nouvelles parts, ils reviennent aux membres ci-dessus.",
+      "managerOnly": "Seul le propriétaire du compte ou du foyer peut changer cela.",
+      "loadError": "Les parts n’ont pas pu être chargées. Vos autres modifications peuvent toujours être enregistrées.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Le total des parts doit être de 100 %.",
+        "general": "Les parts n’ont pas pu être enregistrées. Réessayez."
+      }
+    },
     "sharing": {
       "title": "Partage",
       "screenTitle": "Partage du compte",
