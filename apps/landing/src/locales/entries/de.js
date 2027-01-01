@@ -12202,7 +12202,7 @@ self.__WM_TRANSLATIONS__.de = {
         "boonzi": "Auch Boonzi nicht, ebenfalls aus Portugal: Laut App Store wurde die Mobile-App zuletzt am 30. Dezember 2020 aktualisiert."
       },
       "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle sieben geben an, Ihre Konten bei anderen Banken anzuzeigen.",
-      "banksNote": "Von Banco CTT, Banco Montepio, Bankinter und Crédito Agrícola haben wir nur die App-Store-Seiten gelesen, nicht die Websites der Banken. Diese Seiten sagen nichts über Konten bei anderen Banken.",
+      "banksNote": "Von Banco CTT, Banco Montepio, Bankinter und Crédito Agrícola haben wir nur die App-Store-Seiten gelesen, nicht die Websites der Banken. Diese Seiten sagen nichts über Konten bei anderen Banken. Das heißt nicht, dass die App es nicht kann: Sehen Sie in Ihrer App nach.",
       "missing": {
         "missingBank": "Es kann Banco CTT nicht anbinden, die auf der Liste von Enable Banking für Portugal fehlt. Navefi nennt sie; in WonderMoney importieren Sie den Kontoauszug.",
         "irs": "Es schätzt Ihre IRS-Abzüge nicht, wie es Navefi tut.",
@@ -12347,7 +12347,7 @@ self.__WM_TRANSLATIONS__.de = {
         "byHand": "Auch Apps nicht, die Sie selbst ausfüllen, wie Savi, das Budgets hat, und Tally, das Kontoauszüge im Format Norma 43 liest, aber keine Budgets je Kategorie hat."
       },
       "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle sechs geben an, Ihre Konten bei anderen Banken anzuzeigen.",
-      "banksNote": "Von Abanca, Bankinter, Ibercaja, imagin, Kutxabank und Sabadell haben wir nur die App-Store-Seiten gelesen, nicht die Websites der Banken. Diese Seiten sagen nichts über Konten bei anderen Banken; sehen Sie daher in Ihrer App nach.",
+      "banksNote": "Von Abanca, Bankinter, Ibercaja, imagin, Kutxabank und Sabadell haben wir nur die App-Store-Seiten gelesen, nicht die Websites der Banken. Diese Seiten sagen nichts über Konten bei anderen Banken. Das heißt nicht, dass die App es nicht kann: Sehen Sie in Ihrer App nach.",
       "missing": {
         "missingBank": "Es kann imagin nicht anbinden, das auf der Liste von Enable Banking für Spanien fehlt. Spendee, Tesora und Toshl nennen es; in WonderMoney importieren Sie den Kontoauszug.",
         "homeValue": "Es schätzt den Wert Ihrer Immobilie nicht, wie es Tesora tut: Sie geben ihn selbst ein."
@@ -12452,7 +12452,7 @@ self.__WM_TRANSLATIONS__.de = {
         "ynab": "YNAB auch nicht: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:"
       },
       "banksBody": "Das sind die Apps der Banken und, bei Intesa Sanpaolo, das Online-Banking, jeweils für die eigenen Kunden. Alle sieben Banken geben an, dass Sie dort Ihre Konten bei anderen Banken sehen können.",
-      "banksNote": "Von BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane und UniCredit haben wir nur die App-Store-Seiten gelesen. Diese Seiten sagen nicht, dass sie Konten bei anderen Banken anzeigen; sehen Sie daher in Ihrer App nach. Die von Fineco und UniCredit nennen Budgets für Ihr eigenes Konto.",
+      "banksNote": "Von BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane und UniCredit haben wir nur die App-Store-Seiten gelesen. Diese Seiten sagen nicht, dass sie Konten bei anderen Banken anzeigen. Das heißt nicht, dass die App es nicht kann: Sehen Sie in Ihrer App nach. Die Seiten von Fineco und UniCredit nennen Budgets für Ihr eigenes Konto.",
       "missing": {
         "missingBank": "Es kann weder Poste Italiane (BancoPosta und Postepay) noch HYPE anbinden, die auf der Liste von Enable Banking für Italien fehlen. Fast Budget, Spendee und Toshl nennen sie; in WonderMoney importieren Sie eine Datei mit Ihren Umsätzen."
       },
@@ -12572,7 +12572,7 @@ self.__WM_TRANSLATIONS__.de = {
         "ynab": "YNAB auch nicht: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:"
       },
       "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle acht geben an, Ihre Konten bei anderen Banken anzuzeigen. Mehrere sortieren Ihre Ausgaben; keine der Seiten, die wir gelesen haben, nennt ein Budget, das Sie selbst festlegen. Von BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! und LCL haben wir nur die App-Store-Seiten gelesen.",
-      "banksNote": "Von AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo und Monabanq haben wir nur die App-Store-Seiten gelesen. Diese Seiten sagen nicht, dass sie Konten bei anderen Banken anzeigen; sehen Sie daher in Ihrer App nach. La Banque Postale gibt an, dass ihre App sie seit dem 31. Juli 2023 nicht mehr anzeigt.",
+      "banksNote": "Von AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo und Monabanq haben wir nur die App-Store-Seiten gelesen. Diese Seiten sagen nicht, dass sie Konten bei anderen Banken anzeigen. Das heißt nicht, dass die App es nicht kann: Sehen Sie in Ihrer App nach. La Banque Postale gibt an, dass ihre App sie seit dem 31. Juli 2023 nicht mehr anzeigt.",
       "missing": {
         "missingBank": "Es kann BNP Paribas, Hello bank!, BforBank und Nickel nicht anbinden, die auf der Liste von Enable Banking für Frankreich fehlen. Bankin', Linxo und Spendee nennen alle vier; in WonderMoney importieren Sie eine Datei mit Ihren Umsätzen."
       },
@@ -12696,9 +12696,9 @@ self.__WM_TRANSLATIONS__.de = {
         "ynab": "YNAB auch nicht: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:"
       },
       "banksBody": "Das sind die Apps der Banken und, bei den Sparkassen, auch das Online-Banking. Alle fünf geben an, dass Sie dort Ihre Konten bei anderen Banken sehen können. Von den Seiten, die wir gelesen haben, nennen nur die der Sparkassen Budgets, die Sie je Kategorie selbst festlegen. Von 1822direkt und der C24 Bank haben wir nur die App-Store-Seiten gelesen.",
-      "banksNote": "Von comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken und Targobank haben wir nur die App-Store-Seiten gelesen. Die der GLS Bank und der PSD Banken nennen Multibanking, ohne mehr dazu zu sagen. Die anderen sagen nicht, dass sie Konten bei anderen Banken anzeigen; sehen Sie daher in Ihrer App nach.",
+      "banksNote": "Von comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken und Targobank haben wir nur die App-Store-Seiten gelesen. Die der GLS Bank und der PSD Banken nennen Multibanking, ohne mehr dazu zu sagen. Die anderen sagen nicht, dass sie Konten bei anderen Banken anzeigen. Das heißt nicht, dass die App es nicht kann: Sehen Sie in Ihrer App nach.",
       "missing": {
-        "missingBank": "Es kann comdirect, Postbank und Trade Republic nicht anbinden, die auf der Liste von Enable Banking für Deutschland fehlen. Outbank und Spendee nennen alle drei; in WonderMoney importieren Sie eine Datei mit Ihren Umsätzen."
+        "missingBank": "Es kann comdirect, Postbank und Trade Republic nicht anbinden, die auf der Liste von Enable Banking für Deutschland fehlen. Auch 1822direkt und Consorsbank stehen dort nicht unter diesem Namen, nur die Unternehmen dahinter, Frankfurter Sparkasse und BNP Paribas Niederlassung Deutschland; prüfen Sie es, bevor Sie einen Schlüssel registrieren. Finanzguru, Outbank und Spendee nennen comdirect, Postbank und Trade Republic; in WonderMoney importieren Sie eine Datei mit Ihren Umsätzen."
       },
       "apps": {
         "finanzblick": {
@@ -12715,16 +12715,16 @@ self.__WM_TRANSLATIONS__.de = {
           }
         },
         "finanzguru": {
-          "answer": "Aus Deutschland, findet Ihre Verträge, mit Budgets im Bezahltarif",
-          "chooseIf": "Sie Verträge und Versicherungen aus Ihren Zahlungen erkennen und in der App kündigen lassen möchten oder sehen möchten, was bis zum nächsten Gehalt übrig bleibt.",
-          "skipIf": "Sie eigene Budgets ohne Bezahlung oder eine App im Web möchten.",
+          "answer": "Aus Deutschland: findet Ihre Verträge, Budgets im Bezahltarif",
+          "chooseIf": "Sie Verträge und Versicherungen aus Ihren Zahlungen erkennen und in der App kündigen lassen möchten oder mit Plus sehen möchten, was bis zum nächsten Gehalt übrig bleibt.",
+          "skipIf": "Sie ohne zu bezahlen eigene Budgets festlegen oder mehr als drei Monate zurückblicken möchten oder eine App im Web möchten.",
           "rows": {
-            "price": "Kostenlos für Konten, Ausgaben und Verträge. Plus, mit eigenen Budgets und Prognosen, kostet laut Website 0,99 € pro Woche",
-            "banks": "Im kostenlosen Tarif. Die App nennt mehr als 4000 Banken und Anbieter; die Seiten, die wir gelesen haben, zählen sie nicht auf",
+            "price": "Kostenlos für Konten, Ausgaben und Verträge, höchstens drei Monate zurück. Plus, mit eigenen Budgets, Prognosen und dem ganzen Verlauf, kostet laut Website 0,99 € pro Woche",
+            "banks": "Im kostenlosen Tarif. Die App nennt mehr als 4000 Banken und Anbieter, darunter Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Deutsch, in der App und auf der Website",
-            "local": "Eine deutsche App, von der BaFin beaufsichtigt. Sie erkennt Ihre Verträge und Versicherungen und kündigt sie und verkauft Versicherungsberatung und Altersvorsorge",
-            "platforms": "iPhone, iPad und Android",
-            "budgeting": "Budgets, die Sie selbst festlegen, mit Plus. Ohne zu bezahlen sehen Sie Ihre Ausgaben und was bis zum nächsten Gehalt übrig bleibt"
+            "local": "Eine deutsche App, von der BaFin beaufsichtigt. Sie erkennt Ihre Verträge und Versicherungen und kann sie kündigen. Außerdem bietet sie kostenlose Versicherungsberatung und vermittelt ein Altersvorsorgedepot",
+            "platforms": "iPhone, iPad, Android und Macs mit Apple-Chip",
+            "budgeting": "Budgets, die Sie selbst festlegen, mit Plus. Der kostenlose Tarif zeigt Einnahmen, Ausgaben und Verträge"
           }
         },
         "outbank": {
@@ -12733,9 +12733,9 @@ self.__WM_TRANSLATIONS__.de = {
           "skipIf": "Sie eine kostenlose App oder eine App im Web möchten.",
           "rows": {
             "price": "3,99 € im Monat oder 39,99 € im Jahr nach 14 kostenlosen Testtagen. Business, für Geschäftskonten, kostet 9,99 € im Monat oder 99,99 € im Jahr",
-            "banks": "Enthalten. Die App nennt mehr als 4500 Banken und Anbieter in Deutschland, Österreich und der Schweiz, darunter Sparkasse, Volksbank, ING, comdirect, DKB, Postbank, C24, Trade Republic",
+            "banks": "Im Abo enthalten. Die App nennt mehr als 4500 Banken und Anbieter in Deutschland, Österreich und der Schweiz, darunter Sparkasse, Volksbank, ING, comdirect, DKB, Postbank, C24, Trade Republic",
             "language": "Deutsch, in der App und auf der Website",
-            "local": "Eine deutsche App. Sie erkennt Ihre Verträge und deren Kündigungsfristen und verfolgt Versicherungen und Bonuskarten wie Payback",
+            "local": "Eine deutsche App. Sie erkennt Ihre Verträge und deren Kündigungsfristen und behält Versicherungen und Bonuskarten wie Payback im Blick",
             "platforms": "iPhone, iPad, Mac, Android und Apple Watch",
             "budgeting": "Budgets und Sparziele, die Sie selbst festlegen, mit eigenen Kategorien und Regeln"
           }
@@ -12771,7 +12771,7 @@ self.__WM_TRANSLATIONS__.de = {
           }
         },
         "wonderMoney": {
-          "answer": "Kostenlos, mit den meisten deutschen Banken, aber ohne comdirect und Postbank, für den ganzen Haushalt",
+          "answer": "Kostenlos, mit deutschen Banken, aber ohne comdirect und Postbank, für den ganzen Haushalt",
           "chooseIf": "Sie mit Ihrem Haushalt budgetieren möchten, jeder mit eigenem Zugang, mit Ihren deutschen Banken und Ihren Investments an einem Ort, ohne zu bezahlen, und es Sie nicht stört, einmal einen Schlüssel zu registrieren.",
           "skipIf": "Ihr Hauptkonto bei comdirect, Postbank oder Trade Republic ist, Sie lieber keinen Schlüssel registrieren oder Ihnen eine der Grenzen weiter unten wichtig ist.",
           "rows": {
@@ -12793,8 +12793,8 @@ self.__WM_TRANSLATIONS__.de = {
           "otherBanks": "Konten bei anderen Banken, die FinTS (HBCI) unterstützen, mit Salden und Umsätzen, bei teilnehmenden Sparda-Banken"
         },
         "sparkasse": {
-          "otherBanks": "Konten und Depots bei anderen Banken, in der App und im Online-Banking, und Überweisungen davon. Sie geben die Zugangsdaten ein, die Sie bei der anderen Bank verwenden",
-          "spending": "Finanzplaner, kostenlos, den Sie im Online-Banking aktivieren: Ausgaben je Kategorie über alle verknüpften Konten, Budgets, die Sie festlegen, und eine Prognose für den Monat. Die App zeigt die Auswertungen; einige Funktionen hängen von Ihrer Sparkasse ab"
+          "otherBanks": "Konten und Depots bei anderen Banken, in der App und im Online-Banking, und, bei teilnehmenden Sparkassen, Überweisungen von diesen Konten. Sie geben die Zugangsdaten ein, die Sie bei der anderen Bank verwenden",
+          "spending": "Finanzplaner, kostenlos, den Sie im Online-Banking aktivieren: Ausgaben je Kategorie über alle verknüpften Konten, Budgets, die Sie festlegen, und eine Prognose für den Monat. Die App zeigt die Auswertungen und kann ein Budget auf einem Offlinekonto planen, das Sie selbst führen; einige Funktionen hängen von Ihrer Sparkasse ab"
         },
         "volksbanken": {
           "otherBanks": "Ausgewählte Konten bei anderen Banken, die Sie in der VR Banking App hinzufügen",

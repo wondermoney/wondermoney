@@ -32,6 +32,9 @@ export const GERMANY_APPS: CountryApps = {
 			checked: "2027-01-01",
 			sources: [
 				{ title: "Finanzguru: Free version and Plus (in German)", url: "https://finanzguru.de/" },
+				{ title: "Finanzguru help: What Plus adds (in German)", url: "https://hilfe.finanzguru.de/de/articles/1509506" },
+				{ title: "Finanzguru: Bank status (names of banks, in German)", url: "https://finanzguru.de/status" },
+				{ title: "Finanzguru: Security (where it's available, Macs, in German)", url: "https://finanzguru.de/sicherheit" },
 				{ title: "Finanzguru on the German App Store (features, languages)", url: "https://apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/id1214803607" },
 				{ title: "Finanzguru on Google Play", url: "https://play.google.com/store/apps/details?id=de.dwins.financeguru" },
 			],

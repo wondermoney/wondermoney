@@ -12202,7 +12202,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "boonzi": "Boonzi non plus, portugaise elle aussi : d'après l'App Store, son appli mobile a été mise à jour pour la dernière fois le 30 décembre 2020."
       },
       "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les sept disent afficher les comptes que vous avez dans d'autres banques.",
-      "banksNote": "Pour Banco CTT, Banco Montepio, Bankinter et Crédito Agrícola, nous n'avons lu que les pages de l'App Store, pas les sites des banques. Ces pages ne disent rien des comptes dans d'autres banques.",
+      "banksNote": "Pour Banco CTT, Banco Montepio, Bankinter et Crédito Agrícola, nous n'avons lu que les pages de l'App Store, pas les sites des banques. Ces pages ne disent rien des comptes dans d'autres banques. Cela ne veut pas dire que l'appli ne le fait pas : regardez dans votre appli.",
       "missing": {
         "missingBank": "Il ne relie pas Banco CTT, absent de la liste d'Enable Banking pour le Portugal. Navefi la cite ; dans WonderMoney, vous importez le relevé.",
         "irs": "Il n'estime pas vos déductions d'IRS, comme le fait Navefi.",
@@ -12261,7 +12261,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "skipIf": "Vous voulez vérifier que votre banque est prise en charge avant de payer, ou voir vos budgets dans l'appli web.",
           "rows": {
             "price": "Gratuit pour la saisie à la main. Premium ajoute la connexion bancaire ; l'App Store portugais affiche Lifetime Premium à 29,99 €",
-            "banks": "Avec Premium. Sa page cite plus de 15 000 banques et n'énumère pas celles du Portugal",
+            "banks": "Avec Premium. Sa page cite plus de 15 000 banques et n'énumère pas celles du Portugal",
             "language": "Portugais ; l'App Store ne dit pas s'il est européen ou brésilien"
           }
         },
@@ -12347,7 +12347,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "byHand": "Les applis que vous remplissez vous-même non plus, comme Savi, qui a des budgets, et Tally, qui lit les relevés Norma 43 mais n'a pas de budget par catégorie."
       },
       "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les six disent afficher les comptes que vous avez dans d'autres banques.",
-      "banksNote": "Pour Abanca, Bankinter, Ibercaja, imagin, Kutxabank et Sabadell, nous n'avons lu que les pages de l'App Store, pas les sites des banques. Ces pages ne disent rien des comptes dans d'autres banques : regardez dans votre appli.",
+      "banksNote": "Pour Abanca, Bankinter, Ibercaja, imagin, Kutxabank et Sabadell, nous n'avons lu que les pages de l'App Store, pas les sites des banques. Ces pages ne disent rien des comptes dans d'autres banques. Cela ne veut pas dire que l'appli ne le fait pas : regardez dans votre appli.",
       "missing": {
         "missingBank": "Il ne relie pas imagin, absent de la liste d'Enable Banking pour l'Espagne. Spendee, Tesora et Toshl la citent ; dans WonderMoney, vous importez le relevé.",
         "homeValue": "Il n'estime pas la valeur de votre logement, comme le fait Tesora : vous la saisissez vous-même."
@@ -12452,7 +12452,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :"
       },
       "banksBody": "Ce sont les applis des banques et, pour Intesa Sanpaolo, sa banque en ligne, pour leurs propres clients. Les sept banques disent que vous pouvez y voir les comptes que vous avez ailleurs.",
-      "banksNote": "Pour BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane et UniCredit, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli. Celles de Fineco et d'UniCredit mentionnent des budgets pour votre propre compte.",
+      "banksNote": "Pour BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane et UniCredit, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques. Cela ne veut pas dire que l'appli ne le fait pas : regardez dans votre appli. Les pages de Fineco et d'UniCredit mentionnent des budgets pour votre propre compte.",
       "missing": {
         "missingBank": "Il ne relie ni Poste Italiane (BancoPosta et Postepay) ni HYPE, absentes de la liste d'Enable Banking pour l'Italie. Fast Budget, Spendee et Toshl les citent ; dans WonderMoney, vous importez un fichier de vos opérations."
       },
@@ -12572,7 +12572,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :"
       },
       "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les huit disent afficher les comptes que vous avez dans d'autres banques. Plusieurs classent vos dépenses ; aucune des pages que nous avons lues ne dit que vous pouvez fixer votre propre budget. Pour BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! et LCL, nous n'avons lu que les pages de l'App Store.",
-      "banksNote": "Pour AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo et Monabanq, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli. La Banque Postale indique que son appli ne les affiche plus depuis le 31 juillet 2023.",
+      "banksNote": "Pour AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo et Monabanq, nous n'avons lu que les pages de l'App Store. Ces pages ne disent pas qu'elles affichent des comptes dans d'autres banques. Cela ne veut pas dire que l'appli ne le fait pas : regardez dans votre appli. La Banque Postale indique que son appli ne les affiche plus depuis le 31 juillet 2023.",
       "missing": {
         "missingBank": "Il ne relie pas BNP Paribas, Hello bank!, BforBank ni Nickel, absentes de la liste d'Enable Banking pour la France. Bankin', Linxo et Spendee citent les quatre ; dans WonderMoney, vous importez un fichier de vos opérations."
       },
@@ -12696,9 +12696,9 @@ self.__WM_TRANSLATIONS__.fr = {
         "ynab": "YNAB non plus : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :"
       },
       "banksBody": "Ce sont les applis des banques et, pour les Sparkassen, aussi leur banque en ligne. Les cinq disent que vous pouvez y voir les comptes que vous avez dans d'autres banques. Parmi les pages que nous avons lues, seules celles des Sparkassen disent que vous pouvez fixer des budgets par catégorie. Pour 1822direkt et C24 Bank, nous n'avons lu que les pages de l'App Store.",
-      "banksNote": "Pour comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken et Targobank, nous n'avons lu que les pages de l'App Store. Celles de GLS Bank et des PSD Banken mentionnent le « multibanking » sans en dire plus. Les autres ne disent pas qu'elles affichent des comptes dans d'autres banques : regardez dans votre appli.",
+      "banksNote": "Pour comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken et Targobank, nous n'avons lu que les pages de l'App Store. Celles de GLS Bank et des PSD Banken mentionnent le « multibanking » sans en dire plus. Les autres ne disent pas qu'elles affichent des comptes dans d'autres banques. Cela ne veut pas dire que l'appli ne le fait pas : regardez dans votre appli.",
       "missing": {
-        "missingBank": "Il ne relie ni comdirect, ni Postbank, ni Trade Republic, absentes de la liste d'Enable Banking pour l'Allemagne. Outbank et Spendee citent les trois ; dans WonderMoney, vous importez un fichier de vos opérations."
+        "missingBank": "Il ne relie ni comdirect, ni Postbank, ni Trade Republic, absentes de la liste d'Enable Banking pour l'Allemagne. 1822direkt et Consorsbank n'y figurent pas non plus sous ces noms, seulement les sociétés derrière elles, Frankfurter Sparkasse et BNP Paribas Niederlassung Deutschland : vérifiez avant d'enregistrer une clé. Finanzguru, Outbank et Spendee citent comdirect, Postbank et Trade Republic ; dans WonderMoney, vous importez un fichier de vos opérations."
       },
       "apps": {
         "finanzblick": {
@@ -12716,15 +12716,15 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "finanzguru": {
           "answer": "Allemande, pour retrouver vos contrats, avec les budgets dans l'offre payante",
-          "chooseIf": "Vous voulez que vos contrats et assurances soient repérés à partir de vos paiements et résiliés depuis l'appli, ou voir ce qu'il vous reste jusqu'au prochain salaire.",
-          "skipIf": "Vous voulez fixer vos propres budgets sans payer, ou une appli sur le web.",
+          "chooseIf": "Vous voulez que vos contrats et assurances soient repérés à partir de vos paiements et résiliés depuis l'appli ou, avec Plus, voir ce qu'il vous reste jusqu'au prochain salaire.",
+          "skipIf": "Vous voulez fixer vos propres budgets ou remonter à plus de trois mois sans payer, ou une appli sur le web.",
           "rows": {
-            "price": "Gratuit pour vos comptes, dépenses et contrats. Plus, avec vos propres budgets et des prévisions, coûte 0,99 € par semaine sur son site",
-            "banks": "Dans l'offre gratuite. Elle cite plus de 4000 banques et prestataires ; les pages que nous avons lues ne les nomment pas",
+            "price": "Gratuit pour vos comptes, dépenses et contrats, sur trois mois au plus. Plus, avec vos propres budgets, des prévisions et tout l'historique, coûte 0,99 € par semaine sur son site",
+            "banks": "Dans l'offre gratuite. Elle cite plus de 4000 banques et prestataires, dont Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Allemand, dans l'appli et sur son site",
-            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et les résilie, et vend du conseil en assurance et des produits de retraite",
-            "platforms": "iPhone, iPad et Android",
-            "budgeting": "Des budgets que vous fixez, avec Plus. Sans payer, vous voyez vos dépenses et ce qu'il vous reste jusqu'au prochain salaire"
+            "local": "Une appli allemande, supervisée par la BaFin. Elle reconnaît vos contrats et assurances et peut les résilier. Elle propose aussi du conseil en assurance gratuit et sert d'intermédiaire pour un compte d'épargne retraite aidé par l'État (Altersvorsorgedepot)",
+            "platforms": "iPhone, iPad, Android et Mac avec puce Apple",
+            "budgeting": "Des budgets que vous fixez, avec Plus. L'offre gratuite montre vos revenus, vos dépenses et vos contrats"
           }
         },
         "outbank": {
@@ -12771,7 +12771,7 @@ self.__WM_TRANSLATIONS__.fr = {
           }
         },
         "wonderMoney": {
-          "answer": "Gratuit, avec la plupart des banques allemandes mais sans comdirect ni Postbank, pour tout le foyer",
+          "answer": "Gratuit, avec des banques allemandes mais sans comdirect ni Postbank, pour tout le foyer",
           "chooseIf": "Vous voulez gérer le budget avec votre foyer, chacun avec son propre accès, avec vos banques allemandes et vos investissements au même endroit sans payer, et enregistrer une clé une fois vous convient.",
           "skipIf": "Votre compte principal est chez comdirect, Postbank ou Trade Republic, vous préférez ne pas enregistrer de clé, ou l'une des limites ci-dessous compte pour vous.",
           "rows": {
@@ -12793,8 +12793,8 @@ self.__WM_TRANSLATIONS__.fr = {
           "otherBanks": "Comptes dans d'autres banques compatibles FinTS (HBCI), avec soldes et opérations, dans les Sparda-Banken participantes"
         },
         "sparkasse": {
-          "otherBanks": "Comptes et comptes-titres dans d'autres banques, dans l'appli et dans la banque en ligne, et virements depuis ceux-ci. Vous saisissez les identifiants que vous utilisez dans l'autre banque",
-          "spending": "Finanzplaner, gratuit, à activer dans la banque en ligne : dépenses par catégorie sur tous les comptes reliés, budgets que vous fixez et prévision pour le mois. L'appli en montre les graphiques ; certaines fonctions dépendent de votre Sparkasse"
+          "otherBanks": "Comptes et comptes-titres dans d'autres banques, dans l'appli et dans la banque en ligne, et, dans les Sparkassen participantes, virements depuis ceux-ci. Vous saisissez les identifiants que vous utilisez dans l'autre banque",
+          "spending": "Finanzplaner, gratuit, à activer dans la banque en ligne : dépenses par catégorie sur tous les comptes reliés, budgets que vous fixez et prévision pour le mois. L'appli en montre les graphiques et permet de prévoir un budget sur un compte hors ligne que vous remplissez vous-même ; certaines fonctions dépendent de votre Sparkasse"
         },
         "volksbanken": {
           "otherBanks": "Les comptes de votre choix dans d'autres banques, que vous ajoutez dans l'appli VR Banking",

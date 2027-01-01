@@ -146,7 +146,7 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 		page: GERMANY_APPS,
 		ownPages: {
 			finanzblick: ["www.buhl.de/", "apps.apple.com/de/app/finanzblick-online-banking/", "play.google.com/store/apps/details?id=de.buhl.finanzblick"],
-			Finanzguru: ["finanzguru.de/", "apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/", "play.google.com/store/apps/details?id=de.dwins.financeguru"],
+			Finanzguru: ["finanzguru.de/", "hilfe.finanzguru.de/", "apps.apple.com/de/app/finanzguru-konten-vertr%C3%A4ge/", "play.google.com/store/apps/details?id=de.dwins.financeguru"],
 			Outbank: ["outbankapp.com/", "apps.apple.com/de/app/outbank-banking-finanzen/"],
 			Spendee: ["www.spendee.com/", "apps.apple.com/de/app/spendee-haushaltsbuch-budget/"],
 			Toshl: ["toshl.com/", "apps.apple.com/de/app/toshl-finanzen-haushaltsbuch/"],
@@ -165,7 +165,7 @@ const EXPECTED: ReadonlyArray<Expectation> = [
 			YNAB: ["apps.apple.com/de/app/ynab-budget-money-planner/"],
 		},
 		banks: ["Deutsche Bank", "Commerzbank", "ING", "DKB", "HypoVereinsbank", "N26", "C24"],
-		missingBank: /comdirect|postbank|trade republic/iu,
+		missingBank: /comdirect|postbank|trade republic|1822|consors/iu,
 		local: { names: /sparkasse|volksbank|raiffeisen/iu, share: 0.5 },
 		renewal: {},
 	},

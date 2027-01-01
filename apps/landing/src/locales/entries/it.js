@@ -12202,7 +12202,7 @@ self.__WM_TRANSLATIONS__.it = {
         "boonzi": "Nemmeno Boonzi, anch'essa portoghese: secondo l'App Store, l'app per telefono è stata aggiornata l'ultima volta il 30 dicembre 2020."
       },
       "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sette dicono di mostrare i conti che hai presso altre banche.",
-      "banksNote": "Di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche.",
+      "banksNote": "Di Banco CTT, Banco Montepio, Bankinter e Crédito Agrícola abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
       "missing": {
         "missingBank": "Non collega Banco CTT, che non è nell'elenco di Enable Banking per il Portogallo. Navefi la cita; in WonderMoney importi l'estratto conto.",
         "irs": "Non stima le tue detrazioni IRS, come fa Navefi.",
@@ -12347,7 +12347,7 @@ self.__WM_TRANSLATIONS__.it = {
         "byHand": "Nemmeno le app che compili tu, come Savi, che ha i budget, e Tally, che legge gli estratti conto Norma 43 ma non ha budget per categoria."
       },
       "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e sei dicono di mostrare i conti che hai presso altre banche.",
-      "banksNote": "Di Abanca, Bankinter, Ibercaja, imagin, Kutxabank e Sabadell abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche, quindi guarda nella tua app.",
+      "banksNote": "Di Abanca, Bankinter, Ibercaja, imagin, Kutxabank e Sabadell abbiamo letto solo le pagine sull'App Store, non i siti delle banche. Quelle pagine non dicono nulla sui conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
       "missing": {
         "missingBank": "Non collega imagin, che non è nell'elenco di Enable Banking per la Spagna. Spendee, Tesora e Toshl la citano; in WonderMoney importi l'estratto conto.",
         "homeValue": "Non stima quanto vale la tua casa, come fa Tesora: il valore lo inserisci tu."
@@ -12452,7 +12452,7 @@ self.__WM_TRANSLATIONS__.it = {
         "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
       },
       "banksBody": "Queste sono le app delle banche e, per Intesa Sanpaolo, il suo internet banking, per i propri clienti. Tutte e sette le banche dicono che lì puoi vedere i conti che hai presso altre banche.",
-      "banksNote": "Di BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche, quindi guarda nella tua app. Quelle di Fineco e UniCredit citano budget per il tuo conto.",
+      "banksNote": "Di BNL, BPER, Credem, Crédit Agricole, Fineco, ING, Mediolanum, Monte dei Paschi, Poste Italiane e UniCredit abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app. Le pagine di Fineco e UniCredit citano budget per il tuo conto.",
       "missing": {
         "missingBank": "Non collega Poste Italiane (BancoPosta e Postepay) né HYPE, che non sono nell'elenco di Enable Banking per l'Italia. Fast Budget, Spendee e Toshl le citano; in WonderMoney importi un file con i tuoi movimenti."
       },
@@ -12572,7 +12572,7 @@ self.__WM_TRANSLATIONS__.it = {
         "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
       },
       "banksBody": "Queste sono le app delle banche per i propri clienti. Tutte e otto dicono di mostrare i conti che hai presso altre banche. Diverse ordinano le tue spese; nessuna delle pagine che abbiamo letto dice che puoi fissare un budget tuo. Di BNP Paribas, BoursoBank, Caisse d'Epargne, Hello bank! e LCL abbiamo letto solo le pagine sull'App Store.",
-      "banksNote": "Di AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche, quindi guarda nella tua app. La Banque Postale dice che la sua app non li mostra più dal 31 luglio 2023.",
+      "banksNote": "Di AXA Banque, BforBank, BRED, CCF, CIC, Crédit Mutuel, Fortuneo e Monabanq abbiamo letto solo le pagine sull'App Store. Quelle pagine non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app. La Banque Postale dice che la sua app non li mostra più dal 31 luglio 2023.",
       "missing": {
         "missingBank": "Non collega BNP Paribas, Hello bank!, BforBank né Nickel, che non sono nell'elenco di Enable Banking per la Francia. Bankin', Linxo e Spendee le citano tutte e quattro; in WonderMoney importi un file con i tuoi movimenti."
       },
@@ -12696,9 +12696,9 @@ self.__WM_TRANSLATIONS__.it = {
         "ynab": "Nemmeno YNAB: è un abbonamento a pagamento, e l'App Store lo indica solo in inglese:"
       },
       "banksBody": "Queste sono le app delle banche e, per le Sparkassen, anche il loro internet banking. Tutte e cinque dicono che lì puoi vedere i conti che hai presso altre banche. Tra le pagine che abbiamo letto, solo quelle delle Sparkassen dicono che puoi fissare budget per categoria. Di 1822direkt e C24 Bank abbiamo letto solo le pagine sull'App Store.",
-      "banksNote": "Di comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken e Targobank abbiamo letto solo le pagine sull'App Store. Quelle di GLS Bank e PSD Banken citano il «multibanking» senza dire altro. Le altre non dicono di mostrare conti presso altre banche, quindi guarda nella tua app.",
+      "banksNote": "Di comdirect, Commerzbank, Consorsbank, Deutsche Bank, DKB, GLS Bank, HypoVereinsbank, ING, N26, Postbank, PSD Banken e Targobank abbiamo letto solo le pagine sull'App Store. Quelle di GLS Bank e PSD Banken citano il «multibanking» senza dire altro. Le altre non dicono di mostrare conti presso altre banche. Questo non significa che l'app non possa farlo: guarda nella tua app.",
       "missing": {
-        "missingBank": "Non collega comdirect, Postbank né Trade Republic, che non sono nell'elenco di Enable Banking per la Germania. Outbank e Spendee le citano tutte e tre; in WonderMoney importi un file con i tuoi movimenti."
+        "missingBank": "Non collega comdirect, Postbank né Trade Republic, che non sono nell'elenco di Enable Banking per la Germania. Nemmeno 1822direkt e Consorsbank ci sono con quei nomi, solo le società che le gestiscono, Frankfurter Sparkasse e BNP Paribas Niederlassung Deutschland, quindi verifica prima di registrare una chiave. Finanzguru, Outbank e Spendee citano comdirect, Postbank e Trade Republic; in WonderMoney importi un file con i tuoi movimenti."
       },
       "apps": {
         "finanzblick": {
@@ -12716,15 +12716,15 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "finanzguru": {
           "answer": "Tedesca, per trovare i tuoi contratti, con i budget nel piano a pagamento",
-          "chooseIf": "Vuoi che i tuoi contratti e le assicurazioni siano trovati dai pagamenti e disdetti dall'app, o vedere quanto ti resta fino al prossimo stipendio.",
-          "skipIf": "Vuoi impostare budget tuoi senza pagare, o un'app sul web.",
+          "chooseIf": "Vuoi che i tuoi contratti e le assicurazioni siano trovati dai pagamenti e disdetti dall'app o, con Plus, vedere quanto ti resta fino al prossimo stipendio.",
+          "skipIf": "Vuoi impostare budget tuoi o guardare più di tre mesi indietro senza pagare, o un'app sul web.",
           "rows": {
-            "price": "Gratis per conti, spese e contratti. Plus, con budget tuoi e previsioni, costa 0,99 € a settimana sul suo sito",
-            "banks": "Nel piano gratuito. Cita più di 4000 banche e fornitori; le pagine che abbiamo letto non dicono quali",
+            "price": "Gratis per conti, spese e contratti, fino a tre mesi indietro. Plus, con budget tuoi, previsioni e tutto lo storico, costa 0,99 € a settimana sul suo sito",
+            "banks": "Nel piano gratuito. Cita più di 4000 banche e fornitori, tra cui Sparkasse, Volksbank, comdirect, Postbank, ING, DKB, N26, C24, Trade Republic",
             "language": "Tedesco, nell'app e sul suo sito",
-            "local": "Un'app tedesca, sotto la vigilanza della BaFin. Riconosce i tuoi contratti e le assicurazioni e li disdice, e vende consulenza assicurativa e prodotti per la pensione",
-            "platforms": "iPhone, iPad e Android",
-            "budgeting": "Budget che imposti tu, con Plus. Senza pagare vedi le tue spese e quanto ti resta fino al prossimo stipendio"
+            "local": "Un'app tedesca, sotto la vigilanza della BaFin. Riconosce i tuoi contratti e le assicurazioni e può disdirli. Offre anche consulenza assicurativa gratuita e fa da intermediaria per un conto pensione con contributi statali (Altersvorsorgedepot)",
+            "platforms": "iPhone, iPad, Android e Mac con chip Apple",
+            "budgeting": "Budget che imposti tu, con Plus. Il piano gratuito mostra entrate, spese e contratti"
           }
         },
         "outbank": {
@@ -12771,7 +12771,7 @@ self.__WM_TRANSLATIONS__.it = {
           }
         },
         "wonderMoney": {
-          "answer": "Gratis, con la maggior parte delle banche tedesche ma senza comdirect né Postbank, per tutto il nucleo",
+          "answer": "Gratis, con banche tedesche ma senza comdirect né Postbank, per tutto il nucleo",
           "chooseIf": "Vuoi gestire il budget con il tuo nucleo, ognuno con il proprio accesso, con le tue banche tedesche e i tuoi investimenti in un solo posto senza pagare, e registrare una chiave una volta ti va bene.",
           "skipIf": "Il tuo conto principale è presso comdirect, Postbank o Trade Republic, preferisci non registrare una chiave, o uno dei limiti qui sotto per te è importante.",
           "rows": {
@@ -12793,8 +12793,8 @@ self.__WM_TRANSLATIONS__.it = {
           "otherBanks": "Conti presso altre banche compatibili con FinTS (HBCI), con saldi e movimenti, nelle Sparda-Banken aderenti"
         },
         "sparkasse": {
-          "otherBanks": "Conti e depositi titoli presso altre banche, nell'app e nell'internet banking, e bonifici da questi. Inserisci le credenziali che usi presso l'altra banca",
-          "spending": "Finanzplaner, gratis, che attivi nell'internet banking: spese per categoria su tutti i conti collegati, budget che imposti tu e una previsione per il mese. L'app mostra i grafici; alcune funzioni dipendono dalla tua Sparkasse"
+          "otherBanks": "Conti e depositi titoli presso altre banche, nell'app e nell'internet banking, e, nelle Sparkassen aderenti, bonifici da questi. Inserisci le credenziali che usi presso l'altra banca",
+          "spending": "Finanzplaner, gratis, che attivi nell'internet banking: spese per categoria su tutti i conti collegati, budget che imposti tu e una previsione per il mese. L'app mostra i grafici e permette di pianificare un budget su un conto offline che compili tu; alcune funzioni dipendono dalla tua Sparkasse"
         },
         "volksbanken": {
           "otherBanks": "I conti che scegli presso altre banche, che aggiungi nell'app VR Banking",
