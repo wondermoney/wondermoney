@@ -47,12 +47,15 @@ describe("localized state pension tool page", () => {
 
   it.each(SUPPORTED_LANGS)("names its sources, review date and unsupported situations in %s", (lang) => {
     const { guide } = localeCopy(lang, "src");
-    expect(guide.reviewed).toContain("2026");
-    for (const key of ["sourceGuide", "sourceLaw", "sourceAges", "sourceMinimum", "sourceSimulator", "unsupportedMixed", "unsupportedCga"]) {
+    expect(guide.reviewed).toContain("2027");
+    for (const key of ["sourceGuide", "sourceLaw", "sourceFormer", "sourceAges", "sourceFactor2027", "sourceMinimum2027", "sourceMinimum", "sourceSimulator", "unsupportedMixed", "unsupportedCga"]) {
       expect(guide[key]).toBeTruthy();
     }
     expect(guide.sourceAges).toContain("476/2025/1");
     expect(guide.sourceMinimum).toContain("480-B/2025/1");
+    expect(guide.sourceFormer).toContain("119/2018");
+    expect(guide.sourceFactor2027).toContain("583/2026/1");
+    expect(guide.sourceMinimum2027).toContain("620-C/2026/1");
     expect(guide.sourceWithholding).toContain("233-A/2026");
     expect(guide.unsupportedMixed).toContain("2002");
   });
