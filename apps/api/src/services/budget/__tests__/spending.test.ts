@@ -19,7 +19,7 @@ describe('budget spending query', () => {
   it.each(['monthly', 'annual'] as const)('materializes category lines once across all %s budget rows', (period) => {
     const query = buildBudgetSpendingQuery(db, { ...baseInput, period, templateKeys: [101, 102, 103] }, []).compile(db).sql.toLowerCase();
     expect(query.match(/"budget_lines" as materialized/g)).toHaveLength(1);
-    expect(query).toContain('left join "budget_lines" as "category_line"');
+    expect(query).toContain('left join "budget_lines" on');
   });
 
   it('preserves separate parent-budget recurrency for monthly and annual reads', () => {
