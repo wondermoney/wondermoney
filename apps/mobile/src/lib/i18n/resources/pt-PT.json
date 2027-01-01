@@ -3723,6 +3723,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "As categorias do teu orçamento já guardam {{amount}}. Este dinheiro continua incluído em Disponível para atribuir.",
+      "moreThanAvailable": "As categorias do orçamento já guardam {{amount}}, mais do que está disponível para atribuir.",
+      "incomplete": "Alguns gastos não puderam ser convertidos, por isso este valor não é exato."
+    },
     "contribution": {
       "review": "Rever contribuição",
       "dismiss": "Ocultar este mês",

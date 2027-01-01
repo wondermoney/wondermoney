@@ -156,6 +156,16 @@ export function moneyPlan(fixture, now) {
       ],
     }
   }
+  if (fixture === 'contribution') {
+    // The only budget counts goals, so what its category holds shows beside the money for the goal.
+    return {
+      entries,
+      bills,
+      opened: day(0),
+      budget: { name: 'Rolling plan', periodStartDay: 1 },
+      lines: [{ year, month: month + 1, amountBudgeted: 50, recurrency: 'MONTHLY', adjustment: 300 }],
+    }
+  }
   if (fixture === 'monthly') {
     for (const months of [2, 1]) {
       entries.push(entry(prior(months, 5), 1800, 'Salary'))

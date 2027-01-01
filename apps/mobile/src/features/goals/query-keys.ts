@@ -1,4 +1,8 @@
 export const availableToAssignKey = (epochId: number) => ['goals', 'available-to-assign', epochId] as const
+/** What can be assigned to goals, which also says what budget categories hold. */
+export const isAvailableToAssignQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
+  queryKey[0] === 'goals' && queryKey[1] === 'available-to-assign' && queryKey[2] === epochId
+)
 export const goalsKey = (epochId: number) => ['goals', epochId] as const
 export const archivedGoalsKey = (epochId: number) => ['goals', 'archived', epochId] as const
 export const goalDetailKey = (epochId: number, goalId: number) => ['goal', epochId, goalId] as const

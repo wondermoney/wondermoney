@@ -2,12 +2,13 @@ name: manual-transfer-web
 title: Offer an incoming transfer before saving
 steps:
   - on: app
-    open: /en/accounts/transactions
+    # The newest mortgage payment is the first row. Payment numbers move on the 1st of a month.
+    open: /en/accounts/transactions?merchant=hipoteca
     do:
-      - wait: { for: { id: transaction-menu-331 }, timeout: 30000 }
+      - wait: { for: Pag Empréstimo Hipoteca, timeout: 30000 }
       - wait: { ms: 1400 }
-      - tap: { id: transaction-menu-331 }
-      - tap: { id: transaction-edit }
+      - tap: { id: atlas-row-menu }
+      - tap: { id: atlas-edit }
       - tap: Mark as transfer
       - tap: Not specified
       - tap: Emergency Fund

@@ -96,6 +96,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
             onBack={onBack}
             onChangeView={onChangeView}
             onManageAccounts={onManageAccounts}
+            period={String(full.year)}
             personal={full.visibility === 'personal'}
             view="year"
           />

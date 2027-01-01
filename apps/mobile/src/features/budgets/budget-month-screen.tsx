@@ -126,6 +126,7 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
             onChangeView={onChangeView}
             onEdit={onEdit}
             onManageAccounts={onManageAccounts}
+            period={period}
             personal={budget.visibility === 'personal'}
             view="month"
           />

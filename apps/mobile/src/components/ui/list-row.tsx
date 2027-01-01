@@ -13,6 +13,8 @@ export type ListRowProps = {
   title: string
   /** Shows a long title whole, on as many lines as it takes: the name is how the person tells rows apart. */
   fullTitle?: boolean
+  /** Puts the figure under a title whose longest word has no room beside it, at the normal text size too. */
+  wholeWords?: boolean
   /** Muted 12px lines beneath the title ("Caixa Conta Extracto · Nov 3, 2026"). `null`/`undefined` entries are dropped. */
   meta?: (string | null | undefined)[]
   /** Wraps a long meta line instead of cutting it: for one that holds a figure. */
@@ -61,6 +63,7 @@ export type ListRowProps = {
 export function ListRow({
   title,
   fullTitle = false,
+  wholeWords = false,
   meta,
   wrapMeta = false,
   figure,
@@ -83,7 +86,7 @@ export function ListRow({
   const palette = usePalette()
   const [pressed, setPressed] = useState(false)
   const lines = (meta ?? []).filter((line): line is string => Boolean(line))
-  const titleLine = useFigureRow(title, 'metaStrong')
+  const titleLine = useFigureRow(title, 'metaStrong', 0, wholeWords)
   const metaLine = useFigureRow(lines.join(' '), 'label')
   // A meta line often ends in a date or a figure, which large text would cut.
   const wrapLines = useLargeText() || wrapMeta

@@ -9,6 +9,7 @@ import type { AxiosInstance } from "axios";
 import { invalidateLinkChoices } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
+import { availableToAssignQueryKey } from "../goals/keys";
 import { insightsRootKey } from "../insights/keys";
 
 /**
@@ -231,5 +232,7 @@ export const invalidateTransactionReimbursements = async (
     qc.invalidateQueries({ queryKey: ["budgets"] }),
     qc.invalidateQueries({ queryKey: ["budget"] }),
     qc.invalidateQueries({ queryKey: ["budgets-full"] }),
+    // What budget categories still hold.
+    qc.invalidateQueries({ queryKey: availableToAssignQueryKey }),
   ]);
 };

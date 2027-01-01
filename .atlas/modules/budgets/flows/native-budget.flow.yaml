@@ -17,7 +17,13 @@ steps:
   landmarks:
   - Add existing category
 - on: app
-  open: /budgets/2/income?year=2026&month=12
+  open: /budgets
+  do:
+  - tap:
+      id: budget-row
+  - scroll:
+      to: Add income
+  - tap: Add income
   screen: budget-earnings
   landmarks:
-  - Add income
+  - Save income

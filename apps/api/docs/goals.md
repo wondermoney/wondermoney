@@ -18,6 +18,8 @@ The source of truth for a goal's available balance and progress is the append-on
 
 It cannot exceed the pool: every open account the person can see, less what every goal holds, each converted into the goal's currency at the latest rate (`loadAssignablePool`). More than that answers 400 `goal_amount_not_available`, or `goal_exchange_rate_missing` when a missing rate left some money out of the pool (`exchangeRateMissing`; `isComplete` is also false for an account that has no balance yet). With no rate from the goal's currency back into the person's, nothing can be assigned: their own pool could not count it. `GET /v1/goals/available-to-assign?currency=EUR` answers the pool in the goal's currency; without `currency` it is in the reader's.
 
+Beside the pool, that answer has `heldInBudget`: what categories of the budget that counts goals (`loadGoalCounting`) kept from earlier months, adjustments included, and have not spent in the current budget month (`services/budget/budget-held.ts`). It is information only: nothing is taken off `availableToAssign`, and the check on an assignment never reads it. In the budget's own currency it is the budget month's figure; in another it is rounded down. It can be more than `availableToAssign`, when other goals or a lower balance took the money, and the clients then say so. It is null when no budget counts goals, nothing is held, no rate converts it, or the budget cannot be read (logged, never an error), and `isComplete` is false when some of the spending could not be converted. Like the budget screens, reading it starts a year the budget has no rows for yet.
+
 In V1, assigning money means manually reserving budgeted money for the goal. It does not:
 
 - debit a bank account,

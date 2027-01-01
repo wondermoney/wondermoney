@@ -260,7 +260,7 @@ describe('a household with members in two currencies', () => {
 
       const response = await goals.as(household.appuser).get('/v1/goal/available-to-assign');
 
-      expect(response.body).toEqual({ availableToAssign: 1000, currency: 'EUR', exchangeRateMissing: true, isComplete: false, unconvertedAccounts: 1 });
+      expect(response.body).toEqual({ availableToAssign: 1000, currency: 'EUR', exchangeRateMissing: true, heldInBudget: null, isComplete: false, unconvertedAccounts: 1 });
     });
 
     it('does not present money as available when an existing goal assignment has no conversion rate', async () => {
