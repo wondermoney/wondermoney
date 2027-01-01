@@ -95,6 +95,15 @@ function standIns(place: { y: number; height: number }) {
   return ended
 }
 
+/**
+ * Lays the form out, and waits for the one frame keyboard-controller asks for when it mounts, in which it scrolls to
+ * the focused field. Without the wait the keyboard could be up before that frame, and the page would move twice.
+ */
+async function layOut() {
+  await fireEvent(screen.getByTestId('form'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } } })
+  await act(async () => { await new Promise((passed) => { requestAnimationFrame(passed) }) })
+}
+
 it('ends with the calendar in view, though the library moves the page once more after iOS says the keyboard is gone', async () => {
   const ended = standIns(CALENDAR)
 
@@ -104,7 +113,7 @@ it('ends with the calendar in view, though the library moves the page once more 
       <FormScrollView testID="form"><DateField label="Date" onChange={() => {}} testID="date" value="2026-12-31" /></FormScrollView>
     </I18nextProvider>,
   )
-  await fireEvent(screen.getByTestId('form'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } } })
+  await layOut()
 
   // The keyboard is up, and the page is scrolled to its end, into the room the keyboard adds.
   await move('onStart', KEYBOARD)
@@ -132,7 +141,7 @@ it('ends with the message of a refused save in view, though the page goes back t
   const form = (message: string | null) => <FormScrollView testID="form">{message ? <FormNotice tone="destructive">{message}</FormNotice> : null}</FormScrollView>
   mockPage.offset.value = 0
   const { rerender } = await render(form(null))
-  await fireEvent(screen.getByTestId('form'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 600 } } })
+  await layOut()
 
   // A field under the keyboard, which the library scrolls up for.
   mockPage.input.value = { target: 7, parentScrollViewTarget: 1, layout: { absoluteY: 640, height: 44 } }
