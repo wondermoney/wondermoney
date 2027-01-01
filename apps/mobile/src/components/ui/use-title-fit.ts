@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useWindowDimensions, type LayoutChangeEvent, type TextStyle } from 'react-native'
+import { useWindowDimensions, type LayoutChangeEvent, type TextLayoutEvent, type TextStyle } from 'react-native'
 
 import { themeTokens } from '@/theme/tokens'
 
 import { linesIn, scaleThatFits } from './text-width'
+import { useUnbroken } from './use-whole-words'
 
 const LINES = 3
 
@@ -21,19 +22,20 @@ const LINES = 3
 export function useTitleFit(title: string, estimate: number, longWordLines = 1): {
   onLayout: (event: LayoutChangeEvent) => void
   larger: boolean
-  text: { style?: TextStyle; numberOfLines?: number }
+  text: { style?: TextStyle; numberOfLines?: number; onTextLayout?: (event: TextLayoutEvent) => void }
 } {
   const { fontScale } = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
   const room = measured ?? estimate
   const larger = fontScale > 1
-  const scale = scaleThatFits(title, 'title', room, fontScale, LINES)
+  const { scale, onTextLayout } = useUnbroken(title, 'title', scaleThatFits(title, 'title', room, fontScale, LINES), `${fontScale}|${room}`)
   const { fontSize, lineHeight } = themeTokens.typography.scale.title
   const share = scale / fontScale
   return {
     onLayout: ({ nativeEvent }) => setMeasured(nativeEvent.layout.width),
     larger,
     text: !larger ? {} : {
+      onTextLayout,
       ...(share < 1 ? { style: { fontSize: fontSize * share, lineHeight: lineHeight * share } } : null),
       ...(linesIn(title, 'title', room, scale) === Infinity ? { numberOfLines: longWordLines } : null),
     },

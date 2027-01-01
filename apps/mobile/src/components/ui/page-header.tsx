@@ -148,7 +148,7 @@ export function PageHeader({
       <View style={styles.header}>
       <View onLayout={fit.onLayout} style={styles.titleRow}>
         <View style={[styles.titleGroup, fit.larger && styles.titleGroupWraps]}>
-          <Text accessibilityRole="header" variant="title" numberOfLines={fit.text.numberOfLines} style={[styles.title, fit.text.style]}>
+          <Text accessibilityRole="header" onTextLayout={fit.text.onTextLayout} variant="title" numberOfLines={fit.text.numberOfLines} style={[styles.title, fit.text.style]}>
             {title}
           </Text>
           {badge}
@@ -233,7 +233,7 @@ export function ObjectHeader({
       <View onLayout={primaryAction ? fit.onLayout : undefined} style={[styles.objectTitleRow, primaryAction ? null : styles.objectTitleRowFixed]}>
         <View onLayout={primaryAction ? undefined : fit.onLayout} style={[styles.objectTitleGroup, primaryAction ? null : styles.objectTitleGroupFixed]}>
           {leading}
-          <Text accessibilityRole="header" numberOfLines={TITLE_LINES} style={[styles.title, fit.text.style]} variant="title">
+          <Text accessibilityRole="header" onTextLayout={fit.text.onTextLayout} numberOfLines={TITLE_LINES} style={[styles.title, fit.text.style]} variant="title">
             {title}
           </Text>
           {badge}

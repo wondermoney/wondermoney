@@ -39,6 +39,23 @@ describe('a header title', () => {
     expect(size === 16 || linesIn(title, 'title', SLOT, size / 16) <= 3).toBe(true)
   })
 
+  // "Konto bea-rbeiten" on a narrow Android phone with "Bold text", whose letters are wider than estimated.
+  it.each([
+    ['a form', () => bar('Konto bearbeiten')],
+    ['a page', () => <PageHeader title="Konto bearbeiten" />],
+    ['an object', () => <ObjectHeader title="Konto bearbeiten" />],
+  ])('gets smaller in %s when the phone breaks a word all the same', async (_, show) => {
+    const view = await render(show())
+    const title = () => view.getByRole('header')
+    const line = (text: string) => ({ text, width: 400, x: 0, y: 0, height: 20, ascender: 0, descender: 0, capHeight: 0, xHeight: 0 })
+    const before = sizeOf(title())
+    await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Konto bea'), line('rbeiten')] } })
+    const after = sizeOf(title())
+    expect(after).toBeLessThan(before)
+    await fireEvent(title(), 'textLayout', { nativeEvent: { lines: [line('Konto '), line('bearbeiten')] } })
+    expect(sizeOf(title())).toBe(after)
+  })
+
   it('keeps the size the person chose when its words fit', async () => {
     const view = await render(bar('New bill'))
     expect(sizeOf(view.getByRole('header'))).toBe(16)
