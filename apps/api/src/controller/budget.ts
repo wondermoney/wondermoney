@@ -13,7 +13,6 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import { Category } from '@entity/Category';
-import type { Currency } from '@entity/Currency';
 import { authedContext } from '@middleware/authed-context';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { recordBudgetCreated, requestPlatform } from '@service/analytics/service-events.service';
@@ -22,7 +21,7 @@ import { getBudgetForecast as forecastBudget } from '@service/budget/budget-fore
 import { chooseGoalCounting, goalCountingOf, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
 import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
 import { budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
-import { getMonthRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
+import { getMonthRollover, getYearRollover, monthsOfRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
 import { suggestBudgetAmounts } from '@service/budget/budget-suggestions.service';
 import { budgetVisibilityOf } from '@service/budget/budget-visibility';
 import { ensureBudgetYear } from '@service/budget/budget-year.service';
@@ -606,56 +605,12 @@ export async function getBudgetSuggestions(req: Request, res: Response, next: Ne
   return res.json(suggestions);
 }
 
-export async function getBudgetTemplateByYear(req: Request, res: Response, next: NextFunction) {
-  const { tenant, user } = authedContext(req);
+export async function getBudgetTemplateByYear(req: Request, res: Response) {
   const {
     params: { budgetKey, year },
   } = await zParse(getBudgetTemplateByYearRequestSchema, req);
-  await extendBudgetIntoYear(budgetKey, tenant.tenantKey, year);
-  const budget = await DI.em.findOne(
-    Budget,
-    {
-        budgetKey,
-      budgetTemplatesCategory: {
-        year,
-      },
-      deletedAt: undefined,
-    },
-    {
-      populate: ['currencyKey', 'budgetTemplatesCategory', 'budgetTemplatesCategory.accounts'],
-      populateWhere: PopulateHint.INFER,
-    },
-  );
-  if (!budget) {
-    next(new NotFoundError('Budget not found')); return;
-  }
-
-  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
-
-  const budgetTemplates = budget.budgetTemplatesCategory.getItems();
-  if (!budgetTemplates.length) {
-    next(new NotFoundError('Budget templates not found')); return;
-  }
-  const accounts = budgetTemplates.flatMap((template) => template.accounts.getItems());
-
-  const { budgetAmount, completeness } = await getCategoriesDataForBudget(accounts, budgetTemplates, tenant.tenantKey, user.appuserKey, budget);
-  return res.json({
-    budget: {
-      accounts: budget.budgetTemplatesCategory[0]!.accounts.getItems().map((account) => ({
-        accountKey: account.accountKey,
-        accountName: accountNameOrNull(account.accountName),
-      })),
-      budgetKey: budget.budgetKey,
-      categories: budgetAmount,
-      currencyCode: budget.currencyKey.code,
-      description: budget.description,
-      incomes: budgetIncomes,
-      name: budget.name,
-      visibility: budgetVisibilityOf(budget),
-      year: budget.budgetTemplatesCategory[0]!.year,
-    },
-    completeness,
-  });
+  const response = await budgetYearResponse(req, { budgetKey, lastMonth: 12, year });
+  return res.json(response);
 }
 
 export async function getBudgetTemplateByYearAndMonth(req: Request, res: Response, next: NextFunction) {
@@ -739,61 +694,12 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
   });
 }
 
-export async function getBudgetTemplateByYearUntilMonth(req: Request, res: Response, next: NextFunction) {
-  const { tenant, user } = authedContext(req);
+export async function getBudgetTemplateByYearUntilMonth(req: Request, res: Response) {
   const {
     params: { budgetKey, month, year },
   } = await zParse(getBudgetTemplateByYearUntilMonthRequestSchema, req);
-  await extendBudgetIntoYear(budgetKey, tenant.tenantKey, year);
-
-  const budget = await DI.em.findOne(
-    Budget,
-    {
-        budgetKey,
-      budgetTemplatesCategory: {
-        month: {
-          $lte: month,
-        },
-        year,
-      },
-      deletedAt: undefined,
-    },
-    {
-      populate: ['currencyKey', 'budgetTemplatesCategory', 'budgetTemplatesCategory.accounts'],
-      populateWhere: PopulateHint.INFER,
-    },
-  );
-  if (!budget) {
-    next(new NotFoundError('Budget not found')); return;
-  }
-
-  const budgetIncomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
-
-  const budgetTemplates = budget.budgetTemplatesCategory.getItems();
-  if (!budgetTemplates.length) {
-    next(new NotFoundError('Budget templates not found')); return;
-  }
-  const accounts = budgetTemplates.flatMap((template) => template.accounts.getItems());
-
-  const { budgetAmount, completeness } = await getCategoriesDataForBudget(accounts, budgetTemplates, tenant.tenantKey, user.appuserKey, budget);
-
-  return res.json({
-    budget: {
-      accounts: budget.budgetTemplatesCategory[0]!.accounts.getItems().map((account) => ({
-        accountKey: account.accountKey,
-        accountName: accountNameOrNull(account.accountName),
-      })),
-      budgetKey: budget.budgetKey,
-      categories: budgetAmount,
-      currencyCode: budget.currencyKey.code,
-      description: budget.description,
-      incomes: budgetIncomes,
-      name: budget.name,
-      visibility: budgetVisibilityOf(budget),
-      year: budget.budgetTemplatesCategory[0]!.year,
-    },
-    completeness,
-  });
+  const response = await budgetYearResponse(req, { budgetKey, lastMonth: month, year });
+  return res.json(response);
 }
 
 export async function removeCategoryFromBudget(req: Request, res: Response, next: NextFunction) {
@@ -1161,25 +1067,6 @@ async function budgetMonthAccounts(budget: Budget): Promise<(year: number, month
  * personal budget may also link its owner's private accounts (the only private ones its owner can
  * name: the account query above already refuses another member's).
  */
-async function getCategoriesDataForBudget(
-  accounts: Account[],
-  budgetTemplates: BudgetTemplateCategory[],
-  tenantKey: number,
-  viewerAppuserKey: number,
-  budget: Budget & { currencyKey: Currency },
-) {
-  const { categories: budgetAmount, completeness } = await getBudgetSpending({
-    accountKeys: accounts.map((account) => account.accountKey),
-    currency: budget.currencyKey,
-    period: 'annual',
-    periodStartDay: budget.periodStartDay,
-    templateKeys: budgetTemplates.map((template) => template.budgetTemplateCategoryKey),
-    tenantKey,
-    viewerAppuserKey,
-  });
-  return { budgetAmount, completeness };
-}
-
 function linksPrivateAccountToHouseholdBudget(budget: Budget, accounts: Account[]): boolean {
   return budgetVisibilityOf(budget) === 'household' && accounts.some((account) => account.isPrivate);
 }
@@ -1198,6 +1085,63 @@ async function monthWithRollover(
   const rollover = await getMonthRollover({ ...scope, carryOverspend: budget.rolloverCarriesOverspend, currency: budget.currencyKey, periodStartDay: budget.periodStartDay, rows });
   return {
     categories: withRollover(categories, rollover),
+    rolloverComplete: [...rollover.values()].every((category) => !category.rolledOverIncomplete),
+  };
+}
+
+/**
+ * A budget's year, or its months up to `lastMonth`: plans and spending added up per category, with
+ * what its first month carries in from the year before and its adjustments (`getYearRollover`).
+ */
+async function budgetYearResponse(req: Request, { budgetKey, lastMonth, year }: { budgetKey: number; lastMonth: number; year: number }) {
+  const { tenant, user } = authedContext(req);
+  await extendBudgetIntoYear(budgetKey, tenant.tenantKey, year);
+  const budget = await DI.em.findOne(
+    Budget,
+    { budgetKey, budgetTemplatesCategory: { month: { $lte: lastMonth }, year }, deletedAt: undefined },
+    {
+      populate: ['currencyKey', 'budgetTemplatesCategory', 'budgetTemplatesCategory.accounts'],
+      populateWhere: PopulateHint.INFER,
+    },
+  );
+  if (!budget) throw new NotFoundError('Budget not found');
+  const templates = budget.budgetTemplatesCategory.getItems();
+  const [firstTemplate] = templates;
+  if (!firstTemplate) throw new NotFoundError('Budget templates not found');
+
+  const incomes = await DI.em.find(BudgetTemplateIncome, { budgetKey: { budgetKey } }, { orderBy: { budgetTemplateIncomeKey: 'asc' } });
+  const measure = { currency: budget.currencyKey, periodStartDay: budget.periodStartDay, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey };
+  const { categories, completeness } = await getBudgetSpending({
+    ...measure,
+    accountKeys: templates.flatMap((template) => template.accounts.getItems().map((account) => account.accountKey)),
+    period: 'annual',
+    templateKeys: templates.map((template) => template.budgetTemplateCategoryKey),
+  });
+  // What the year starts with rests on earlier years' rows, back to where its rollover began.
+  const firstMonth = templates.reduce((first, { month }) => Math.min(first, month), lastMonth);
+  const carrying = templates.some((template) => template.month === firstMonth && template.rolloverEnabled)
+    ? await monthsOfRollover(DI.em, budgetKey, { month: firstMonth, year })
+    : null;
+  const earlier = carrying ? await DI.em.find(BudgetTemplateCategory, { budgetKey: { budgetKey }, ...carrying }, { populate: ['accounts'] }) : [];
+  const rows = rolloverRowsOf([...new Set([...earlier, ...templates])]);
+  const rollover = await getYearRollover({ ...measure, carryOverspend: budget.rolloverCarriesOverspend, rows }, templates);
+
+  return {
+    budget: {
+      accounts: firstTemplate.accounts.getItems().map((account) => ({
+        accountKey: account.accountKey,
+        accountName: accountNameOrNull(account.accountName),
+      })),
+      budgetKey: budget.budgetKey,
+      categories: withRollover(categories, rollover),
+      currencyCode: budget.currencyKey.code,
+      description: budget.description,
+      incomes,
+      name: budget.name,
+      visibility: budgetVisibilityOf(budget),
+      year,
+    },
+    completeness,
     rolloverComplete: [...rollover.values()].every((category) => !category.rolledOverIncomplete),
   };
 }

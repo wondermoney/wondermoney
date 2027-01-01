@@ -20,11 +20,14 @@ export interface RolloverScope {
   currency: { code: string; currencyKey: number };
   /** The budget's start day: which days each month covers (`budget-period.ts`). */
   periodStartDay: number;
-  /** Every stored row of the budget (any year): the months before the ones read are walked from these. */
+  /** The budget's stored rows, back to where the rollover read starts ({@link monthsOfRollover}): the months before the ones read are walked from these. */
   rows: RolloverBudgetRow[];
   tenantKey: number;
   viewerAppuserKey: number;
 }
+
+/** What a category may spend on top of its plan, in a month or over a year. */
+export type RolloverFigures = Pick<RolloverMonthResult, 'adjustment' | 'rolledOver' | 'rolledOverIncomplete'>;
 
 /** One stored budget row, as rollover needs it. */
 export interface RolloverBudgetRow {
@@ -92,6 +95,25 @@ export async function getRowRollover(scope: RolloverScope, months: readonly { mo
     }
   }
   return result;
+}
+
+/**
+ * What a year adds to its plans, per category with rollover on in any of `months` (the stored months
+ * of one year, or its first ones): what its first month carries in from the year before, as that
+ * month shows it ({@link getMonthRollover}), and the adjustments of every month. What the months
+ * between carry to each other stays inside the year, so it is never added.
+ */
+export async function getYearRollover(scope: RolloverScope, months: readonly { month: number; year: number }[]): Promise<Map<number, RolloverFigures>> {
+  const covered = new Set(months.map(monthIndex));
+  const first = months.toSorted((left, right) => monthIndex(left) - monthIndex(right))[0];
+  if (!first) return new Map();
+  const carried = await getMonthRollover({ ...scope, month: first.month, year: first.year });
+  const rolling = scope.rows.filter((row) => row.rolloverEnabled && covered.has(monthIndex(row)));
+  return new Map([...Map.groupBy(rolling, (row) => row.categoryKey)].map(([categoryKey, rows]) => [categoryKey, {
+    adjustment: sumMoney(rows.map((row) => row.adjustment)),
+    rolledOver: carried.get(categoryKey)?.rolledOver ?? 0,
+    rolledOverIncomplete: carried.get(categoryKey)?.rolledOverIncomplete ?? false,
+  }]));
 }
 
 /**
@@ -193,6 +215,32 @@ export function monthlyPlan(amount: number, recurrency: null | string | undefine
   return toNumber(big(amount).times(convertRecurrencyIntoMonthsInYear(recurrency ?? Recurrency.MONTHLY)).div(12));
 }
 
+/**
+ * The stored months that `month`'s rollover rests on, as a condition on the budget's rows: back to
+ * the first month of the longest unbroken run of rollover that ends in `month`. Null when no
+ * category rolls over in it. A budget keeps its rows for years, and loading them all with their
+ * accounts costs far more than this read of which months roll over.
+ */
+export async function monthsOfRollover(em: EntityManager, budgetKey: number, month: { month: number; year: number }) {
+  const rows = await em.find(BudgetTemplateCategory, { budgetKey: { budgetKey }, rolloverEnabled: true }, { disableIdentityMap: true, fields: ['categoryKey', 'month', 'year'] });
+  const current = monthIndex(month);
+  let first = current + 1;
+  for (const ofCategory of Map.groupBy(rows, (row) => row.categoryKey.categoryKey).values()) {
+    const stored = new Set(ofCategory.map(monthIndex));
+    let start = current + 1;
+    while (stored.has(start - 1)) start -= 1;
+    first = Math.min(first, start);
+  }
+  if (first > current) return null;
+  const from = { month: (first % 12) + 1, year: Math.floor(first / 12) };
+  return {
+    $and: [
+      { $or: [{ year: { $gt: from.year } }, { month: { $gte: from.month }, year: from.year }] },
+      { $or: [{ year: { $lt: month.year } }, { month: { $lte: month.month }, year: month.year }] },
+    ],
+  };
+}
+
 /** A budget's stored rows (with their accounts populated) as rollover reads them. */
 export function rolloverRowsOf(templates: BudgetTemplateCategory[]): RolloverBudgetRow[] {
   return templates.map((template) => ({
@@ -208,12 +256,13 @@ export function rolloverRowsOf(templates: BudgetTemplateCategory[]): RolloverBud
 }
 
 /**
- * Add each category's rollover and adjustment to a budget month's spending rows. A subcategory row takes its own;
- * a parent row (no `child_category_name`) adds up its subcategories'.
+ * Add each category's rollover and adjustment to the spending rows of a budget month, or of a year
+ * ({@link getYearRollover}). A subcategory row takes its own; a parent row (no `child_category_name`)
+ * adds up its subcategories'.
  */
 export function withRollover(
   categories: BudgetSpendingCategory[],
-  rollover: Map<number, RolloverMonthResult>,
+  rollover: ReadonlyMap<number, RolloverFigures>,
 ): BudgetCategoryWithRollover[] {
   const withOwn = categories.map((row) => {
     if (row.child_category_name == null) return null;

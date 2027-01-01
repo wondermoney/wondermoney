@@ -245,6 +245,19 @@ describe('budget forecast', () => {
     expect(december).toMatchObject({ available: 90, carriedIn: -10 });
   });
 
+  it('keeps a starting balance in its category until it is used, without taking it off what is left over', async () => {
+    const { budget, em, groceries, household } = await setup([{ adjustment: 400, amount: 50, months: [11], rolloverEnabled: true, year: 2026 }, { amount: 50, months: [12], rolloverEnabled: true, year: 2026 }]);
+
+    const before = (await forecast(household, budget)).months;
+    expect(before[0]).toMatchObject({ available: 450, expectedSpend: 50, net: 1950 });
+    expect(before.slice(1).map((month) => [month.carriedIn, month.expectedSpend, month.net])).toEqual([[400, 50, 1950], [400, 50, 1950]]);
+
+    await addTransaction(em, household, { amount: -100, category: groceries, date: on(2026, 11, 3), status: 'BOOKED' });
+    const after = (await forecast(household, budget)).months;
+    expect(after[0]).toMatchObject({ expectedSpend: 100, net: 1900 });
+    expect(after[1]).toMatchObject({ carriedIn: 350, expectedSpend: 50 });
+  });
+
   it('asks for between 3 and 12 months, and defaults to 6', async () => {
     const { budget, household } = await setup();
 
