@@ -829,7 +829,12 @@ const budgetMonthCategorySchema = open('BudgetMonthCategory', {
 
 const budgetYearCategorySchema = open('BudgetYearCategory', {
   ...budgetCategoryRowShape,
+  category_adjustment: money.describe('The adjustments of the months covered, added up, 0 for none. Part of neither the plan nor `category_rolled_over`.'),
+  category_available: money.describe('What the months covered may spend: their plans (as the monthly equivalents of `category_budgeted_amount`) plus `category_rolled_over` and `category_adjustment`.'),
   category_budgeted_amount: money.describe('The plans of the months covered, added up as entered: multiply by the times `category_recurrency` falls in a year and divide by 12 for what they plan (1440 with `QUARTERLY` is 480). A subcategory whose recurrence changed between those months has its monthly equivalents added up instead, with `MONTHLY`, and a parent row adds up its subcategories\' monthly equivalents.'),
+  category_rolled_over: money.describe('What rollover carries from the year before into the first month covered, negative when it overspent; 0 without rollover. What the months of the year carry to each other is not added.'),
+  category_rollover_enabled: z.boolean().describe('Whether the category rolls over in any of the months covered; on a parent row, whether any of its subcategories does.'),
+  category_rollover_incomplete: z.boolean().describe('Whether `category_rolled_over` rests on a month with spending that could not be converted, which is left out.'),
 });
 
 const categoryRowsOf = 'One row per subcategory, and one per parent category, which adds up its subcategories\'.';
@@ -916,6 +921,7 @@ export const budgetYearResponseSchema = open('BudgetYearResponse', {
     categories: z.array(budgetYearCategorySchema).describe(categoryRowsOf),
   }),
   completeness: reportCompletenessSchema,
+  rolloverComplete: z.boolean().describe('False when some `category_rolled_over` rests on spending that could not be converted.'),
 });
 
 /** `BudgetForecast` in `services/budget/budget-forecast.service.ts`. */
@@ -939,12 +945,12 @@ export const budgetForecastSchema = open('BudgetForecast', {
   }).openapi('BudgetForecastCompleteness'),
   currencyCode: z.string(),
   months: z.array(open('BudgetForecastMonth', {
-    adjustment: money.describe('The adjustments set for the month, added up.'),
-    available: money.describe('`budgeted` plus `carriedIn` plus `adjustment`.'),
+    adjustment: money.describe('The adjustments set for the month, added up. One that adds money is not expected to be spent: what is left of it is in the next month\'s `carriedIn`.'),
+    available: money.describe('What the month may spend: `budgeted` plus `carriedIn` plus `adjustment`. It can be more than `expectedSpend`: money set aside stays in its category until it is used.'),
     budgeted: money,
-    carriedIn: money.describe('What rollover carries in. After the current month, what the month before is expected to overspend, when the budget carries an overspend.'),
+    carriedIn: money.describe('What rollover carries in. After the current month, what the month before is expected to leave, such as a starting balance not used yet, or to overspend (negative) when the budget carries an overspend.'),
     complete: z.boolean().describe('False when something behind the month could not be converted.'),
-    expectedSpend: money.describe('Each category\'s available amount, or what it has spent plus its upcoming recurring payments where that is more, added up.'),
+    expectedSpend: money.describe('What each category is expected to spend, added up: the lower of its plan and its available amount, or what it has spent plus its upcoming recurring payments where that is more.'),
     goals: money.describe('What the budget counts for goals, 0 when it counts none.'),
     income: money,
     kind: z.enum(['current', 'future']),

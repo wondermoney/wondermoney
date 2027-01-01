@@ -75,6 +75,8 @@ function BudgetForecastView({ forecast, locale }: { forecast: BudgetForecastDto;
   const [showItems, setShowItems] = useState(false)
   const currency = forecast.currencyCode
   const items = forecast.basis.recurringItems
+  // Only the budget that counts goals has them.
+  const countsGoals = forecast.months.some((month) => month.goals > 0)
   const unconverted = forecast.completeness?.unconvertedCurrencies ?? []
   return (
     <>
@@ -102,7 +104,7 @@ function BudgetForecastView({ forecast, locale }: { forecast: BudgetForecastDto;
       </View>
 
       <View>
-        {forecast.months.map((month) => <ForecastMonth currency={currency} key={`${month.year}-${month.month}`} locale={locale} month={month} />)}
+        {forecast.months.map((month) => <ForecastMonth countsGoals={countsGoals} currency={currency} key={`${month.year}-${month.month}`} locale={locale} month={month} />)}
       </View>
 
       {items.length > 0 ? (
@@ -138,7 +140,7 @@ function BudgetForecastView({ forecast, locale }: { forecast: BudgetForecastDto;
  * One month, as web's table shows a row on a phone: its name and whether it is actual or projected,
  * what is left over, then its other figures two by two. A screen reader hears it as one.
  */
-function ForecastMonth({ month, currency, locale }: { month: BudgetForecastMonthDto; currency: string; locale: string }) {
+function ForecastMonth({ month, countsGoals, currency, locale }: { month: BudgetForecastMonthDto; countsGoals: boolean; currency: string; locale: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const moneyLabel = useMoneyLabel()
@@ -155,6 +157,7 @@ function ForecastMonth({ month, currency, locale }: { month: BudgetForecastMonth
     [t('budgetForecast.spentSoFar'), month.spent],
     [t('budgetForecast.recurringProjected'), month.projectedSpend],
     [t('budgetForecast.expectedSpending'), month.expectedSpend],
+    ...(countsGoals ? [[t('budgetIncome.goals'), month.goals] as const] : []),
     [t('budgetForecast.plannedIncome'), month.income],
   ]
   const spoken = (label: string, value: number | null) => labelValue(label, value === null ? t('common.unavailable') : moneyLabel(value, { locale, currency }), locale)

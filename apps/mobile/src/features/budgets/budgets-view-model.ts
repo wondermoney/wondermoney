@@ -14,8 +14,11 @@ export type BudgetTotals = Readonly<{
   overspent: boolean
 }>
 
-/** A budget's totals: `planned` is what it may spend (rollover included), `budgeted` the plan alone. */
-export type BudgetPlanTotals = BudgetTotals & Readonly<{ budgeted: number }>
+/**
+ * The totals of a budget's month or year: `planned` is what it may spend, which is the plan alone
+ * (`budgeted`), what rollover carried in and the adjustments.
+ */
+export type BudgetPlanTotals = BudgetTotals & Readonly<{ budgeted: number; rolledOver: number; adjustment: number }>
 
 export type BudgetCategoryViewModel = Readonly<{
   id: number
@@ -28,9 +31,9 @@ export type BudgetCategoryViewModel = Readonly<{
   planned: number
   /** The line's own monthly plan, before any rollover. */
   budgeted: number
-  /** What last month left over (negative when it overspent); 0 when nothing carries. */
+  /** What last month left over (negative when it overspent), or for a year the year before it; 0 when nothing carries. */
   rolledOver: number
-  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. */
+  /** The amount set for this month on top of the plan, or a year's added up; negative when it takes out, 0 for none. */
   adjustment: number
   /** Rollover is on for the line (a parent: for any of its subcategories). */
   rolloverEnabled: boolean
@@ -100,6 +103,8 @@ export type BudgetYearViewModel = Readonly<{
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   visibility: BudgetVisibility
+  /** What the year before carried in rests on spending that could not be converted, so it may be too high. */
+  rolloverIncomplete: boolean
 }>
 
 export const occurrencesPerYear: Readonly<Record<BudgetRecurrence, number>> = {
@@ -192,8 +197,8 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
   const planned = categories.reduce((sum, category) => sum + category.planned, 0)
   // Parent spent values already aggregate their children. Never sum both levels.
   const spent = parentRows.reduce((sum, parent) => sum + parent.category_amount, 0)
-  const budgeted = categories.reduce((sum, category) => sum + category.budgeted, 0)
-  return { categories, totals: { ...metrics(planned, spent, currency), budgeted } }
+  const sumOf = (figure: 'adjustment' | 'budgeted' | 'rolledOver') => categories.reduce((sum, category) => sum + category[figure], 0)
+  return { categories, totals: { ...metrics(planned, spent, currency), budgeted: sumOf('budgeted'), rolledOver: sumOf('rolledOver'), adjustment: sumOf('adjustment') } }
 }
 
 const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName: string | null | undefined }[]) => Array.from(
@@ -235,7 +240,7 @@ const calculateAnnualIncome = (incomes: readonly { amount: number }[]): number =
   incomes.reduce((sum, income) => sum + income.amount * 12, 0)
 )
 
-export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
+export function mapBudgetYear(dto: BudgetYearDto & { rolloverComplete?: boolean }, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
   const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
     id: dto.budgetKey,
@@ -248,6 +253,7 @@ export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYea
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
     visibility: dto.visibility,
+    rolloverIncomplete: dto.rolloverComplete === false,
   }
 }
 

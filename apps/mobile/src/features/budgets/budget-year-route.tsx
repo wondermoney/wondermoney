@@ -40,7 +40,7 @@ export function BudgetYearRoute() {
   else if (full.data && detail.data && year !== null) {
     state = {
       status: full.isRefreshFailure || detail.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
-      year: mapBudgetYear(full.data.budget, t, year),
+      year: mapBudgetYear({ ...full.data.budget, rolloverComplete: full.data.rolloverComplete }, t, year),
       toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, t, year) : null,
       toDateStatus: hasToDate && !toDate.data ? (toDate.isLoading ? 'loading' : 'error') : undefined,
       refreshing: full.isRefreshing || detail.isRefreshing || (hasToDate && toDate.isRefreshing),

@@ -20,7 +20,7 @@ jest.mock('victory-native', () => ({
 }))
 
 const month = (overrides: Partial<BudgetForecastMonthDto>): BudgetForecastMonthDto => ({
-  adjustment: 0, budgeted: 300, carriedIn: 0, complete: true, expectedSpend: 300, income: 2000, kind: 'future', month: 1, net: 1700, projectedSpend: 45, spent: null, year: 2027, ...overrides,
+  adjustment: 0, budgeted: 300, carriedIn: 0, complete: true, expectedSpend: 300, goals: 0, income: 2000, kind: 'future', month: 1, net: 1700, projectedSpend: 45, spent: null, year: 2027, ...overrides,
 })
 
 /** A response as the API sends it, with the fields the phone leaves out. */
@@ -61,6 +61,24 @@ describe('BudgetForecastSection', () => {
     const { view } = await renderSection(loaded([{ ...december, adjustment: 400 }, month({})]))
     expect(view.getByLabelText(/^December 2026.*Adjustments: €400\.00/)).toBeOnTheScreen()
     expect(within(view.getByTestId('budget-forecast-2027-1')).queryByText('Adjustments')).toBeNull()
+  })
+
+  it('shows what goals take off what is left over only for the budget that counts them', async () => {
+    const counting = loaded([{ ...december, expectedSpend: 1750, goals: 100, income: 1800, net: -50 }, month({})])
+    const { view } = await renderSection(counting)
+    expect(view.getByLabelText(/^December 2026.*Left over: -€50\.00.*Expected spending: €1,750\.00, Goals: €100\.00, Planned income: €1,800\.00$/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^January 2027.*Goals: €0\.00/)).toBeOnTheScreen()
+    await view.unmount()
+
+    const german = await renderSection(counting, { locale: 'de' })
+    expect(within(german.view.getByTestId('budget-forecast-2026-12')).getByText('Übrig')).toBeOnTheScreen()
+    await german.view.unmount()
+
+    const hidden = await renderSection(counting, { hidden: true })
+    expect((await hidden.view.findAllByLabelText(/Goals: Hidden amount/)).length).toBe(2)
+    await hidden.view.unmount()
+
+    expect((await renderSection(loaded([december, month({})]))).view.queryByText('Goals')).toBeNull()
   })
 
   it('spaces the colon as French does', async () => {

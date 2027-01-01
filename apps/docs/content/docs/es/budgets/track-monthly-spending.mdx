@@ -86,14 +86,17 @@ Más adelante, edita la categoría en cualquier mes con el traspaso activo para 
 - Si desactivas el traspaso en un mes que tiene uno, WonderMoney pregunta antes, porque eso lo elimina.
 - Quien tiene acceso de solo lectura en el hogar puede verlo, pero no cambiarlo.
 
+La vista del año cuenta el mismo dinero. Lo que el año puede gastar son sus planes, más los ajustes de sus meses, más lo que enero arrastra del año anterior, o menos cuando es un exceso. **Previsto** sigue siendo la suma de los planes, y **Ajustes** y **Arrastrado** tienen su propia cifra cuando los hay. El año puede no coincidir con lo que queda en su último mes si desactivas el traspaso durante el año, o si el presupuesto no traspasa el gasto de más.
+
 ## Ver los próximos meses
 
 En la web y, desde la versión 1.0.31, en la aplicación móvil, la página del año del presupuesto termina con una **Previsión** de este mes y de los 3, 6 o 12 meses siguientes. Para cada mes muestra el plan, el importe arrastrado, los ajustes, lo gastado hasta ahora (solo este mes), lo que se espera que se lleven los pagos recurrentes, el gasto esperado, los ingresos previstos y lo que sobra.
 
 - Solo el **Gastado hasta ahora** de este mes es gasto real, hasta la fecha que indica la previsión. Los meses siguientes no tienen gasto y muestran un guion; todas las demás cifras son proyecciones.
 - Los pagos recurrentes vienen de **Facturas y suscripciones**: los confirmados y los detectados con confianza alta, cuando su categoría está en el presupuesto y se pagan desde una de las cuentas del presupuesto. Cada uno se coloca en las fechas que prevé su calendario, a partir de hoy. Un pago en otra moneda se convierte al tipo de cambio más reciente; uno sin tipo se deja fuera y el mes se marca como incompleto.
-- El **Gasto esperado** es el plan de cada categoría más lo arrastrado y los ajustes, o un importe mayor cuando lo gastado y los pagos recurrentes por venir ya lo superan. **Sobrante** son los ingresos previstos menos esa cifra y, en el presupuesto que [cuenta tus objetivos](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar), menos la columna **Objetivos**, con las aportaciones previstas.
-- Con el arrastre activado, este mes empieza con el importe que arrastra. Un mes que se espera que supere su plan pasa el exceso al siguiente cuando el presupuesto arrastra el gasto por encima del plan.
+- El **Gasto esperado** es el plan de cada categoría, o menos si no tiene tanto disponible, o más cuando lo gastado y los pagos recurrentes por venir ya lo superan. **Sobrante** son los ingresos previstos menos esa cifra y, en el presupuesto que [cuenta tus objetivos](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar), menos la columna **Objetivos**, con las aportaciones previstas.
+- Con el arrastre activado, este mes empieza con el importe que arrastra. Un mes que se espera que supere su plan pasa el exceso al siguiente cuando el presupuesto arrastra el gasto por encima del plan, y en ese mes se espera gastar menos.
+- El dinero apartado en una categoría, como un saldo inicial o lo que sobró de meses anteriores, no es gasto esperado. Se queda en la categoría y aparece como arrastrado cada mes hasta que se usa. Con un saldo inicial de 400 y un plan de 50, se espera que este mes gaste 50 y el siguiente arrastra 400.
 - La previsión llega al año siguiente con el presupuesto de ese año, copiado de diciembre.
 
 ## Comparar con el informe Presupuesto vs real
