@@ -11403,6 +11403,10 @@
           "label": "Sincronización con bancos de EE. UU. y Canadá",
           "wonderMoney": "SimpleFIN, en un servidor propio"
         },
+        "bookkeeping": {
+          "label": "Contabilidad",
+          "wonderMoney": "Sin partida doble: las transacciones van a categorías, un pago se puede dividir, y una transferencia une dos de tus cuentas; sin plan de cuentas, diario ni facturas"
+        },
         "budgeting": {
           "label": "Presupuesto",
           "wonderMoney": "Presupuestos por sobres en cada categoría, con traspaso opcional del saldo al mes siguiente"
@@ -11695,6 +11699,10 @@
         "compareLunchMoney": {
           "bestFor": "Dinero en muchas divisas: más de 160, con cada transacción convertida al tipo de su fecha. La conexión bancaria viene incluida para algunos o la mayoría de los bancos de 17 países europeos, y puedes presupuestar por periodos distintos del mes.",
           "skipIf": "Prefieres no pagar una suscripción, quieres una app de código abierto que puedas instalar tú, o quieres que cada persona de tu hogar comparta solo las cuentas que elija: en Lunch Money todos ven todas las cuentas."
+        },
+        "compareGnucash": {
+          "bestFor": "Contabilidad por partida doble en tu ordenador, sin servidor y sin necesitar conexión, en más de cien monedas, con informes que puedes cambiar y guardar. Gratis con la GNU GPL, y desarrollado desde 1997.",
+          "skipIf": "Quieres una app web o para el móvil, varias personas usándola a la vez, o sincronizar una cuenta personal fuera de Alemania: GnuCash es un programa de ordenador para una persona cada vez."
         }
       },
       "leftOut": {
@@ -11908,6 +11916,38 @@
       "chooseUs2": "Quieres apps para iOS y Android que se conectan a tu propio servidor",
       "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige",
       "verdict": "Solo para inversiones, Ghostfolio va más lejos: desglosa la cartera de más formas, revisa si está demasiado concentrada, calcula cuánto cambió tu rentabilidad por el tipo de cambio, y es de código abierto desde 2021, con muchos más colaboradores. WonderMoney compara tus carteras con un índice de referencia y una distribución objetivo y muestra su volatilidad y su mayor caída, pero su nivel de riesgo no mira la concentración. Ninguno de los dos menciona una sincronización con brókeres. WonderMoney encaja con quien quiere las inversiones junto a un presupuesto, las cuentas bancarias y un hogar compartido, con apps para iOS y Android. En tu propio servidor necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "GnuCash es contabilidad por partida doble en tu ordenador; WonderMoney es una app web y móvil con conexión a bancos. Ambos son gratis. Comparados.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Ambos son gratis y de código abierto. GnuCash es un programa de contabilidad por partida doble que guarda los datos en tu ordenador. WonderMoney es una app web y móvil para presupuestos, cuentas bancarias e inversiones, en wonder.money o en tu propio servidor.",
+      "rows": {
+        "price": "Gratis; acepta donaciones",
+        "openSource": "Sí, con licencia GNU GPL, versión 2 o 3",
+        "since": "En desarrollo desde 1997, con la primera versión estable en 1998; hecho por voluntarios, con una versión nueva cada tres meses más o menos",
+        "hosting": "En tu ordenador, sin servidor: tus datos son un archivo que guardas tú. También puede usar una base de datos SQLite, MySQL o PostgreSQL, que su sitio describe como experimental",
+        "platforms": "Un programa para Linux, Windows y macOS, con menús en 61 idiomas; sin app web ni móvil, y sus preguntas frecuentes dicen que solo puede compilarse para ordenadores",
+        "offline": "Sí: el programa y tus datos están en tu ordenador; se conecta para obtener precios o movimientos bancarios",
+        "bookkeeping": "Partida doble: cada transacción cuadra entre cuentas, con divisiones, conciliación con el extracto y transacciones programadas; también clientes, proveedores y facturas para un pequeño negocio",
+        "europeanBanks": "FinTS, para bancos alemanes: saldos, movimientos, transferencias y adeudos directos. EBICS en Austria, Francia, Alemania y Suiza, normalmente para clientes empresariales; su documentación aún busca quien lo pruebe. También PayPal. Para otros bancos importas un archivo",
+        "northAmericanBanks": "OFX Direct Connect, que según su wiki la mayoría de los bancos que lo ofrecían ya habían dejado en 2024; si no, importas los archivos de tu banco",
+        "budgeting": "Un importe previsto para cada cuenta y periodo, como doce meses, comparado con lo que pasó en sus informes de presupuesto; puede estimar los importes a partir de transacciones pasadas. Los sobres requieren cuentas adicionales que llevas a mano",
+        "rules": "Ninguna que escribas tú: al importar, sugiere una cuenta según tus importaciones anteriores, y puedes editar lo que ha aprendido",
+        "reports": "Balance, pérdidas y ganancias, flujo de caja, patrimonio neto, transacciones, presupuestos, cartera e informes de negocio; puedes cambiar sus opciones y guardar tus propias versiones",
+        "investments": "Acciones, bonos y fondos, con dividendos, desdoblamientos y plusvalías, y la rentabilidad de cada posición a coste medio, FIFO o LIFO; precios escritos a mano, u obtenidos de fuentes como Yahoo Finance una vez instalado el módulo Finance::Quote",
+        "multiCurrency": "Más de cien monedas; con las cuentas comerciales activadas, registra por ti las ganancias y pérdidas entre ellas. Tipos escritos a mano, u obtenidos de Alpha Vantage con una clave gratuita",
+        "household": "Una persona cada vez: puedes compartir el archivo, pero solo una puede tenerlo abierto para editar. No tiene accesos propios",
+        "importExport": "Importa archivos CSV, QIF, OFX, QFX, MT940 y MT942, y otros formatos bancarios como CAMT.052; exporta cuentas y transacciones en CSV",
+        "api": "Ninguna API web indicada; enlaces para Python, que no se instalan en Windows, y una herramienta de línea de comandos que obtiene precios y genera informes"
+      },
+      "chooseThem1": "Quieres contabilidad de verdad: partida doble, conciliación con tus extractos y facturas para un pequeño negocio. WonderMoney no tiene partida doble",
+      "chooseThem2": "Quieres todo en un solo ordenador, que funcione sin conexión, sin servidor que mantener ni cuenta que crear",
+      "chooseThem3": "Quieres informes que puedas cambiar y guardar, o enviar transferencias desde el programa a través de un banco alemán",
+      "chooseUs1": "Quieres ver tu dinero en el móvil o en cualquier navegador, no solo en el ordenador donde está instalado un programa",
+      "chooseUs2": "Quieres sincronizar cuentas de bancos de Europa, más allá de Alemania, mediante Open Banking, o presupuestos por sobres con traspaso ya incluido",
+      "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso, a la vez, y comparte solo las cuentas que elige",
+      "verdict": "Para contabilidad, GnuCash va por delante: tiene partida doble, conciliación con extractos, facturas, informes que puedes cambiar y guardar, más monedas y uso sin conexión, en un programa desarrollado desde 1997. WonderMoney no tiene herramientas de partida doble, informes personalizados guardados ni uso sin conexión. WonderMoney encaja con quien prefiere seguir gastos, presupuestos e inversiones antes que llevar una contabilidad, en el móvil o en el navegador, con sincronización con bancos europeos y un hogar que lo usa en conjunto. En tu propio servidor necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",

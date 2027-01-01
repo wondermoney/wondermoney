@@ -11405,6 +11405,10 @@
           "label": "Sincronização com bancos dos EUA e do Canadá",
           "wonderMoney": "SimpleFIN, num servidor próprio"
         },
+        "bookkeeping": {
+          "label": "Contabilidade",
+          "wonderMoney": "Sem partidas dobradas: as transações vão para categorias, um pagamento pode ser dividido, e uma transferência junta duas das tuas contas; sem plano de contas, diário nem faturas"
+        },
         "budgeting": {
           "label": "Orçamento",
           "wonderMoney": "Orçamentos por envelope em cada categoria, com transição opcional do saldo para o mês seguinte"
@@ -11697,6 +11701,10 @@
         "compareLunchMoney": {
           "bestFor": "Dinheiro em muitas moedas: mais de 160, com cada transação convertida à taxa da sua data. A ligação ao banco está incluída para alguns ou a maioria dos bancos de 17 países europeus, e podes orçamentar por períodos que não o mês.",
           "skipIf": "Preferes não pagar uma subscrição, queres uma app de código aberto que possas correr tu, ou queres que cada pessoa do agregado partilhe só as contas que escolher: no Lunch Money todos veem todas as contas."
+        },
+        "compareGnucash": {
+          "bestFor": "Contabilidade por partidas dobradas no teu computador, sem servidor e sem precisares de ligação, em mais de cem moedas, com relatórios que podes alterar e guardar. Grátis sob a GNU GPL, e desenvolvido desde 1997.",
+          "skipIf": "Queres uma app web ou de telemóvel, várias pessoas a usá-la ao mesmo tempo, ou sincronizar uma conta pessoal fora da Alemanha: o GnuCash é um programa de computador para uma pessoa de cada vez."
         }
       },
       "leftOut": {
@@ -11910,6 +11918,38 @@
       "chooseUs2": "Queres apps para iOS e Android que se ligam ao teu próprio servidor",
       "chooseUs3": "Partilhas as tuas finanças: cada pessoa tem o seu próprio login e partilha só as contas que escolhe",
       "verdict": "Só para investimentos, o Ghostfolio vai mais longe: divide a carteira de mais formas, verifica se está demasiado concentrada, calcula o que o câmbio mudou no teu retorno, e é de código aberto desde 2021, com muito mais contribuidores. O WonderMoney compara as tuas carteiras com um índice de referência e uma alocação-alvo e mostra a volatilidade e a maior queda, mas o seu nível de risco não olha para a concentração. Nenhum dos dois indica sincronização com corretoras. O WonderMoney serve quem quer os investimentos ao lado de um orçamento, das contas bancárias e de um agregado familiar partilhado, com apps para iOS e Android. No teu próprio servidor, precisa de uma fonte de preços configurada por ti para mostrar preços de mercado, e de um fornecedor de IA teu para ler extratos em PDF."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "O GnuCash é contabilidade por partidas dobradas no computador; o WonderMoney é uma app web e de telemóvel com ligação a bancos. Ambos são grátis.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Ambos são grátis e de código aberto. O GnuCash é um programa de contabilidade por partidas dobradas que guarda os dados no teu computador. O WonderMoney é uma app web e de telemóvel para orçamentos, contas bancárias e investimentos, em wonder.money ou no teu próprio servidor.",
+      "rows": {
+        "price": "Grátis; aceita donativos",
+        "openSource": "Sim, sob a GNU GPL, versão 2 ou 3",
+        "since": "Em desenvolvimento desde 1997, com a primeira versão estável em 1998; feito por voluntários, com uma versão nova mais ou menos a cada três meses",
+        "hosting": "No teu computador, sem servidor: os teus dados são um ficheiro que guardas tu. Também pode usar uma base de dados SQLite, MySQL ou PostgreSQL, que o site descreve como experimental",
+        "platforms": "Um programa para Linux, Windows e macOS, com menus em 61 línguas; sem app web nem de telemóvel, e as perguntas frequentes dizem que só pode ser feito para computadores",
+        "offline": "Sim: o programa e os teus dados estão no teu computador; liga-se à internet para ir buscar preços ou movimentos bancários",
+        "bookkeeping": "Partidas dobradas: cada transação fica equilibrada entre contas, com divisões, reconciliação com o extrato e transações agendadas; também clientes, fornecedores e faturas para um pequeno negócio",
+        "europeanBanks": "FinTS, para bancos alemães: saldos, movimentos, transferências e débitos diretos. EBICS na Áustria, França, Alemanha e Suíça, normalmente para clientes empresariais; a documentação ainda procura quem o teste. Também PayPal. Para outros bancos, importas um ficheiro",
+        "northAmericanBanks": "OFX Direct Connect, que, segundo o seu wiki, a maioria dos bancos que o ofereciam já tinha deixado até 2024; de resto, importas os ficheiros do teu banco",
+        "budgeting": "Um valor previsto para cada conta e período, como doze meses, comparado com o que aconteceu nos relatórios de orçamento; pode estimar os valores a partir de transações passadas. Os envelopes exigem contas extra mantidas à mão",
+        "rules": "Nenhuma escrita por ti: ao importar, sugere uma conta com base nas importações anteriores, e podes editar o que aprendeu",
+        "reports": "Balanço, lucros e perdas, fluxo de caixa, património líquido, transações, orçamentos, carteira e relatórios de negócio; podes mudar as opções e guardar as tuas próprias versões",
+        "investments": "Ações, obrigações e fundos, com dividendos, desdobramentos e mais-valias, e o retorno de cada posição a custo médio, FIFO ou LIFO; preços escritos à mão, ou obtidos de fontes como o Yahoo Finance depois de instalares o módulo Finance::Quote",
+        "multiCurrency": "Mais de cem moedas; com as contas de bolsa ligadas, regista por ti os ganhos e as perdas entre elas. Taxas escritas à mão, ou obtidas da Alpha Vantage com uma chave gratuita",
+        "household": "Uma pessoa de cada vez: podes partilhar o ficheiro, mas só uma o pode ter aberto para editar. Não tem logins",
+        "importExport": "Importa ficheiros CSV, QIF, OFX, QFX, MT940 e MT942, e outros formatos bancários como o CAMT.052; exporta contas e transações em CSV",
+        "api": "Nenhuma API web indicada; ligações para Python, que não são instaladas no Windows, e uma ferramenta de linha de comandos que obtém preços e gera relatórios"
+      },
+      "chooseThem1": "Queres contabilidade a sério: partidas dobradas, reconciliação com os teus extratos e faturas para um pequeno negócio. O WonderMoney não tem partidas dobradas",
+      "chooseThem2": "Queres tudo num só computador, a funcionar sem ligação, sem servidor para gerir nem conta para criar",
+      "chooseThem3": "Queres relatórios que podes alterar e guardar, ou enviar transferências a partir do programa através de um banco alemão",
+      "chooseUs1": "Queres ver o teu dinheiro no telemóvel ou em qualquer navegador, e não só no computador onde o programa está instalado",
+      "chooseUs2": "Queres sincronizar contas de bancos na Europa, para além da Alemanha, através de Open Banking, ou orçamentos por envelopes com transição de saldo já incluída",
+      "chooseUs3": "Partilhas as tuas finanças: cada pessoa tem o seu próprio login, ao mesmo tempo, e partilha só as contas que escolhe",
+      "verdict": "Para contabilidade, o GnuCash está à frente: tem partidas dobradas, reconciliação com extratos, faturas, relatórios que podes alterar e guardar, mais moedas e uso sem ligação, num programa desenvolvido desde 1997. O WonderMoney não tem ferramentas de partidas dobradas, relatórios personalizados guardados nem uso sem ligação. O WonderMoney serve quem prefere acompanhar gastos, orçamentos e investimentos em vez de fazer contabilidade, no telemóvel ou no navegador, com sincronização com bancos europeus e um agregado familiar a usá-lo em conjunto. No teu próprio servidor, precisa de uma fonte de preços configurada por ti para mostrar preços de mercado, e de um fornecedor de IA teu para ler extratos em PDF."
     },
     "homeFacts": {
       "title": "O WonderMoney em números, com as fontes",

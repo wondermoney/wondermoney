@@ -118,6 +118,12 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		expect(roundup).toContain(`href="${toLocalizedPath("compareGhostfolio", locale)}"`)
 	})
 
+	it("links the GnuCash comparison from the line that leaves it out of the table, and from the Europe roundup", async () => {
+		const link = `href="${toLocalizedPath("compareGnucash", locale)}"`
+		expect(await container.renderToString(SelfHostedAppsPage, { props: { locale } })).toContain(link)
+		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)
+	})
+
 	it("links it from the Europe roundup, a self-hosted app's comparison and the self-hosting page, and from no other comparison", async () => {
 		const link = `href="${path}"`
 		expect(await container.renderToString(BestBudgetingAppsPage, { props: { locale } })).toContain(link)

@@ -35,13 +35,14 @@ describe("the roundup's registry fields", () => {
 	})
 
 	it.each(COMPARISON_ROUTE_IDS)("%s is grouped by what its own page says it does better", (routeId) => {
-		const { roundupGroup, ahead, selfHostable, rows } = getComparison(routeId)
+		const { roundupGroup, selfHostable, rows } = getComparison(routeId)
+		const ahead: ReadonlyArray<string> = getComparison(routeId).ahead
 		if (selfHostable) {
 			expect(rows).toContain("openSource")
 			expect(rows).toContain("hosting")
 		}
 		if (!roundupGroup) return
-		if (roundupGroup === "openSource") expect(selfHostable).toBe(true)
+		if (roundupGroup === "openSource") expect(selfHostable || ahead.includes("offline")).toBe(true)
 		else expect(ahead).toContain(ROUNDUP_GROUP_ROW[roundupGroup])
 	})
 })

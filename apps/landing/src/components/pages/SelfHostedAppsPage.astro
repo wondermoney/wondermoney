@@ -45,10 +45,12 @@ const formatDate = (date: string) =>
   new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const checked = selfHostedOldestChecked();
 
-const comparisonLink = (comparison: ComparisonRouteId | null) =>
-  comparison
-    ? { href: toLocalizedPath(comparison, locale), label: t(`lp.${getComparison(comparison).ns}.heroTitle`) }
-    : null;
+const toComparison = (comparison: ComparisonRouteId) => ({
+  href: toLocalizedPath(comparison, locale),
+  label: t(`lp.${getComparison(comparison).ns}.heroTitle`),
+});
+const comparisonLink = (comparison: ComparisonRouteId | null) => (comparison ? toComparison(comparison) : null);
+const gnucash = toComparison("compareGnucash");
 
 const apps = selfHostedListings();
 
@@ -150,7 +152,7 @@ const link = "text-foreground underline decoration-border underline-offset-4 hov
         />
         <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">
           {t(k("leftOut"))}{" "}
-          <a href={GNUCASH_URL} rel="noopener" class={link}>GnuCash</a>
+          <a href={GNUCASH_URL} rel="noopener" class={link}>GnuCash</a>{" · "}<a href={gnucash.href} class={link}>{gnucash.label}</a>
         </p>
       </div>
     </section>

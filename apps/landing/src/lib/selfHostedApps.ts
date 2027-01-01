@@ -14,7 +14,7 @@
  * `lp.selfHostedApps.apps.<key>.rows.<row>`.
  *
  * GnuCash is not in the table: it is a desktop program with no server to run. The page says so and
- * links it (`GNUCASH_URL`).
+ * links it (`GNUCASH_URL`) and its comparison page.
  */
 import { getComparison, type ComparisonRow, type ComparisonRouteId, type ComparisonSource } from "./comparisons"
 

@@ -11405,6 +11405,10 @@ self.__WM_TRANSLATIONS__.en = {
           "label": "US and Canadian bank sync",
           "wonderMoney": "SimpleFIN, on a self-hosted server"
         },
+        "bookkeeping": {
+          "label": "Bookkeeping",
+          "wonderMoney": "Not double-entry: transactions go into categories, a payment can be split, and a transfer pairs two of your accounts; no chart of accounts, journal or invoices"
+        },
         "budgeting": {
           "label": "Budgeting",
           "wonderMoney": "Envelope budgets by category, with optional rollover from one month to the next"
@@ -11697,6 +11701,10 @@ self.__WM_TRANSLATIONS__.en = {
         "compareLunchMoney": {
           "bestFor": "Money in many currencies: more than 160, each transaction converted at the rate for its date. Bank sync is built in for some or most banks in 17 European countries, and you can budget by periods other than the month.",
           "skipIf": "You'd rather not pay a subscription, want an open-source app you can run yourself, or want each person in your household to share only the accounts they choose: in Lunch Money everyone sees every account."
+        },
+        "compareGnucash": {
+          "bestFor": "Double-entry accounting on your own computer, with no server and no connection needed, in more than a hundred currencies, with reports you can change and save. Free under the GNU GPL, and developed since 1997.",
+          "skipIf": "You want a phone or web app, several people using it at the same time, or sync with a personal account outside Germany: GnuCash is a desktop program for one person at a time."
         }
       },
       "leftOut": {
@@ -11910,6 +11918,38 @@ self.__WM_TRANSLATIONS__.en = {
       "chooseUs2": "You want iOS and Android apps that connect to your own server",
       "chooseUs3": "You share your finances: each person has their own login and shares only the accounts they choose",
       "verdict": "For investments alone, Ghostfolio goes further: it breaks a portfolio down in more ways, checks it for concentration, works out how the exchange rate changed your return, and has been open source since 2021 with far more contributors. WonderMoney compares your portfolios with a benchmark and a target allocation and shows their volatility and largest fall, but its risk level doesn't look at concentration. Neither lists a sync with brokers. WonderMoney suits someone who wants investments next to a budget, bank accounts and a shared household, with apps for iOS and Android. On your own server it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "GnuCash is double-entry accounting on your computer; WonderMoney is a web and phone app with bank sync. Both are free. Checked against GnuCash's own pages.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Both are free and open source. GnuCash is a double-entry accounting program that keeps its data on your computer. WonderMoney is a web and phone app for budgets, bank accounts and investments, at wonder.money or on your own server.",
+      "rows": {
+        "price": "Free, with donations welcome",
+        "openSource": "Yes, under the GNU GPL, version 2 or 3",
+        "since": "In development since 1997, with a first stable release in 1998; made by volunteers, with a new version about every three months",
+        "hosting": "On your own computer, with no server: your data is a file you keep. It can also use an SQLite, MySQL or PostgreSQL database, which its site calls experimental",
+        "platforms": "A program for Linux, Windows and macOS, with menus in 61 languages; no phone or web app, and its FAQ says it can only be built for desktop systems",
+        "offline": "Yes: the program and your data are on your computer; it goes online to fetch prices or bank transactions",
+        "bookkeeping": "Double entry: every transaction balances between accounts, with splits, statement reconciliation and scheduled transactions; also customers, vendors, invoices and bills for a small business",
+        "europeanBanks": "FinTS, for German banks: balances, transactions, transfers and direct debits. EBICS in Austria, France, Germany and Switzerland, usually for business customers; its docs still look for people to test it. Also PayPal. For other banks you import a file",
+        "northAmericanBanks": "OFX Direct Connect, which its wiki says most banks that offered it had dropped by 2024; otherwise you import your bank's files",
+        "budgeting": "A planned amount for each account and period, such as twelve months, set against what happened in its budget reports; it can estimate amounts from past transactions. Envelopes need extra accounts you keep by hand",
+        "rules": "None that you write: when you import, it suggests an account from your earlier imports, and you can edit what it learned",
+        "reports": "Balance sheet, profit and loss, cash flow, net worth, transactions, budgets, portfolio and business reports; you can change their options and save your own versions",
+        "investments": "Shares, bonds and funds, with dividends, splits and capital gains, and each holding's return at average, FIFO or LIFO cost; prices typed in, or fetched from sources such as Yahoo Finance once the Finance::Quote module is installed",
+        "multiCurrency": "More than a hundred currencies; with trading accounts turned on, it records gains and losses between them for you. Rates typed in, or fetched from Alpha Vantage with a free key",
+        "household": "One person at a time: you can share the file, but only one of you can have it open to edit. It has no logins",
+        "importExport": "Imports CSV, QIF, OFX, QFX, MT940 and MT942 files, and other bank formats such as CAMT.052; exports accounts and transactions as CSV",
+        "api": "No web API listed; Python bindings, which aren't installed on Windows, and a command-line tool that fetches prices and runs reports"
+      },
+      "chooseThem1": "You want real accounting: double-entry books, reconciliation against your statements, and invoices for a small business. WonderMoney has no double-entry books",
+      "chooseThem2": "You want everything on one computer, working without a connection, with no server to run and no account to create",
+      "chooseThem3": "You want reports you can change and save, or transfers sent from the program through a German bank",
+      "chooseUs1": "You want to see your money on your phone or in any browser, not only on the computer where a program is installed",
+      "chooseUs2": "You want accounts at banks in Europe, beyond Germany, synced through Open Banking, or envelope budgets with rollover built in",
+      "chooseUs3": "You share your finances: each person has their own login, at the same time, and shares only the accounts they choose",
+      "verdict": "For accounting, GnuCash is ahead: it has double-entry books, statement reconciliation, invoices, reports you can change and save, more currencies and offline use, in a program developed since 1997. WonderMoney has none of its double-entry tools, no saved custom reports and no offline use. WonderMoney suits someone who would rather follow spending, budgets and investments than keep books, on a phone or in a browser, with European bank sync and a household using it together. On your own server it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",

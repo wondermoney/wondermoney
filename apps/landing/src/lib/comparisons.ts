@@ -18,6 +18,7 @@ import { COMPARISON_ROUTE_IDS, type ComparisonRouteId } from "./routes"
 /**
  * A row of the comparison table, in the order the page shows them: its label and WonderMoney's
  * cell are `lp.comparison.rows.<row>`. Keep the keys: every page's copy is keyed by them.
+ * `bookkeeping` is for a competitor made for accounting: leave it out of the others' rows.
  */
 export const COMPARISON_ROWS = [
 	"price",
@@ -28,6 +29,7 @@ export const COMPARISON_ROWS = [
 	"offline",
 	"europeanBanks",
 	"northAmericanBanks",
+	"bookkeeping",
 	"budgeting",
 	"rules",
 	"reports",
@@ -79,13 +81,14 @@ export type ComparisonSource = Readonly<{
  * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
  * apps under, in the order it shows them: what each app does best. A competitor's group is backed
  * by its own page: the row in ROUNDUP_GROUP_ROW must be one where it is `ahead`, and
- * `openSource` needs `selfHostable`.
+ * `openSource` needs `selfHostable`, or `offline` among its `ahead` rows for a program that runs
+ * whole on your own computer.
  */
 export const ROUNDUP_GROUPS = ["budgetingMethod", "investments", "multiCurrency", "openSource"] as const
 
 export type RoundupGroup = (typeof ROUNDUP_GROUPS)[number]
 
-/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` instead. */
+/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` or `offline` instead. */
 export const ROUNDUP_GROUP_ROW = {
 	budgetingMethod: "budgeting",
 	investments: "investments",
@@ -246,11 +249,14 @@ export const COMPARISONS = {
 	compareWalletBudgetbakers: {
 		ns: "compareWalletBudgetbakers",
 		competitor: "Wallet by BudgetBakers",
-		// Every row is settled by its own pages. They publish no monthly or yearly price (the help
+		// Every row but bookkeeping is settled by its own pages. They publish no monthly or yearly price (the help
 		// center says the app shows them), so the price cell quotes only the App Store's Lifetime
 		// Premium, the one in-app purchase whose name carries its period; and no list of the
 		// countries its bank sync covers, so the bank rows name none.
-		rows: COMPARISON_ROWS,
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
 		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "multiCurrency"],
 		checked: "2026-12-11",
 		sources: [
@@ -286,9 +292,12 @@ export const COMPARISONS = {
 	compareYnab: {
 		ns: "compareYnab",
 		competitor: "YNAB",
-		// Every row: YNAB's own pages settle all of them. The offline cell says only what its help
+		// YNAB's own pages settle every row but bookkeeping. The offline cell says only what its help
 		// centre states, that the phone apps open plans already downloaded to the device.
-		rows: COMPARISON_ROWS,
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
 		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "budgeting"],
 		checked: "2026-12-11",
 		sources: [
@@ -471,6 +480,48 @@ export const COMPARISONS = {
 		availableInEurope: true,
 		selfHostable: true,
 		roundupGroup: null,
+	},
+	compareGnucash: {
+		ns: "compareGnucash",
+		competitor: "GnuCash",
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"bookkeeping", "budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "offline", "bookkeeping", "reports", "multiCurrency"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "GnuCash", url: "https://www.gnucash.org/" },
+			{ title: "GnuCash: Features", url: "https://www.gnucash.org/features.phtml" },
+			{ title: "GnuCash: News (releases)", url: "https://www.gnucash.org/news.phtml" },
+			{ title: "GnuCash on GitHub: Licence", url: "https://github.com/Gnucash/gnucash/blob/stable/LICENSE" },
+			{ title: "GnuCash on GitHub: the command-line tool", url: "https://github.com/Gnucash/gnucash/blob/stable/gnucash/gnucash-cli.cpp" },
+			{ title: "GnuCash guide: Storing your financial data", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/basics-files1.html" },
+			{ title: "GnuCash guide: Creating a Budget", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/budget_creation1.html" },
+			{ title: "GnuCash guide: Budget Reporting", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/budget_reporting1.html" },
+			{ title: "GnuCash guide: Setting Share Price", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/invest-stockprice1.html" },
+			{ title: "GnuCash guide: Multiple Currencies", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/currency_concepts1.html" },
+			{ title: "GnuCash guide: Trading Accounts", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/currency_trading_accts.html" },
+			{ title: "GnuCash guide: Standard Reports", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/rpt_standardrpts.html" },
+			{ title: "GnuCash guide: Saved Reports Configurations", url: "https://www.gnucash.org/docs/v5/C/gnucash-guide/rpt_savedconfigsinfo.html" },
+			{ title: "GnuCash manual: Importing Transactions from Files", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/trans-import.html" },
+			{ title: "GnuCash manual: Exporting Transactions", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/trans-export.html" },
+			{ title: "GnuCash manual: Online Banking Setup (protocols and countries)", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/tools-on-line-banking.html" },
+			{ title: "GnuCash manual: Setting Up the Quote Retrieval", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/finance-quote.html" },
+			{ title: "GnuCash manual: Reports Listed By Class (cost basis)", url: "https://www.gnucash.org/docs/v5/C/gnucash-manual/report-classes.html" },
+			{ title: "GnuCash wiki: FAQ (phones, several users)", url: "https://wiki.gnucash.org/wiki/FAQ" },
+			{ title: "GnuCash wiki: AqBanking", url: "https://wiki.gnucash.org/wiki/AqBanking" },
+			{ title: "GnuCash wiki: Online-Banking (in German)", url: "https://wiki.gnucash.org/wiki/De/Online-Banking" },
+			{ title: "GnuCash wiki: OFX Direct Connect", url: "https://wiki.gnucash.org/wiki/Setting_up_OFXDirectConnect" },
+			{ title: "GnuCash wiki: Online Quotes", url: "https://wiki.gnucash.org/wiki/Online_Quotes" },
+			{ title: "GnuCash wiki: Budgets (envelopes)", url: "https://wiki.gnucash.org/wiki/Budgets" },
+			{ title: "GnuCash wiki: Python Bindings", url: "https://wiki.gnucash.org/wiki/Python_Bindings" },
+		],
+		// A desktop program: nothing to run on a server, so the self-hosted comparison leaves it out of its
+		// table. Listed for open source: GNU GPL, and it runs whole on your own computer (offline).
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "openSource",
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

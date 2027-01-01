@@ -11403,6 +11403,10 @@
           "label": "Anbindung von Banken in den USA und Kanada",
           "wonderMoney": "SimpleFIN, auf einem selbst betriebenen Server"
         },
+        "bookkeeping": {
+          "label": "Buchführung",
+          "wonderMoney": "Keine doppelte Buchführung: Transaktionen kommen in Kategorien, eine Zahlung lässt sich aufteilen, und eine Umbuchung verbindet zwei Ihrer Konten; kein Kontenplan, kein Journal, keine Rechnungen"
+        },
         "budgeting": {
           "label": "Budgetierung",
           "wonderMoney": "Umschlagbudgets je Kategorie, mit optionaler Übertragung des Rests in den nächsten Monat"
@@ -11695,6 +11699,10 @@
         "compareLunchMoney": {
           "bestFor": "Geld in vielen Währungen: mehr als 160, jede Buchung zum Kurs ihres Datums umgerechnet. Die Bankanbindung ist für einige oder die meisten Banken in 17 europäischen Ländern eingebaut, und Sie können für andere Zeiträume als den Monat budgetieren.",
           "skipIf": "Sie möchten kein Abo bezahlen, eine Open-Source-App, die Sie selbst betreiben können, oder dass jede Person im Haushalt nur die Konten teilt, die sie auswählt: In Lunch Money sehen alle jedes Konto."
+        },
+        "compareGnucash": {
+          "bestFor": "Doppelte Buchführung auf Ihrem eigenen Computer, ohne Server und ohne nötige Verbindung, in mehr als hundert Währungen, mit Berichten, die Sie anpassen und speichern können. Kostenlos unter der GNU GPL und seit 1997 entwickelt.",
+          "skipIf": "Sie möchten eine Web- oder Smartphone-App, mehrere Personen gleichzeitig oder die Anbindung eines Privatkontos außerhalb Deutschlands: GnuCash ist ein Desktop-Programm für jeweils eine Person."
         }
       },
       "leftOut": {
@@ -11908,6 +11916,38 @@
       "chooseUs2": "Sie möchten iOS- und Android-Apps, die sich mit Ihrem eigenen Server verbinden",
       "chooseUs3": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login und teilt nur die Konten, die sie auswählt",
       "verdict": "Nur für Investments geht Ghostfolio weiter: Es schlüsselt ein Portfolio nach mehr Merkmalen auf, prüft es auf Klumpenrisiken, berechnet, was der Wechselkurs an Ihrer Rendite geändert hat, und ist seit 2021 Open Source, mit weit mehr Mitwirkenden. WonderMoney vergleicht Ihre Portfolios mit einer Benchmark und einer Zielverteilung und zeigt Volatilität und größten Rückgang, aber seine Risikostufe berücksichtigt keine Konzentration. Eine Synchronisierung mit Brokern führt keines der beiden auf. WonderMoney passt zu allen, die ihre Investments neben Budget, Bankkonten und einem geteilten Haushalt sehen möchten, mit Apps für iOS und Android. Auf Ihrem eigenen Server braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs. WonderMoney: was passt — WonderMoney",
+      "metaDescription": "GnuCash ist doppelte Buchführung auf Ihrem Computer; WonderMoney ist eine Web- und Smartphone-App mit Bankanbindung. Beide sind kostenlos.",
+      "heroTitle": "WonderMoney vs. GnuCash",
+      "heroSubtitle": "Beide sind kostenlos und Open Source. GnuCash ist ein Programm für doppelte Buchführung, das seine Daten auf Ihrem Computer speichert. WonderMoney ist eine Web- und Smartphone-App für Budgets, Bankkonten und Investments, auf wonder.money oder auf Ihrem eigenen Server.",
+      "rows": {
+        "price": "Kostenlos; Spenden sind willkommen",
+        "openSource": "Ja, unter der GNU GPL, Version 2 oder 3",
+        "since": "In Entwicklung seit 1997, mit der ersten stabilen Version 1998; von Freiwilligen gemacht, mit einer neuen Version etwa alle drei Monate",
+        "hosting": "Auf Ihrem eigenen Computer, ohne Server: Ihre Daten sind eine Datei, die Sie behalten. Auch eine SQLite-, MySQL- oder PostgreSQL-Datenbank ist möglich, die seine Website als experimentell bezeichnet",
+        "platforms": "Ein Programm für Linux, Windows und macOS, mit Menüs in 61 Sprachen; keine Web- oder Smartphone-App, und laut FAQ lässt es sich nur für Desktop-Systeme bauen",
+        "offline": "Ja: Das Programm und Ihre Daten liegen auf Ihrem Computer; online geht es, um Kurse oder Bankumsätze abzurufen",
+        "bookkeeping": "Doppelte Buchführung: Jede Buchung gleicht sich zwischen Konten aus, mit Aufteilungen, Abgleich mit dem Kontoauszug und geplanten Buchungen; dazu Kunden, Lieferanten und Rechnungen für ein kleines Unternehmen",
+        "europeanBanks": "FinTS für deutsche Banken: Salden, Umsätze, Überweisungen und Lastschriften. EBICS in Österreich, Frankreich, Deutschland und der Schweiz, meist für Geschäftskunden; die Dokumentation sucht dafür noch Tester. Außerdem PayPal. Für andere Banken importieren Sie eine Datei",
+        "northAmericanBanks": "OFX Direct Connect, das laut seinem Wiki die meisten Banken, die es anboten, bis 2024 eingestellt hatten; sonst importieren Sie die Dateien Ihrer Bank",
+        "budgeting": "Ein geplanter Betrag je Konto und Zeitraum, etwa zwölf Monate, in den Budgetberichten mit dem tatsächlichen verglichen; es kann Beträge aus früheren Buchungen schätzen. Umschläge brauchen zusätzliche Konten, die Sie von Hand führen",
+        "rules": "Keine, die Sie selbst schreiben: Beim Import schlägt es anhand früherer Importe ein Konto vor, und Sie können bearbeiten, was es gelernt hat",
+        "reports": "Bilanz, Gewinn und Verlust, Cashflow, Nettovermögen, Buchungen, Budgets, Portfolio und Geschäftsberichte; Sie können die Optionen ändern und eigene Fassungen speichern",
+        "investments": "Aktien, Anleihen und Fonds, mit Dividenden, Splits und Kursgewinnen und der Rendite jeder Position nach Durchschnittskosten, FIFO oder LIFO; Kurse von Hand eingegeben oder aus Quellen wie Yahoo Finance abgerufen, sobald das Modul Finance::Quote installiert ist",
+        "multiCurrency": "Mehr als hundert Währungen; mit eingeschalteten Devisenhandel-Konten bucht es Gewinne und Verluste zwischen ihnen für Sie. Kurse von Hand eingegeben oder mit einem kostenlosen Schlüssel von Alpha Vantage abgerufen",
+        "household": "Eine Person zur Zeit: Sie können die Datei teilen, aber nur eine Person kann sie zum Bearbeiten geöffnet haben. Logins hat es nicht",
+        "importExport": "Importiert CSV-, QIF-, OFX-, QFX-, MT940- und MT942-Dateien und weitere Bankformate wie CAMT.052; exportiert Konten und Buchungen als CSV",
+        "api": "Keine Web-API aufgeführt; Python-Anbindungen, die unter Windows nicht installiert werden, und ein Kommandozeilenwerkzeug, das Kurse abruft und Berichte erstellt"
+      },
+      "chooseThem1": "Sie möchten richtige Buchführung: doppelte Buchführung, Abgleich mit Ihren Kontoauszügen und Rechnungen für ein kleines Unternehmen. WonderMoney hat keine doppelte Buchführung",
+      "chooseThem2": "Sie möchten alles auf einem Computer, ohne Verbindung nutzbar, ohne Server und ohne ein Benutzerkonto anzulegen",
+      "chooseThem3": "Sie möchten Berichte, die Sie ändern und speichern können, oder Überweisungen aus dem Programm über eine deutsche Bank senden",
+      "chooseUs1": "Sie möchten Ihr Geld auf dem Smartphone oder in jedem Browser sehen, nicht nur auf dem Computer, auf dem ein Programm installiert ist",
+      "chooseUs2": "Sie möchten Konten bei Banken in Europa, auch außerhalb Deutschlands, über Open Banking synchronisieren oder Umschlagbudgets mit eingebauter Übertragung",
+      "chooseUs3": "Sie teilen Ihre Finanzen: Jede Person hat ein eigenes Login, auch gleichzeitig, und teilt nur die Konten, die sie auswählt",
+      "verdict": "Bei der Buchführung liegt GnuCash vorn: Es bietet doppelte Buchführung, Abgleich mit Kontoauszügen, Rechnungen, Berichte, die Sie ändern und speichern können, mehr Währungen und die Nutzung ohne Verbindung, in einem Programm, das seit 1997 entwickelt wird. WonderMoney hat keine Werkzeuge für doppelte Buchführung, keine gespeicherten eigenen Berichte und funktioniert nicht offline. WonderMoney passt zu allen, die lieber Ausgaben, Budgets und Investments verfolgen als Bücher führen, auf dem Smartphone oder im Browser, mit Anbindung europäischer Banken und einem Haushalt, der es gemeinsam nutzt. Auf Ihrem eigenen Server braucht es eine Preisquelle, die Sie einrichten, bevor es Marktpreise zeigt, und Ihren eigenen KI-Anbieter, um PDF-Kontoauszüge zu lesen."
     },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",
