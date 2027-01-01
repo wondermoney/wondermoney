@@ -1299,7 +1299,7 @@
             "properties": {
               "amount": {
                 "type": "number",
-                "description": "Above 0, in the currency of `availableToAssign`."
+                "description": "Above 0, in the currency of `availableToAssign`. It can be more than `availableToAssign`, when goals or an account’s balance took some of the money."
               },
               "isComplete": {
                 "type": "boolean",
@@ -1310,7 +1310,7 @@
               "amount",
               "isComplete"
             ],
-            "description": "The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: it is still part of `availableToAssign`. Null when no budget counts goals, nothing is held, or no exchange rate converts it."
+            "description": "The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: `availableToAssign` is not lowered by it. Null when no budget counts goals, nothing is held, no exchange rate converts it, or the budget could not be read."
           },
           "exchangeRateMissing": {
             "type": "boolean",
