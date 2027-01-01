@@ -347,6 +347,21 @@ export function createGoalUndoFundingEndpoint(goalId: number, fundingId: number)
   })
 }
 
+/** The most goals can still pay toward a transaction, by currency: each is the whole of what is left. */
+const goalLeftToPaySchema = z.object({
+  amounts: z.array(z.object({ currency: z.string(), max: z.number().finite().nonnegative() })),
+})
+export type GoalLeftToPayDto = z.infer<typeof goalLeftToPaySchema>
+
+export function createGoalLeftToPayEndpoint(transactionId: number) {
+  if (!isValidGoalId(transactionId)) throw new Error('A positive safe transaction id is required.')
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/goals/left-to-pay?transactionKey=${transactionId}`,
+    schema: goalLeftToPaySchema,
+  })
+}
+
 const GOAL_ACTIVITY_PAGE_SIZE = 25
 
 export function createGoalActivityEndpoint(goalId: number, offset: number) {

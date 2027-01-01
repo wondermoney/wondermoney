@@ -5826,6 +5826,36 @@
         ],
         "additionalProperties": {}
       },
+      "GoalLeftToPay": {
+        "type": "object",
+        "properties": {
+          "amounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "description": "The currency of the goals this is for."
+                },
+                "max": {
+                  "type": "number",
+                  "description": "The most a goal in that currency can pay, whatever the goal holds; 0 when goals already pay for all of it."
+                }
+              },
+              "required": [
+                "currency",
+                "max"
+              ]
+            },
+            "description": "One entry per currency the transaction has an amount in: its owner’s main one and its account’s. Each is the whole of what is left, so they are not added up."
+          }
+        },
+        "required": [
+          "amounts"
+        ],
+        "additionalProperties": {}
+      },
       "GoalList": {
         "type": "object",
         "properties": {
@@ -26380,6 +26410,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DebtStrategy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/goals/left-to-pay": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nFor an expense you can change. What goals already paid is taken off; a payment that was undone is not.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get what goals can still pay toward a transaction",
+        "tags": [
+          "Goals"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d+$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "transactionKey",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalLeftToPay"
                 }
               }
             }

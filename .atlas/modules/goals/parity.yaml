@@ -117,4 +117,5 @@ goal-payment:
       any: [Available to fund]
   notes:
     - Web opens the same form as a dialog from the transaction's edit sheet, where money in shows the button disabled with the reason. The app offers it in the details of money out only.
+    - Available to fund is what goals have not paid yet, up to what the goal holds. Once goals pay for all of it, a line says so in place of the form.
     - Only goals that can pay in their own currency are listed. A line says which currencies when others are left out.

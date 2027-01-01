@@ -2578,6 +2578,7 @@
     "fund-transaction-wrong-currency": "Diese Transaktion hat keinen Betrag in {currency}, deshalb kann dieses Ziel sie nicht bezahlen.",
     "fund-transaction-exceeds": "Das ist mehr, als noch offen ist. Dieses Ziel kann höchstens {amount} bezahlen.",
     "fund-transaction-nothing-left": "Von dieser Transaktion ist für dieses Ziel nichts mehr offen.",
+    "fund-transaction-paid": "Diese Transaktion wird bereits aus Zielen bezahlt. Es ist nichts mehr offen.",
     "fund-transaction-no-amount": "Diese Ausgabe kann noch nicht aus einem Ziel bezahlt werden, weil ihr Betrag in der Währung des Kontos fehlt.",
     "undo-funding": "Zahlung zurücknehmen",
     "undo-funding-label": "Zahlung über {amount} zurücknehmen",

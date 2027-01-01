@@ -17,6 +17,11 @@ import FundTransactionFromGoalDialog from "./FundTransactionFromGoalDialog";
 
 const state = vi.hoisted(() => ({
   goals: [] as Goal[],
+  left: {
+    data: undefined as { currency: string; max: number }[] | undefined,
+    isLoading: false,
+  },
+  readLeftAgain: vi.fn(),
   error: null as Error | null,
   refetch: vi.fn(),
   fund: vi.fn(),
@@ -29,6 +34,9 @@ vi.mock("@/lib/api/goals/useGoals", () => ({
     isPending: false,
     refetch: state.refetch,
   }),
+}));
+vi.mock("@/lib/api/goals/useGoalLeftToPay", () => ({
+  default: () => ({ ...state.left, refetch: state.readLeftAgain }),
 }));
 vi.mock("@/lib/api/goals/useFundGoalTransaction", () => ({
   default: () => ({ mutateAsync: state.fund, isPending: false }),
@@ -46,6 +54,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   state.goals = [];
+  state.left = { data: undefined, isLoading: false };
+  state.readLeftAgain.mockClear();
   state.error = null;
   state.refetch.mockClear();
   state.fund.mockClear();
@@ -178,6 +188,65 @@ test.each([
     }),
   );
   expect(await screen.findByText(says)).toBeTruthy();
+  expect(state.readLeftAgain).toHaveBeenCalledTimes(
+    code === "goal_funding_exceeds_transaction" ? 1 : 0,
+  );
+});
+
+const trip: Goal = {
+  goalKey: 1,
+  name: "Trip",
+  status: "active",
+  targetAmount: 100,
+  currencyCode: "USD",
+};
+
+test("shows what goals left of the expense, in the goal's currency", async () => {
+  state.goals = [trip];
+  state.left.data = [
+    { currency: "EUR", max: 29.99 },
+    { currency: "USD", max: 33.33 },
+  ];
+  const user = userEvent.setup();
+  render(dialog(inTwoCurrencies));
+  expect(screen.getByText("Available to fund: $33.33")).toBeTruthy();
+  await user.type(screen.getByRole("textbox"), "33.34");
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.goals["fund-transaction-submit"],
+    }),
+  );
+  expect(await screen.findByText("Amount cannot exceed $33.33.")).toBeTruthy();
+  expect(state.fund).not.toHaveBeenCalled();
+});
+
+test("shows all of the expense where what is left isn't known, and nothing before that", () => {
+  state.goals = [trip];
+  state.left.isLoading = true;
+  const view = render(dialog(inTwoCurrencies));
+  expect(screen.queryByText(/Available to fund/)).toBeNull();
+
+  state.left = { data: undefined, isLoading: false };
+  view.rerender(dialog(inTwoCurrencies));
+  expect(screen.getByText("Available to fund: $100.00")).toBeTruthy();
+});
+
+test("says that goals already pay for all of it instead of offering the form", () => {
+  state.goals = [trip];
+  state.left.data = [
+    { currency: "EUR", max: 0 },
+    { currency: "USD", max: 0 },
+  ];
+  render(dialog(inTwoCurrencies));
+  expect(
+    screen.getByText(messages.goals["fund-transaction-paid"]),
+  ).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: messages.goals["fund-transaction-submit"],
+    }),
+  ).toBeNull();
 });
 
 test("caps the amount at the goal balance and accepts a corrected amount", async () => {
@@ -221,8 +290,7 @@ test("caps the amount at the goal balance and accepts a corrected amount", async
   expect(await screen.findByText(messages["invalid-amount"])).toBeTruthy();
   expect(state.fund).not.toHaveBeenCalled();
 
-  // The dialog doesn't know what other goals already paid: with €4.00 of the €10.00 funded, 6 is all
-  // the API takes, so what was typed is sent and not the 6.0068 the goal holds.
+  // What was typed is sent, and not the 6.0068 the goal holds.
   await user.clear(input);
   await user.type(input, "6");
   await user.click(submit);
