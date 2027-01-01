@@ -38,3 +38,4 @@ loan-tools:
     - apps/mobile/src/features/loans/use-loan-projection.ts
     - apps/mobile/src/app/(app)/loans/[loanId].tsx
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts

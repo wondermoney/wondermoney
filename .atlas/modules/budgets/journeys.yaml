@@ -55,6 +55,7 @@ budget-change:
     - apps/web/components/budget/BudgetsTable.tsx
     - apps/web/components/budget/BudgetEditModal.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
+    - apps/mobile/src/lib/navigation/discard-guard.ts
 budget-page-change:
   title: Edit a budget's details and add a category from its page
   profiles:
