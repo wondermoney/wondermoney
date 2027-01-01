@@ -257,7 +257,6 @@ export function MoreScreen({
       </ScrollView>
       {feedbackOpen ? (
         <FeedbackDialog
-          visible
           pending={feedbackPending}
           failed={feedbackFailed}
           onCancel={() => { setFeedbackOpen(false); setFeedbackFailed(false) }}

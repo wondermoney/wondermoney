@@ -2793,6 +2793,7 @@
     "householdMember": "Haushalt",
     "outsideHousehold": "Nicht im Haushalt",
     "addPerson": "Person hinzufügen",
+    "personAdded": "{{name}} ist jetzt in der Gruppe.",
     "create": {
       "title": "Neue Gruppe",
       "save": "Erstellen",
@@ -3694,7 +3695,6 @@
   },
   "budgetEdit": {
     "title": "Budget bearbeiten",
-    "helper": "Name und Beschreibung dieses Budgets ändern",
     "back": "Zurück zu den Budgets",
     "loading": "Budget wird zum Bearbeiten geladen",
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Budgetdetails.",
@@ -3713,6 +3713,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
     "saving": "Wird gespeichert…",
+    "saved": "Änderungen am Budget gespeichert.",
     "discardTitle": "Nicht gespeicherte Änderungen verwerfen?",
     "discardMessage": "Ihre nicht gespeicherten Änderungen am Budget gehen verloren.",
     "discard": "Änderungen verwerfen",
@@ -3968,7 +3969,7 @@
       "saving": "Wird gespeichert",
       "discard": "Änderungen verwerfen",
       "discardTitle": "Änderungen am Ziel verwerfen?",
-      "discardMessage": "Ihre nicht gespeicherten Angaben zum Ziel gehen verloren"
+      "discardMessage": "Ihre nicht gespeicherten Angaben zum Ziel gehen verloren."
     },
     "accounts": {
       "loading": "Konten werden geladen",

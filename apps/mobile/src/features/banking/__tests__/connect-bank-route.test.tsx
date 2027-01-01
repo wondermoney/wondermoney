@@ -35,6 +35,7 @@ let mockHasWritableAccount = false
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
+  usePreventRemove: () => jest.fn(),
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
 }))

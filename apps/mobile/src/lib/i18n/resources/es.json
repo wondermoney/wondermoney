@@ -2793,6 +2793,7 @@
     "householdMember": "Hogar",
     "outsideHousehold": "Fuera del hogar",
     "addPerson": "Añadir persona",
+    "personAdded": "{{name}} ya está en el grupo.",
     "create": {
       "title": "Nuevo grupo",
       "save": "Crear",
@@ -3694,7 +3695,6 @@
   },
   "budgetEdit": {
     "title": "Editar presupuesto",
-    "helper": "Actualiza el nombre y la descripción de este presupuesto",
     "back": "Volver a Presupuestos",
     "loading": "Cargando el editor del presupuesto",
     "stale": "No se pudo actualizar. Se muestran los detalles del presupuesto cargados anteriormente.",
@@ -3713,6 +3713,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Guardar detalles",
     "saving": "Guardando…",
+    "saved": "Cambios del presupuesto guardados.",
     "discardTitle": "¿Descartar cambios sin guardar?",
     "discardMessage": "Se perderán los cambios del presupuesto que no hayas guardado.",
     "discard": "Descartar cambios",
@@ -3968,7 +3969,7 @@
       "saving": "Guardando",
       "discard": "Descartar cambios",
       "discardTitle": "¿Descartar los cambios del objetivo?",
-      "discardMessage": "Se perderán los detalles sin guardar"
+      "discardMessage": "Se perderán los detalles sin guardar."
     },
     "accounts": {
       "loading": "Cargando cuentas",

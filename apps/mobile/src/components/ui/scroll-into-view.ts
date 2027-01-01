@@ -19,15 +19,22 @@ type ScrollIntoView = (view: Pick<ViewInstance, 'measureLayout'> | null | undefi
 /** The nearest `FormScrollView` or `Sheet`, for a part of it that grows, such as a date row's calendar. */
 export const ScrollIntoViewContext = createContext<ScrollIntoView | null>(null)
 
-/** Follows a scroll view (`onScroll`, `onLayout`) and scrolls something inside it into view. */
+/**
+ * Follows a scroll view (`onScroll`, `onLayout`) and scrolls something inside it into view. Given
+ * `onContentSizeChange` as well, it never scrolls past the end: iOS would leave the content there.
+ */
 export function useScrollIntoView(ref: RefObject<ScrollViewInstance | null>) {
   const offset = useRef(0)
   const viewport = useRef(0)
+  const contentHeight = useRef(Infinity)
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     offset.current = event.nativeEvent.contentOffset.y
   }
   const onLayout = (event: LayoutChangeEvent) => {
     viewport.current = event.nativeEvent.layout.height
+  }
+  const onContentSizeChange = (_width: number, height: number) => {
+    contentHeight.current = height
   }
   const scrollIntoView = useCallback<ScrollIntoView>((view, { aboveKeyboard = false, animated = true, keepTop = false } = {}) => {
     const scroller = ref.current
@@ -37,7 +44,7 @@ export function useScrollIntoView(ref: RefObject<ScrollViewInstance | null>) {
     const scroll = (covered: number) => view.measureLayout(content, (_x, y, _width, height) => {
       const margin = themeTokens.spacing[4]
       const top = Math.max(0, y - margin)
-      const end = y + height + margin - (viewport.current - covered)
+      const end = Math.min(y + height + margin, contentHeight.current) - (viewport.current - covered)
       if (end > offset.current) ref.current?.scrollTo({ y: keepTop ? Math.min(end, top) : end, animated })
       else if (top < offset.current) ref.current?.scrollTo({ y: top, animated })
     }, () => {})
@@ -45,7 +52,7 @@ export function useScrollIntoView(ref: RefObject<ScrollViewInstance | null>) {
     const keyboardTop = Dimensions.get('window').height - KeyboardController.state().height
     scroller?.measureInWindow((_x, y, _width, height) => scroll(Math.max(0, y + height - keyboardTop)))
   }, [ref])
-  return { onScroll, onLayout, scrollIntoView, viewport }
+  return { onContentSizeChange, onScroll, onLayout, scrollIntoView, viewport }
 }
 
 /** The longest anything waits for a keyboard to have left. */

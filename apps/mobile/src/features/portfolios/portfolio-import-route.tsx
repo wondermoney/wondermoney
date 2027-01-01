@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker'
-import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
-import { useRef } from 'react'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
+import { useDiscardBefore, useDiscardGuard, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import { groupsNeedingReview } from './portfolio-import-asset-review-view-model'
@@ -26,7 +27,14 @@ export function PortfolioImportRoute() {
   const reviewing = portfolioId !== null && importState.state.phase === 'review' && groupsNeedingReview(importState.state.preview.assetGroups).length > 0
   const existingAssets = usePortfolioImportExistingAssets(portfolioId ?? 1, reviewing)
 
-  usePreventRemove(BLOCKING_PHASES.has(importState.state.phase) || importState.resolvingAssetGroups)
+  const guard = useDiscardGuard({ busy: BLOCKING_PHASES.has(importState.state.phase) || importState.resolvingAssetGroups })
+  const [choosing, setChoosing] = useState(false)
+  // Assets chosen by hand go with an import that is not confirmed: the app cannot open it again.
+  // Columns don't: once sent, the server reads the next file like this one with them.
+  const [chosen, setChosen] = useState(false)
+  const unfinished = choosing || (chosen && importState.state.phase === 'review')
+  useReportDirty(unfinished, guard.setDirty)
+  const discardBefore = useDiscardBefore({ dirty: unfinished })
 
   const back = () => {
     if (portfolioId === null) { router.replace('/portfolio' as Href); return }
@@ -73,12 +81,19 @@ export function PortfolioImportRoute() {
       state={importState.state}
       onPickFile={pickFile}
       onConfirm={importState.confirm}
-      onReset={importState.reset}
+      onReset={() => void discardBefore(() => {
+        setChosen(false)
+        importState.reset()
+      })}
       onRetryPreview={importState.retryPreview}
       onSubmitColumns={importState.submitColumns}
       onRetryMatch={importState.retryMatch}
-      onBack={back}
-      onResolveAssetGroups={importState.resolveAssetGroups}
+      onBack={() => void guard.leave(back)}
+      onDirtyChange={setChoosing}
+      onResolveAssetGroups={(decisions) => {
+        if (choosing) setChosen(true)
+        return importState.resolveAssetGroups(decisions)
+      }}
       resolvingAssetGroups={importState.resolvingAssetGroups}
       existingAssets={existingAssets}
       palette={palette}

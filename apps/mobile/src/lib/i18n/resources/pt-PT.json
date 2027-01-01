@@ -2793,6 +2793,7 @@
     "householdMember": "Agregado",
     "outsideHousehold": "Fora do agregado",
     "addPerson": "Adicionar pessoa",
+    "personAdded": "{{name}} já está no grupo.",
     "create": {
       "title": "Novo grupo",
       "save": "Criar",
@@ -3694,7 +3695,6 @@
   },
   "budgetEdit": {
     "title": "Editar orçamento",
-    "helper": "Atualiza o nome e a descrição deste orçamento",
     "back": "Voltar a Orçamentos",
     "loading": "A carregar o editor do orçamento",
     "stale": "Não foi possível atualizar. A mostrar os detalhes do orçamento carregados anteriormente.",
@@ -3713,6 +3713,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Guardar detalhes",
     "saving": "A guardar…",
+    "saved": "Alterações ao orçamento guardadas.",
     "discardTitle": "Descartar alterações não guardadas?",
     "discardMessage": "As alterações não guardadas ao orçamento serão perdidas.",
     "discard": "Descartar alterações",
@@ -3968,7 +3969,7 @@
       "saving": "A guardar",
       "discard": "Descartar alterações",
       "discardTitle": "Descartar alterações ao objetivo?",
-      "discardMessage": "Os detalhes não guardados serão perdidos"
+      "discardMessage": "Os detalhes não guardados serão perdidos."
     },
     "accounts": {
       "loading": "A carregar contas",

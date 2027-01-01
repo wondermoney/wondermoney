@@ -15,6 +15,7 @@ import type { RuleDto, RuleSuggestionDto } from '@/features/rules/rules-contract
 import { seedRuleFromSuggestion, seedRuleFromTransaction, type RuleEditorForm } from '@/features/rules/rules-view-model'
 import { effectiveTagFilter, toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
@@ -146,6 +147,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const deletion = useDeleteTransactions(transferAmount)
   const pairedEntryQuestion = usePairedEntryQuestion()
   const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
+  const guard = useDiscardGuard({ busy: amountMutation.isPending })
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
   const transferMutation = useEditTransactionTransfer(transferAmount)
@@ -380,7 +382,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     lead={perAccount ? undefined : lead}
     freshness={perAccount ? null : freshness}
     reportSource={source}
-    onBack={goBack}
+    onBack={() => void guard.leave(goBack)}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
@@ -394,6 +396,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onBulkDelete={runBulkDelete}
     onDeleteOne={runDeleteOne}
     onEditAmount={runAmountEdit}
+    onEditDirtyChange={guard.setDirty}
     tags={toTagsState(tagsQuery)}
     onSetTags={runSetTags}
     onCreateTag={createTag}

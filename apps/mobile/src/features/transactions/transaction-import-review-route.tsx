@@ -7,6 +7,7 @@ import { importReviewReason, recordTransactionImportState } from '@wondermoney/s
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { PushOffer } from '@/features/notifications/push-offer'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 
@@ -48,6 +49,8 @@ export type TransactionImportReviewRouteProps = Readonly<{
   /** Leave this import (finished, cancelled or expired) and pick another file. */
   onImportAnother: () => void
   onBack: () => void
+  /** Whether accounts are picked for the file's and not saved yet: all the session does not keep. */
+  onDirtyChange?: (dirty: boolean) => void
   now?: () => Date
 }>
 
@@ -56,7 +59,7 @@ export type TransactionImportReviewRouteProps = Readonly<{
  * Leaving it keeps the session: the import screen resumes it until it ends. A commit carries on
  * in the background; coming back shows its progress, then its outcome.
  */
-export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = false, onMapped, accounts, onFinished, onGone, onDone, onImportAnother, onBack, now = () => new Date() }: TransactionImportReviewRouteProps) {
+export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = false, onMapped, accounts, onFinished, onGone, onDone, onImportAnother, onBack, onDirtyChange, now = () => new Date() }: TransactionImportReviewRouteProps) {
   const { i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const { runtime } = useProductRuntime()
@@ -65,6 +68,8 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   const [page, setPage] = useState(1)
   const query = useTransactionImportSession(sessionId, { page, pageSize: REVIEW_PAGE_SIZE, ...(filter === 'all' ? {} : { status: filter }) })
   const actions = useTransactionImportSessionActions(sessionId)
+  const [mappingChanged, setMappingChanged] = useState(false)
+  useReportDirty(mappingChanged && actions.pendingAction !== 'map' && !actions.demoLocked, onDirtyChange)
 
   const session = query.data?.session
   // A session's expiry is set when it is staged and never moves, so the one kept with it holds.
@@ -165,7 +170,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       loadFailed={query.isError && !query.isNotFound}
       locale={locale}
       locked={actions.demoLocked}
-      mapping={session?.status === 'needs_mapping' && session.sourceAccounts.length > 0
+      mapping={session && (session.status === 'needs_mapping' || stage?.kind === 'reading') && session.sourceAccounts.length > 0
         ? { sources: session.sourceAccounts, accounts, initial: initialAccountMapping(session, accounts) }
         : null}
       onBack={onBack}
@@ -180,6 +185,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       onPageChange={setPage}
       onRetryLoad={() => { void query.refetch() }}
       onRetryRead={() => { void attempt({ type: 'parse' }, 'read') }}
+      onMappingDirtyChange={setMappingChanged}
       onSaveMapping={(mapping) => { void attempt({ type: 'map', mapping }, 'review') }}
       page={page}
       pages={pages}

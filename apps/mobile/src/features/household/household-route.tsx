@@ -2,6 +2,7 @@ import { type Href, useRouter } from 'expo-router'
 
 import { useProfile } from '@/features/self/use-self-resource'
 import { ApiError } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 
 import { HouseholdScreen, type HouseholdViewState } from './household-screen'
 import { computeHouseholdViewModel } from './household-view-models'
@@ -21,6 +22,7 @@ export function HouseholdRoute() {
   const { resend, revoke } = useHouseholdInviteActions()
   const { changeRole, transferOwnership } = useHouseholdMemberRole()
   const removeMember = useRemoveHouseholdMember()
+  const guard = useDiscardGuard({ busy: invite.isPending })
 
   const viewerEmail = profile.data?.profile.emailAddress
   // An API that names the viewer needs no profile to find "me"; an older one is matched by email.
@@ -49,7 +51,8 @@ export function HouseholdRoute() {
   return (
     <HouseholdScreen
       state={state}
-      onBack={goBack}
+      onBack={() => void guard.leave(goBack)}
+      onDirtyChange={guard.setDirty}
       onRetry={async () => { await Promise.all([household.refetch(), profile.refetch()]) }}
       onInvite={async (email, role) => { await invite.mutateAsync({ email, role }) }}
       invitePending={invite.isPending}

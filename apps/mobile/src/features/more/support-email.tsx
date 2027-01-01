@@ -1,9 +1,10 @@
 import * as Clipboard from 'expo-clipboard'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, type TextInstance } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { useMessageInView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 
@@ -13,6 +14,8 @@ import { SUPPORT_EMAIL } from './link-policy'
 export function SupportEmail() {
   const { t } = useTranslation()
   const [copy, setCopy] = useState<'copied' | 'failed' | 'idle'>('idle')
+  const answer = copy === 'idle' ? null : t(copy === 'copied' ? 'more.supportEmail.copied' : 'more.supportEmail.copyFailed')
+  const answerRef = useMessageInView<TextInstance>(answer)
 
   const copyAddress = async () => {
     try {
@@ -33,11 +36,11 @@ export function SupportEmail() {
         size="sm"
         variant="outline"
       />
-      {copy === 'idle' ? null : (
-        <Text accessibilityLiveRegion="polite" tone={copy === 'copied' ? 'muted' : 'destructive'} variant="meta">
-          {t(copy === 'copied' ? 'more.supportEmail.copied' : 'more.supportEmail.copyFailed')}
+      {answer ? (
+        <Text accessibilityLiveRegion="polite" ref={answerRef} tone={copy === 'copied' ? 'muted' : 'destructive'} variant="meta">
+          {answer}
         </Text>
-      )}
+      ) : null}
     </View>
   )
 }

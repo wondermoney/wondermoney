@@ -6,6 +6,7 @@ import { transactionFilterParams } from '@/features/transactions/transactions-co
 import { initialFilters } from '@/features/transactions/transactions-link'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing } from '@/test/discard-question'
 
 import { BudgetMoveProvider } from './budget-move'
 import { BudgetOverrunReview } from './budget-overrun-review'
@@ -72,7 +73,7 @@ it('keeps annual amounts per occurrence, previews the remaining and gap, then cl
   expect(view.getByText('€15.00')).toBeOnTheScreen()
   expect(view.getAllByText('€120.00')).toHaveLength(2)
   expect(view.getByTestId('budget-review-total')).toHaveTextContent('Total planned€120.00')
-  await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
+  await expectAskedBeforeClosing(() => fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') })), () => view.queryByLabelText(i18n.t('budgetCategory.amount')) !== null)
   expect(save).not.toHaveBeenCalled()
   expect(actions()).not.toContain('completed')
   await open()
@@ -111,7 +112,7 @@ it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('discards the amount and future
   await fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCategory.save') }))
   expect(alert).toHaveBeenCalledTimes(1)
   expect(input().props.value).toBe(draft)
-  await fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') }))
+  await expectAskedBeforeClosing(() => fireEvent.press(view.getByRole('button', { name: i18n.t('common.cancel') })), () => view.queryByLabelText(i18n.t('budgetCategory.amount')) !== null, i18n.t('newForm.discardMessage'))
   await open()
   expect(input().props.value).toBe('1200')
   expect(view.getByRole('radio', { name: i18n.t('budgetCategory.scopeMonth') })).toBeChecked()

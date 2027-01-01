@@ -2793,6 +2793,7 @@
     "householdMember": "Foyer",
     "outsideHousehold": "Hors du foyer",
     "addPerson": "Ajouter une personne",
+    "personAdded": "{{name}} fait maintenant partie du groupe.",
     "create": {
       "title": "Nouveau groupe",
       "save": "Créer",
@@ -3694,7 +3695,6 @@
   },
   "budgetEdit": {
     "title": "Modifier le budget",
-    "helper": "Modifiez le nom et la description de ce budget",
     "back": "Retour aux budgets",
     "loading": "Chargement de l’éditeur du budget",
     "stale": "L’actualisation a échoué. Vous voyez les détails du budget déjà chargés.",
@@ -3713,6 +3713,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
+    "saved": "Modifications du budget enregistrées.",
     "discardTitle": "Abandonner les modifications ?",
     "discardMessage": "Les modifications non enregistrées de ce budget seront perdues.",
     "discard": "Abandonner les modifications",
@@ -3968,7 +3969,7 @@
       "saving": "Enregistrement…",
       "discard": "Abandonner les modifications",
       "discardTitle": "Abandonner les changements de l’objectif ?",
-      "discardMessage": "Les détails non enregistrés de l’objectif seront perdus"
+      "discardMessage": "Les détails non enregistrés de l’objectif seront perdus."
     },
     "accounts": {
       "loading": "Chargement des comptes",

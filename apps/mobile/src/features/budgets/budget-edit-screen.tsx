@@ -48,6 +48,7 @@ type Props = Readonly<{
   onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
+  /** Saves and closes the form. A rejection keeps it open and is shown here. */
   onSaveMetadata: (value: BudgetMetadataWrite) => Promise<void>
   onDeleteBudget?: () => Promise<void>
   deletePending?: boolean
@@ -66,21 +67,18 @@ export function BudgetEditScreen(props: Props) {
 
 function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
   const { t } = useTranslation()
-  const [savedName, setSavedName] = useState(model.name)
-  const [savedDescription, setSavedDescription] = useState(model.description ?? '')
+  // What the form opened with. A change made elsewhere meanwhile isn't this person's to send.
+  const [opened] = useState(model)
   const [name, setName] = useState(model.name)
   const [description, setDescription] = useState(model.description ?? '')
-  const [savedCarryOverspend, setSavedCarryOverspend] = useState(model.rolloverCarriesOverspend)
   const [carryOverspend, setCarryOverspend] = useState(model.rolloverCarriesOverspend)
-  const [savedStartDay, setSavedStartDay] = useState(model.periodStartDay)
   const [startDay, setStartDay] = useState(model.periodStartDay)
-  const [savedCountGoals, setSavedCountGoals] = useState(model.countsGoals)
   const [countGoals, setCountGoals] = useState(model.countsGoals)
   const [failure, setFailure, turn] = useRefusal<BudgetWriteFailure>()
   const [deleteFailure, setDeleteFailure, deleteTurn] = useRefusal<BudgetDeleteFailure>()
-  const nameChanged = name.trim() !== savedName.trim()
-  const descriptionChanged = description !== savedDescription
-  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay || countGoals !== savedCountGoals
+  const nameChanged = name.trim() !== opened.name.trim()
+  const descriptionChanged = description !== (opened.description ?? '')
+  const dirty = nameChanged || descriptionChanged || carryOverspend !== opened.rolloverCarriesOverspend || startDay !== opened.periodStartDay || countGoals !== opened.countsGoals
   const locked = pending || deletePending
 
   const deleteBudget = async () => {
@@ -102,24 +100,17 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
   const saveMetadata = async () => {
     if (!dirty || pending) return
     // Only a changed setting is sent, so a rename stays a rename.
-    const trimmedName = name.trim()
     const candidate = {
-      ...(nameChanged ? { name: trimmedName } : {}),
+      ...(nameChanged ? { name: name.trim() } : {}),
       ...(descriptionChanged ? { description } : {}),
-      ...(startDay !== null && startDay !== savedStartDay ? { periodStartDay: startDay } : {}),
-      ...(carryOverspend !== null && carryOverspend !== savedCarryOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
-      ...(countGoals !== null && countGoals !== savedCountGoals ? { countsGoals: countGoals } : {}),
+      ...(startDay !== null && startDay !== opened.periodStartDay ? { periodStartDay: startDay } : {}),
+      ...(carryOverspend !== null && carryOverspend !== opened.rolloverCarriesOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
+      ...(countGoals !== null && countGoals !== opened.countsGoals ? { countsGoals: countGoals } : {}),
     }
     if (!budgetMetadataWriteSchema.safeParse(candidate).success) { setFailure('invalid'); return }
     setFailure(null)
     try {
       await onSaveMetadata(candidate)
-      setName(trimmedName)
-      setSavedName(trimmedName)
-      setSavedDescription(description)
-      setSavedCarryOverspend(carryOverspend)
-      setSavedStartDay(startDay)
-      setSavedCountGoals(countGoals)
     } catch (error) {
       setFailure(classifyBudgetWriteFailure(error))
     }
@@ -139,7 +130,6 @@ function BudgetEditForm({ model, stale, refreshing, onDirtyChange, onBack, onRet
       />
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <Text tone="muted" variant="meta">{t('budgetEdit.helper')}</Text>
           {stale ? (
             <Notice action={<Button disabled={locked} label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('budgetEdit.stale')} />
           ) : null}
