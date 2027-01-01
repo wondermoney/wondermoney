@@ -11710,7 +11710,7 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "leftOut": {
         "compareMonarch": "Monarch Money steht nicht auf dieser Liste: Es ist nur in den USA und in Kanada verfügbar.",
-        "compareGhostfolio": "Ghostfolio steht nicht auf dieser Liste: Es verfolgt Investments, und seine Seiten führen keine Budgets auf."
+        "compareGhostfolio": "Ghostfolio steht nicht auf dieser Liste: Es verfolgt Investments und Nettovermögen, und seine Seiten führen keine Budgets auf."
       },
       "tableTitle": "Im direkten Vergleich",
       "tableSubtitle": "Jede App so, wie ihre eigenen Seiten sie beschreiben; die älteste Prüfung war am {{date}}. Wo die Seiten einer App eine Zeile nicht klären, steht das in der Zelle.",
@@ -11781,8 +11781,8 @@ self.__WM_TRANSLATIONS__.de = {
           }
         },
         "ghostfolio": {
-          "answer": "Ein Anlageportfolio, ohne Budgets",
-          "chooseIf": "Sie nur Ihre Investments verfolgen möchten, mit einer Prüfung, ob zu viel in einem Konto oder einer Währung steckt. Die Risikostufe von WonderMoney berücksichtigt das nicht.",
+          "answer": "Investments und Nettovermögen, ohne Budgets",
+          "chooseIf": "Sie nur Ihre Investments und Ihr Nettovermögen verfolgen möchten, mit einer Prüfung, ob zu viel in einem Konto oder einer Währung steckt. Die Risikostufe von WonderMoney berücksichtigt das nicht.",
           "skipIf": "Sie Budgets oder eine Bankanbindung möchten, die auf seinen Seiten nicht vorkommen, oder eine App aus den App-Stores für Ihren eigenen Server.",
           "rows": {
             "install": "Mit Docker Compose, aus einer Kopie des Repositorys und einer Konfigurationsdatei",
@@ -11893,11 +11893,11 @@ self.__WM_TRANSLATIONS__.de = {
     },
     "compareGhostfolio": {
       "metaTitle": "Ghostfolio vs. WonderMoney: was passt — WonderMoney",
-      "metaDescription": "Ghostfolio verfolgt Investments; WonderMoney ergänzt Budgets, Banken und geteilte Konten. Beide Open Source, verglichen nach Ghostfolios eigenen Seiten.",
+      "metaDescription": "Ghostfolio verfolgt Investments und Nettovermögen; WonderMoney ergänzt Budgets, Banken und geteilte Konten. Verglichen nach Ghostfolios eigenen Seiten.",
       "heroTitle": "WonderMoney vs. Ghostfolio",
-      "heroSubtitle": "Beide sind Open Source unter der AGPL, und beide können Sie als gehosteten Dienst oder auf Ihrem eigenen Server nutzen. Ghostfolio ist nur für Investments da und betrachtet sie genauer. WonderMoney zeigt Ihr Portfolio neben Budget, Bankkonten und Nettovermögen.",
+      "heroSubtitle": "Beide sind Open Source unter der AGPL, und beide können Sie als gehosteten Dienst oder auf Ihrem eigenen Server nutzen. Ghostfolio verfolgt Investments und Nettovermögen und betrachtet Investments genauer. WonderMoney zeigt Ihr Portfolio neben Ihrem Budget und Ihren synchronisierten Bankkonten.",
       "rows": {
-        "price": "Kostenlos auf Ihrem eigenen Server. In der eigenen Cloud ist Basic kostenlos; Premium, das dort Aufteilung, Benchmarks und den FIRE-Rechner ergänzt, kostet 48 USD im Jahr und Max, für bis zu fünf Benutzerkonten, 149 USD im Jahr. Premium verlängert sich nicht von selbst",
+        "price": "Kostenlos auf Ihrem eigenen Server. In der eigenen Cloud ist Basic kostenlos; Premium, das dort unter anderem Aufteilung, Benchmarks, die Risikoprüfung, die Verlaufs- und Dividendendiagramme und den FIRE-Rechner ergänzt, kostet 48 USD im Jahr und Max, für bis zu fünf Benutzerkonten, 149 USD im Jahr. Premium verlängert sich nicht von selbst",
         "openSource": "Ja, unter der AGPL-3.0",
         "since": "Open Source seit 2021, von einem Entwickler gestartet; rund 340 Mitwirkende auf GitHub und fast jede Woche neue Versionen",
         "hosting": "Auf Ihrem eigenen Server mit Docker Compose, PostgreSQL und Redis oder in der eigenen Cloud von Ghostfolio",
@@ -11905,7 +11905,7 @@ self.__WM_TRANSLATIONS__.de = {
         "europeanBanks": "Keine aufgeführt; Sie erfassen Transaktionen von Hand oder importieren sie aus einer Datei",
         "northAmericanBanks": "Keine aufgeführt",
         "budgeting": "Keine aufgeführt",
-        "reports": "Wertentwicklung und Verlauf Ihres Portfolios, Ihre Investitionen und Dividenden im Zeitverlauf und ein FIRE-Rechner für den vorzeitigen Ruhestand; keine Berichte zu Einnahmen oder Ausgaben aufgeführt",
+        "reports": "Wertentwicklung und Verlauf Ihres Portfolios, Ihre Investitionen und Dividenden im Zeitverlauf und ein FIRE-Rechner für den vorzeitigen Ruhestand; Nettovermögen, mit Barmitteln und Verbindlichkeiten; keine Berichte zu Einnahmen oder Ausgaben aufgeführt",
         "investments": "Aktien, ETFs, Anleihen, Kryptowährungen und Rohstoffe, mit Wertentwicklung, Aufteilung, Benchmarks, Dividenden und einer Risikoprüfung; Kurse von Yahoo Finance, CoinGecko oder dem eigenen kostenpflichtigen Datendienst",
         "multiCurrency": "Investments in mehreren Währungen, mit Summen in der Währung Ihrer Wahl, standardmäßig zu den Wechselkursen von Yahoo Finance; es zeigt, was der Wechselkurs an Ihrer Rendite geändert hat. Auf Ihrem eigenen Server müssen Sie frühere Kurse eventuell einmal laden",
         "household": "Kein gemeinsamer Haushalt; Sie können eine andere Person Ihr Portfolio ansehen lassen (das Bearbeiten ist experimentell) oder einen öffentlichen Link teilen",
@@ -11939,10 +11939,10 @@ self.__WM_TRANSLATIONS__.de = {
         "rules": "Keine, die Sie selbst schreiben: Beim Import schlägt es anhand früherer Importe ein Konto vor, und Sie können bearbeiten, was es gelernt hat",
         "reports": "Bilanz, Gewinn und Verlust, Cashflow, Nettovermögen, Buchungen, Budgets, Portfolio und Geschäftsberichte; Sie können die Optionen ändern und eigene Fassungen speichern",
         "investments": "Aktien, Anleihen und Fonds, mit Dividenden, Splits und Kursgewinnen und der Rendite jeder Position nach Durchschnittskosten, FIFO oder LIFO; Kurse von Hand eingegeben oder aus Quellen wie Yahoo Finance abgerufen, sobald das Modul Finance::Quote installiert ist",
-        "multiCurrency": "Mehr als hundert Währungen; mit eingeschalteten Devisenhandel-Konten bucht es Gewinne und Verluste zwischen ihnen für Sie. Kurse von Hand eingegeben oder mit einem kostenlosen Schlüssel von Alpha Vantage abgerufen",
+        "multiCurrency": "Mehr als hundert Währungen; mit eingeschalteten Devisenhandel-Konten bucht es Gewinne und Verluste zwischen ihnen für Sie. Kurse von Hand eingegeben oder standardmäßig mit einem kostenlosen Schlüssel von Alpha Vantage abgerufen; andere Quellen wie die Europäische Zentralbank brauchen keinen Schlüssel, aber eine Einstellung außerhalb des Programms",
         "household": "Eine Person zur Zeit: Sie können die Datei teilen, aber nur eine Person kann sie zum Bearbeiten geöffnet haben. Logins hat es nicht",
         "importExport": "Importiert CSV-, QIF-, OFX-, QFX-, MT940- und MT942-Dateien und weitere Bankformate wie CAMT.052; exportiert Konten und Buchungen als CSV",
-        "api": "Keine Web-API aufgeführt; Python-Anbindungen, die unter Windows nicht installiert werden, und ein Kommandozeilenwerkzeug, das Kurse abruft und Berichte erstellt"
+        "api": "Keine Web-API aufgeführt; Python-Anbindungen, die in seinen Paketen für Windows, macOS und Flatpak fehlen, und ein Kommandozeilenwerkzeug, das Kurse abruft und Berichte erstellt"
       },
       "chooseThem1": "Sie möchten richtige Buchführung: doppelte Buchführung, Abgleich mit Ihren Kontoauszügen und Rechnungen für ein kleines Unternehmen. WonderMoney hat keine doppelte Buchführung",
       "chooseThem2": "Sie möchten alles auf einem Computer, ohne Verbindung nutzbar, ohne Server und ohne ein Benutzerkonto anzulegen",

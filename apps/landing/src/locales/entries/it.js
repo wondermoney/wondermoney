@@ -11710,7 +11710,7 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "leftOut": {
         "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada.",
-        "compareGhostfolio": "Ghostfolio non è in questa lista: segue gli investimenti, e le sue pagine non indicano budget."
+        "compareGhostfolio": "Ghostfolio non è in questa lista: segue investimenti e patrimonio netto, e le sue pagine non indicano budget."
       },
       "tableTitle": "Fianco a fianco",
       "tableSubtitle": "Ogni app come la descrivono le sue pagine; la verifica più vecchia è del {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
@@ -11781,8 +11781,8 @@ self.__WM_TRANSLATIONS__.it = {
           }
         },
         "ghostfolio": {
-          "answer": "Un portafoglio di investimenti, senza budget",
-          "chooseIf": "Vuoi seguire solo gli investimenti, con un controllo se hai troppo in un solo conto o in una sola valuta. Il livello di rischio di WonderMoney non lo considera.",
+          "answer": "Investimenti e patrimonio netto, senza budget",
+          "chooseIf": "Vuoi seguire solo investimenti e patrimonio netto, con un controllo se hai troppo in un solo conto o in una sola valuta. Il livello di rischio di WonderMoney non lo considera.",
           "skipIf": "Vuoi budget o sincronizzazione bancaria, che le sue pagine non indicano, o un'app degli store per il tuo server.",
           "rows": {
             "install": "Con Docker Compose, da una copia del repository e un file di configurazione",
@@ -11893,11 +11893,11 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "compareGhostfolio": {
       "metaTitle": "Ghostfolio vs WonderMoney: quale scegliere — WonderMoney",
-      "metaDescription": "Ghostfolio segue gli investimenti; WonderMoney aggiunge budget, banche e conti condivisi. Entrambi open source, confrontati secondo le sue stesse pagine.",
+      "metaDescription": "Ghostfolio segue investimenti e patrimonio netto; WonderMoney aggiunge budget, banche e conti condivisi. Confrontati secondo le sue stesse pagine.",
       "heroTitle": "WonderMoney vs Ghostfolio",
-      "heroSubtitle": "Entrambi sono open source con licenza AGPL, e puoi usarli come servizio ospitato o sul tuo server. Ghostfolio è solo per gli investimenti, e li analizza più a fondo. WonderMoney mette il portafoglio accanto al budget, ai conti bancari e al patrimonio netto.",
+      "heroSubtitle": "Entrambi sono open source con licenza AGPL, e puoi usarli come servizio ospitato o sul tuo server. Ghostfolio segue investimenti e patrimonio netto, e analizza gli investimenti più a fondo. WonderMoney mette il portafoglio accanto al budget e ai conti bancari sincronizzati.",
       "rows": {
-        "price": "Gratis sul tuo server. Nel suo cloud, il piano Basic è gratuito; Premium, che lì aggiunge allocazione, indici di riferimento e il calcolatore FIRE, costa 48 USD all'anno, e Max, fino a cinque account utente, 149 USD all'anno. Premium non si rinnova da solo",
+        "price": "Gratis sul tuo server. Nel suo cloud, il piano Basic è gratuito; Premium, che lì aggiunge, tra le altre cose, allocazione, indici di riferimento, il controllo dei rischi, i grafici dell'andamento e dei dividendi e il calcolatore FIRE, costa 48 USD all'anno, e Max, fino a cinque account utente, 149 USD all'anno. Premium non si rinnova da solo",
         "openSource": "Sì, con licenza AGPL-3.0",
         "since": "Open source dal 2021, avviato da uno sviluppatore; circa 340 contributori su GitHub, e nuove versioni quasi ogni settimana",
         "hosting": "Sul tuo server con Docker Compose, PostgreSQL e Redis, o nel suo cloud",
@@ -11905,7 +11905,7 @@ self.__WM_TRANSLATIONS__.it = {
         "europeanBanks": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
         "northAmericanBanks": "Nessuna indicata",
         "budgeting": "Nessuno indicato",
-        "reports": "Il rendimento del portafoglio, il suo andamento, gli investimenti e i dividendi nel tempo, e un calcolatore FIRE per la pensione anticipata; non indica report su entrate o spese",
+        "reports": "Il rendimento del portafoglio, il suo andamento, gli investimenti e i dividendi nel tempo, e un calcolatore FIRE per la pensione anticipata; patrimonio netto, con liquidità e passività; non indica report su entrate o spese",
         "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
         "multiCurrency": "Investimenti in più valute, con i totali in quella che scegli, per impostazione predefinita ai tassi di cambio di Yahoo Finance; mostra l'effetto del cambio sul tuo rendimento. Sul tuo server potresti dover caricare una volta i tassi passati",
         "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
@@ -11939,10 +11939,10 @@ self.__WM_TRANSLATIONS__.it = {
         "rules": "Nessuna da scrivere: quando importi, suggerisce un conto in base alle importazioni precedenti, e puoi modificare ciò che ha imparato",
         "reports": "Stato patrimoniale, conto economico, flusso di cassa, patrimonio netto, transazioni, budget, portafoglio e report aziendali; puoi cambiarne le opzioni e salvare le tue versioni",
         "investments": "Azioni, obbligazioni e fondi, con dividendi, frazionamenti e plusvalenze, e il rendimento di ogni posizione a costo medio, FIFO o LIFO; prezzi inseriti a mano, o recuperati da fonti come Yahoo Finance una volta installato il modulo Finance::Quote",
-        "multiCurrency": "Più di cento valute; con i conti per il trading attivati, registra per te guadagni e perdite tra di esse. Tassi inseriti a mano, o recuperati da Alpha Vantage con una chiave gratuita",
+        "multiCurrency": "Più di cento valute; con i conti per il trading attivati, registra per te guadagni e perdite tra di esse. Tassi inseriti a mano, o recuperati di norma da Alpha Vantage con una chiave gratuita; altre fonti, come la Banca centrale europea, non richiedono una chiave, ma un'impostazione fuori dal programma",
         "household": "Una persona alla volta: puoi condividere il file, ma solo una può averlo aperto per modificarlo. Non ha accessi propri",
         "importExport": "Importa file CSV, QIF, OFX, QFX, MT940 e MT942, e altri formati bancari come CAMT.052; esporta conti e transazioni in CSV",
-        "api": "Nessuna API web indicata; collegamenti per Python, che non vengono installati su Windows, e uno strumento a riga di comando che recupera i prezzi e genera report"
+        "api": "Nessuna API web indicata; collegamenti per Python, che i suoi pacchetti per Windows, macOS e Flatpak non includono, e uno strumento a riga di comando che recupera i prezzi e genera report"
       },
       "chooseThem1": "Vuoi una contabilità vera: partita doppia, riconciliazione con gli estratti conto e fatture per una piccola attività. WonderMoney non ha la partita doppia",
       "chooseThem2": "Vuoi tutto su un solo computer, che funzioni senza connessione, senza server da gestire né account da creare",

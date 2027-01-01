@@ -11710,7 +11710,7 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "leftOut": {
         "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only.",
-        "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments, and its pages list no budgets."
+        "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments and net worth, and its pages list no budgets."
       },
       "tableTitle": "Side by side",
       "tableSubtitle": "Each app as its own pages describe it; the oldest check was on {{date}}. Where an app's pages don't settle a row, the cell says so.",
@@ -11781,8 +11781,8 @@ self.__WM_TRANSLATIONS__.en = {
           }
         },
         "ghostfolio": {
-          "answer": "An investment portfolio, without budgets",
-          "chooseIf": "Investments are all you want to follow, with a check for having too much in one account or currency. WonderMoney's risk level doesn't look at that.",
+          "answer": "Investments and net worth, without budgets",
+          "chooseIf": "Investments and net worth are all you want to follow, with a check for having too much in one account or currency. WonderMoney's risk level doesn't look at that.",
           "skipIf": "You want budgets or bank sync, which its pages don't list, or an app-store app for your own server.",
           "rows": {
             "install": "With Docker Compose, from a copy of its repository and a settings file",
@@ -11893,11 +11893,11 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "compareGhostfolio": {
       "metaTitle": "Ghostfolio vs WonderMoney: which to choose — WonderMoney",
-      "metaDescription": "Ghostfolio follows investments; WonderMoney adds budgets, bank sync and shared accounts. Both are open source. Checked against Ghostfolio's own pages.",
+      "metaDescription": "Ghostfolio follows investments and net worth; WonderMoney adds budgets, bank sync and shared accounts. Both open source, checked on Ghostfolio's own pages.",
       "heroTitle": "WonderMoney vs Ghostfolio",
-      "heroSubtitle": "Both are open source under the AGPL, and you can use either as a hosted service or on your own server. Ghostfolio is for investments alone, and looks at them in more detail. WonderMoney puts a portfolio next to your budget, your bank accounts and your net worth.",
+      "heroSubtitle": "Both are open source under the AGPL, and you can use either as a hosted service or on your own server. Ghostfolio follows investments and net worth, and looks at investments in more detail. WonderMoney puts a portfolio next to your budget and synced bank accounts.",
       "rows": {
-        "price": "Free on your own server. In its cloud, Basic is free; Premium, which adds allocations, benchmarks and the FIRE calculator there, costs US$48 a year, and Max, for up to five user accounts, US$149 a year. Premium doesn't renew by itself",
+        "price": "Free on your own server. In its cloud, Basic is free; Premium, which adds allocations, benchmarks, the risk check, the growth and dividend charts and the FIRE calculator there, among other things, costs US$48 a year, and Max, for up to five user accounts, US$149 a year. Premium doesn't renew by itself",
         "openSource": "Yes, under the AGPL-3.0",
         "since": "Open source since 2021, started by one developer; about 340 contributors on GitHub, and new versions most weeks",
         "hosting": "On your own server with Docker Compose, PostgreSQL and Redis, or in its own cloud",
@@ -11905,7 +11905,7 @@ self.__WM_TRANSLATIONS__.en = {
         "europeanBanks": "None listed; you add activities by hand or import them from a file",
         "northAmericanBanks": "None listed",
         "budgeting": "None listed",
-        "reports": "Your portfolio's performance, its growth, and your investments and dividends over time, and a FIRE calculator for early retirement; no income or spending reports listed",
+        "reports": "Your portfolio's performance, its growth, and your investments and dividends over time, and a FIRE calculator for early retirement; net worth, with cash and liabilities; no income or spending reports listed",
         "investments": "Shares, ETFs, bonds, crypto and commodities, with performance, allocation, benchmarks, dividends and a risk check; prices from Yahoo Finance, CoinGecko or its own paid data service",
         "multiCurrency": "Investments in several currencies, with totals in the one you choose, at Yahoo Finance exchange rates by default; it shows what the exchange rate did to your return. On your own server you may have to load past rates once",
         "household": "No shared household; you can let another person view your portfolio (editing is experimental), or share a public link",
@@ -11939,10 +11939,10 @@ self.__WM_TRANSLATIONS__.en = {
         "rules": "None that you write: when you import, it suggests an account from your earlier imports, and you can edit what it learned",
         "reports": "Balance sheet, profit and loss, cash flow, net worth, transactions, budgets, portfolio and business reports; you can change their options and save your own versions",
         "investments": "Shares, bonds and funds, with dividends, splits and capital gains, and each holding's return at average, FIFO or LIFO cost; prices typed in, or fetched from sources such as Yahoo Finance once the Finance::Quote module is installed",
-        "multiCurrency": "More than a hundred currencies; with trading accounts turned on, it records gains and losses between them for you. Rates typed in, or fetched from Alpha Vantage with a free key",
+        "multiCurrency": "More than a hundred currencies; with trading accounts turned on, it records gains and losses between them for you. Rates typed in, or fetched from Alpha Vantage with a free key by default; other sources, such as the European Central Bank, need no key but take a setting outside the program",
         "household": "One person at a time: you can share the file, but only one of you can have it open to edit. It has no logins",
         "importExport": "Imports CSV, QIF, OFX, QFX, MT940 and MT942 files, and other bank formats such as CAMT.052; exports accounts and transactions as CSV",
-        "api": "No web API listed; Python bindings, which aren't installed on Windows, and a command-line tool that fetches prices and runs reports"
+        "api": "No web API listed; Python bindings, left out of its Windows, macOS and Flatpak packages, and a command-line tool that fetches prices and runs reports"
       },
       "chooseThem1": "You want real accounting: double-entry books, reconciliation against your statements, and invoices for a small business. WonderMoney has no double-entry books",
       "chooseThem2": "You want everything on one computer, working without a connection, with no server to run and no account to create",

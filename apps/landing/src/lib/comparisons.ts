@@ -81,14 +81,14 @@ export type ComparisonSource = Readonly<{
  * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
  * apps under, in the order it shows them: what each app does best. A competitor's group is backed
  * by its own page: the row in ROUNDUP_GROUP_ROW must be one where it is `ahead`, and
- * `openSource` needs `selfHostable`, or `offline` among its `ahead` rows for a program that runs
- * whole on your own computer.
+ * `openSource` needs `openSource: true`, and `selfHostable` or, for a program that runs whole on
+ * your own computer, `offline` among its `ahead` rows.
  */
 export const ROUNDUP_GROUPS = ["budgetingMethod", "investments", "multiCurrency", "openSource"] as const
 
 export type RoundupGroup = (typeof ROUNDUP_GROUPS)[number]
 
-/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` or `offline` instead. */
+/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by the fields it names instead. */
 export const ROUNDUP_GROUP_ROW = {
 	budgetingMethod: "budgeting",
 	investments: "investments",
@@ -121,6 +121,8 @@ export type Comparison = Readonly<{
 	 * `hosting` cells say. The roundup lists no other, and says why it leaves one out.
 	 */
 	availableInEurope: boolean
+	/** Whether the app itself is open source, as its own `openSource` cell says. */
+	openSource: boolean
 	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
 	selfHostable: boolean
 	/**
@@ -169,6 +171,7 @@ export const COMPARISONS = {
 		],
 		// Open source (MIT) and run on your own server, or on one device: hosting cell.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "openSource",
 	},
@@ -208,6 +211,7 @@ export const COMPARISONS = {
 		],
 		// AGPL, on your own server or a third-party host: openSource and hosting cells.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "openSource",
 	},
@@ -246,6 +250,7 @@ export const COMPARISONS = {
 		],
 		// "Not offered: Monarch is available in the United States and Canada": europeanBanks cell.
 		availableInEurope: false,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: null,
 	},
@@ -289,6 +294,7 @@ export const COMPARISONS = {
 		],
 		// From a Prague company, with bank sync for European banks in Premium: since and europeanBanks cells.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
 	},
@@ -329,6 +335,7 @@ export const COMPARISONS = {
 		],
 		// Plaid reaches banks in 18 European countries: europeanBanks cell.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "budgetingMethod",
 	},
@@ -367,6 +374,7 @@ export const COMPARISONS = {
 		],
 		// A Paris company whose bank sync is built in for European banks: since and europeanBanks cells.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "investments",
 	},
@@ -414,6 +422,7 @@ export const COMPARISONS = {
 		// AGPL, on your own server or a third-party host, with Enable Banking for European banks:
 		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers and exchanges.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: "investments",
 	},
@@ -450,6 +459,7 @@ export const COMPARISONS = {
 		// Plaid for banks in 17 European countries, and its own service only: europeanBanks and
 		// hosting cells. Listed for currencies: it converts more than 160.
 		availableInEurope: true,
+		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
 	},
@@ -471,6 +481,8 @@ export const COMPARISONS = {
 			{ title: "Ghostfolio on GitHub: portfolio risk rules", url: "https://github.com/ghostfolio/ghostfolio/tree/main/apps/api/src/models/rules" },
 			{ title: "Ghostfolio on GitHub: the allocations page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/allocations/allocations-page.html" },
 			{ title: "Ghostfolio on GitHub: the analysis page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/analysis/analysis-page.html" },
+			{ title: "Ghostfolio on GitHub: the portfolio summary (cash, liabilities and net worth)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/components/portfolio-summary/portfolio-summary.component.html" },
+			{ title: "Ghostfolio on GitHub: the portfolio API (what Basic leaves out in its cloud)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/api/src/app/endpoints/portfolio/portfolio.controller.ts" },
 			{ title: "Ghostfolio on GitHub: default settings (price and exchange-rate sources)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/api/src/services/configuration/configuration.service.ts" },
 			{ title: "Ghostfolio: Features", url: "https://ghostfol.io/en/features" },
 			{ title: "Ghostfolio: Pricing", url: "https://ghostfol.io/en/pricing" },
@@ -481,6 +493,7 @@ export const COMPARISONS = {
 		],
 		// Someone in Europe can use it, but it lists no budgets, so the budgeting apps roundup leaves it out.
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: true,
 		roundupGroup: null,
 	},
@@ -523,6 +536,7 @@ export const COMPARISONS = {
 		// A desktop program: nothing to run on a server, so the self-hosted comparison leaves it out of its
 		// table. Listed for open source: GNU GPL, and it runs whole on your own computer (offline).
 		availableInEurope: true,
+		openSource: true,
 		selfHostable: false,
 		roundupGroup: "openSource",
 	},
