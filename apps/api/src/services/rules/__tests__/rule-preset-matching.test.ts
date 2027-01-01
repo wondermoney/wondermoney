@@ -73,3 +73,58 @@ describe('the French preset', () => {
     expect(matched('fr-FR', text, 'in')).toEqual([]);
   });
 });
+
+describe('the German preset', () => {
+  it.each([
+    ['REWE SAGT DANKE 12345', 'REWE'],
+    ['EDEKA MUELLER BERLIN', 'EDEKA'],
+    ['LIDL SAGT DANKE', 'Lidl'],
+    ['ALDI SUED SAGT DANKE', 'Aldi Süd'],
+    ['KAUFLAND STUTTGART', 'Kaufland'],
+    ['PENNY MARKT GMBH', 'Penny'],
+    ['NETTO MARKEN-DISCOUNT 4711', 'Netto Marken-Discount'],
+    ['DM-DROGERIE MARKT SAGT DANKE', 'dm'],
+    ['DIRK ROSSMANN GMBH', 'Rossmann'],
+    ['ARAL TANKSTELLE SCHMIDT', 'Tankstelle'],
+    ['DB VERTRIEB GMBH', 'Deutsche Bahn'],
+    ['TELEKOM DEUTSCHLAND GMBH', 'Telekom'],
+    ['VODAFONE GMBH', 'Vodafone'],
+    ['TELEFONICA GERMANY GMBH + CO. OHG', 'O2'],
+    ['E.ON ENERGIE DEUTSCHLAND GMBH', 'E.ON'],
+    ['VATTENFALL EUROPE SALES GMBH', 'Vattenfall'],
+    ['BEITRAGSNR. 123456789 WWW.RUNDFUNKBEITRAG.DE', 'Rundfunkbeitrag'],
+    ['LIEFERANDO.DE', 'Lieferando'],
+    ['STERN APOTHEKE', 'Apotheke'],
+    ['HUK-COBURG VERSICHERUNG', 'HUK-COBURG'],
+    ['FINANZAMT MUENCHEN', 'Finanzamt'],
+  ])('recognises "%s"', (text, name) => {
+    expect(matched('de-DE', text)).toEqual([name]);
+  });
+
+  it('recognises a salary and a child benefit coming in, and neither going out', () => {
+    expect(matched('de-DE', 'LOHN/GEHALT MAERZ', 'in')).toEqual(['Gehalt']);
+    expect(matched('de-DE', 'BUNDESAGENTUR FUER ARBEIT - FAMILIENKASSE', 'in')).toEqual(['Familienkasse']);
+    expect(matched('de-DE', 'GEHALT HAUSHALTSHILFE')).toEqual([]);
+  });
+
+  it.each([
+    'UEBERWEISUNG PETER DREWES',
+    'UEBERWEISUNG ANNA GREWE',
+    'BREWERY TAPROOM BERLIN',
+    'UEBERWEISUNG SABINE GROSSMANN',
+    'UEBERWEISUNG KARL ROSSMANN',
+    'UEBERWEISUNG PENNY SCHULZ',
+    'UEBERWEISUNG ANNA GARIBALDI',
+    'REAL MADRID FANSHOP',
+    'RECHNUNG 4711 NETTO 20,00',
+    'DEUTSCHE POST AG',
+    'DEUTSCHE APOTHEKER- UND AERZTEBANK',
+    'UNTERHALT MAERZ',
+    'KAUTION EINGEHALTEN DANKE',
+    'BELOHNUNG FUNDBUERO',
+    'SHOPPE.ONLINE',
+  ])('leaves "%s" alone', (text) => {
+    expect(matched('de-DE', text)).toEqual([]);
+    expect(matched('de-DE', text, 'in')).toEqual([]);
+  });
+});

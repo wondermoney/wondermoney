@@ -261,6 +261,7 @@ describe('rule presets', () => {
     it.each([
       [SupportedLanguages.IT, 'it', 'it-IT'],
       [SupportedLanguages.FR, 'fr', 'fr-FR'],
+      [SupportedLanguages.DE, 'de', 'de-DE'],
     ])('offers a %s account in euros its country\'s preset', async (accountLanguage, language, code) => {
       const household = await seedHousehold(db.em());
       const em = db.em();
