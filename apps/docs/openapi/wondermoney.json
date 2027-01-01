@@ -1507,7 +1507,10 @@
       "Broker": {
         "type": "object",
         "properties": {
-          "brokerId": {
+          "displayName": {
+            "type": "string"
+          },
+          "financialBrokerKey": {
             "type": "integer"
           },
           "name": {
@@ -1515,7 +1518,8 @@
           }
         },
         "required": [
-          "brokerId",
+          "displayName",
+          "financialBrokerKey",
           "name"
         ],
         "additionalProperties": {}
@@ -3079,7 +3083,16 @@
           "financialAssetKey": {
             "type": "integer"
           },
+          "financialAssetLogoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "financialAssetName": {
+            "type": "string"
+          },
+          "financialAssetType": {
             "type": "string"
           },
           "holdingPeriodStart": {
@@ -3104,7 +3117,9 @@
           "realizedGain",
           "sales",
           "financialAssetKey",
+          "financialAssetLogoUrl",
           "financialAssetName",
+          "financialAssetType",
           "holdingPeriodStart",
           "lastSaleDate",
           "quantity",
@@ -4089,13 +4104,50 @@
       "DividendIncome": {
         "type": "object",
         "properties": {
-          "income": {
-            "type": "object",
-            "additionalProperties": {}
+          "byAsset": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DividendIncomeByAsset"
+            }
+          },
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The dividends left out because no rate converts them."
+              }
+            ]
+          },
+          "totalDividends": {
+            "type": "number"
           }
         },
         "required": [
-          "income"
+          "byAsset",
+          "completeness",
+          "totalDividends"
+        ],
+        "additionalProperties": {}
+      },
+      "DividendIncomeByAsset": {
+        "type": "object",
+        "properties": {
+          "financialAssetKey": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "totalDividends": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "financialAssetKey",
+          "symbol",
+          "totalDividends"
         ],
         "additionalProperties": {}
       },
@@ -6396,6 +6448,17 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "allocation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its share of the value of the holdings listed, from 0 to 100; null without a current value."
+          },
+          "averageBuyPrice": {
+            "type": "number",
+            "description": "For older clients: use `averageUnitCost`, which is null when the cost is unknown."
+          },
           "averageUnitCost": {
             "type": [
               "number",
@@ -6403,15 +6466,8 @@
             ],
             "description": "All-in cost per open unit in the reader’s currency; null when unconverted trades make the cost unknown. Prefer over legacy averageBuyPrice."
           },
-          "gainsCompleteness": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ReportCompleteness"
-              },
-              {
-                "description": "Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once."
-              }
-            ]
+          "certificadoAforroDetail": {
+            "$ref": "#/components/schemas/SavingsCertificateDetail"
           },
           "completeness": {
             "allOf": [
@@ -6423,47 +6479,104 @@
               }
             ]
           },
-          "costBasis": {
+          "currency": {
+            "type": "string",
+            "description": "The reader’s currency, which the amounts are in."
+          },
+          "currentPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "In `currency`, at the latest exchange rate."
+          },
+          "currentPriceInAssetCurrency": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The same price in `financialAssetCurrencyCode`."
+          },
+          "currentValue": {
             "type": [
               "number",
               "null"
             ]
           },
-          "currencyKey": {
-            "type": "object",
-            "properties": {
-              "code": {
+          "feeConversionIncomplete": {
+            "type": "boolean",
+            "description": "Sent (true) only when a fee with no exchange rate was counted as zero."
+          },
+          "financialAssetCurrencyCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "financialAssetEsgScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "code"
             ]
           },
           "financialAssetKey": {
             "type": "integer"
           },
-          "marketValue": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "name": {
+          "financialAssetLogoUrl": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "financialAssetName": {
+            "type": "string"
+          },
+          "financialAssetSymbol": {
+            "type": "string"
+          },
+          "financialAssetType": {
+            "type": "string"
+          },
+          "gainsCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once."
+              }
+            ]
+          },
+          "invalidReason": {
+            "type": "string",
+            "enum": [
+              "NEGATIVE_UNITS"
+            ],
+            "description": "Sent with `isInvalid`: more was sold than was bought."
+          },
+          "isInvalid": {
+            "type": "boolean",
+            "description": "Sent (true) only for a holding whose trades don’t add up. It has no price, value or gain, and its `quantity` is what is missing, below zero."
+          },
+          "portfolioKey": {
+            "type": "integer"
+          },
+          "portfolioName": {
+            "type": "string"
           },
           "priceStale": {
             "type": "boolean",
             "description": "Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers."
           },
           "quantity": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": "number"
           },
           "realizedCompleteness": {
             "allOf": [
@@ -6479,22 +6592,46 @@
             "type": [
               "number",
               "null"
-            ]
+            ],
+            "description": "What all the asset’s sales gained; null for an invalid holding."
           },
-          "symbol": {
-            "type": "string"
+          "relatedTransactionKeys": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Sent with `isInvalid`: the trades of the holding."
           },
           "symbolUnrecognised": {
             "type": "boolean",
             "description": "Sent (true) only when the market-data provider does not recognise the symbol and there is no price to show at all, market or manual: the price is missing, not pending. Absent otherwise, and from older servers."
+          },
+          "unrealizedGains": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unrealizedGainsPercentage": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
-          "costBasis",
-          "marketValue",
-          "name",
+          "allocation",
+          "averageBuyPrice",
+          "currency",
+          "currentPrice",
+          "currentValue",
+          "financialAssetKey",
+          "financialAssetName",
+          "financialAssetSymbol",
+          "financialAssetType",
           "quantity",
-          "symbol"
+          "unrealizedGains",
+          "unrealizedGainsPercentage"
         ],
         "additionalProperties": {}
       },
@@ -6513,19 +6650,114 @@
         ],
         "additionalProperties": {}
       },
-      "HoldingLotList": {
+      "HoldingLot": {
         "type": "object",
         "properties": {
-          "lots": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            }
+          "date": {
+            "type": "string",
+            "description": "When it was bought; with the `AVERAGE` method, when the oldest open purchase was."
+          },
+          "fees": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "What was bought, adjusted for stock splits since."
+          },
+          "remainingQuantity": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CLOSED",
+              "OPEN"
+            ]
+          },
+          "transactionKey": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The purchase; null with the `AVERAGE` method, which has a single lot."
+          },
+          "unitCost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Without fees."
           }
         },
         "required": [
-          "lots"
+          "date",
+          "fees",
+          "quantity",
+          "remainingQuantity",
+          "status",
+          "transactionKey",
+          "unitCost"
+        ],
+        "additionalProperties": {}
+      },
+      "HoldingLots": {
+        "type": "object",
+        "properties": {
+          "averageUnitCost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "All-in cost per open unit, fees included."
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "costBasisMethod": {
+            "type": "string",
+            "enum": [
+              "AVERAGE",
+              "FIFO"
+            ]
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoldingLot"
+            }
+          },
+          "openCostBasis": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "openQuantity": {
+            "type": "number"
+          },
+          "realizedCostBasis": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The cost of what was sold so far."
+          }
+        },
+        "required": [
+          "averageUnitCost",
+          "completeness",
+          "costBasisMethod",
+          "currencyCode",
+          "lots",
+          "openCostBasis",
+          "openQuantity",
+          "realizedCostBasis"
         ],
         "additionalProperties": {}
       },
@@ -10188,14 +10420,8 @@
       "Portfolio": {
         "type": "object",
         "properties": {
-          "benchmarkSymbol": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "costBasisMethod": {
-            "type": "string"
+          "accountLink": {
+            "$ref": "#/components/schemas/PortfolioAccountLink"
           },
           "currencyKey": {
             "type": "object",
@@ -10206,7 +10432,8 @@
             },
             "required": [
               "code"
-            ]
+            ],
+            "description": "The portfolio’s own currency."
           },
           "description": {
             "type": [
@@ -10214,46 +10441,203 @@
               "null"
             ]
           },
-          "excluded": {
-            "type": "boolean"
-          },
-          "favored": {
-            "type": "boolean"
-          },
           "name": {
             "type": "string"
           },
           "portfolioKey": {
             "type": "integer"
           },
+          "costBasisMethod": {
+            "type": "string",
+            "enum": [
+              "AVERAGE",
+              "FIFO"
+            ]
+          },
+          "excluded": {
+            "type": "boolean",
+            "description": "Whether the combined figures of all portfolios leave it out."
+          },
           "targetAllocation": {
             "type": [
               "object",
               "null"
             ],
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The percentage aimed at for each asset class, by its name."
           }
         },
         "required": [
-          "benchmarkSymbol",
-          "description",
+          "accountLink",
+          "currencyKey",
           "name",
-          "portfolioKey"
+          "portfolioKey",
+          "costBasisMethod",
+          "excluded"
         ],
         "additionalProperties": {}
+      },
+      "PortfolioAccountLink": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "accountKey": {
+            "type": "integer"
+          },
+          "accountName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cash_only",
+              "includes_holdings"
+            ],
+            "description": "`includes_holdings` when the account’s balance already counts what the portfolio holds."
+          }
+        },
+        "required": [
+          "accountKey",
+          "accountName",
+          "mode"
+        ],
+        "additionalProperties": {},
+        "description": "The account the portfolio is kept in; null without one, or when the caller can’t see it."
       },
       "PortfolioAllocation": {
         "type": "object",
         "properties": {
-          "allocation": {
-            "type": "object",
-            "additionalProperties": {}
+          "byAsset": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAllocationItem"
+            }
+          },
+          "byAssetClass": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAllocationItem"
+            }
+          },
+          "bySector": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAllocationItem"
+            }
+          },
+          "byType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAllocationItem"
+            }
+          },
+          "driftRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAllocationDrift"
+            },
+            "description": "For one portfolio with a target allocation."
+          },
+          "guidanceText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sent with `driftRows`: the same in a sentence, in English; null when no class is well below its target."
+          },
+          "unclassifiedHoldings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnclassifiedHolding"
+            }
           }
         },
         "required": [
-          "allocation"
+          "byAsset",
+          "byAssetClass",
+          "bySector",
+          "byType",
+          "unclassifiedHoldings"
         ],
         "additionalProperties": {}
+      },
+      "PortfolioAllocationDrift": {
+        "type": "object",
+        "properties": {
+          "assetClass": {
+            "type": "string"
+          },
+          "currentPct": {
+            "type": "number"
+          },
+          "driftPts": {
+            "type": "number",
+            "description": "`currentPct` minus `targetPct`."
+          },
+          "targetPct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetClass",
+          "currentPct",
+          "driftPts",
+          "targetPct"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioAllocationItem": {
+        "type": "object",
+        "properties": {
+          "percentage": {
+            "type": "number",
+            "description": "From 0 to 100."
+          },
+          "type": {
+            "type": "string",
+            "description": "The name of the group, or the symbol in `byAsset`."
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "percentage",
+          "type",
+          "value"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioBroker": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "id",
+          "name"
+        ],
+        "additionalProperties": {},
+        "description": "The broker of the latest import; null without one."
       },
       "PortfolioCalendar": {
         "type": "object",
@@ -10293,13 +10677,165 @@
       "PortfolioDashboard": {
         "type": "object",
         "properties": {
-          "dashboard": {
-            "type": "object",
-            "additionalProperties": {}
+          "quickStats": {
+            "$ref": "#/components/schemas/PortfolioQuickStats"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PortfolioDashboardSummary"
           }
         },
         "required": [
-          "dashboard"
+          "quickStats",
+          "summary"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioDashboardSummary": {
+        "type": "object",
+        "properties": {
+          "assetCount": {
+            "type": "integer"
+          },
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the trades no rate converts into `currency`, which the total gain leaves out."
+              }
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "The caller’s currency, which every amount is in."
+          },
+          "feeConversionIncompleteAssetKeys": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "With `include=feeConversion`: the assets with a fee counted as zero for want of a rate. Absent when there is none."
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "With `include=completeness`: false when a holding has no current value or its cost misses a rate. Read the gains as unknown then."
+          },
+          "lastUpdated": {
+            "type": "string"
+          },
+          "periodLabel": {
+            "type": "string"
+          },
+          "periodReturn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "A percentage, without the money put in during the period; null when it can’t be measured."
+          },
+          "periodReturns": {
+            "$ref": "#/components/schemas/PortfolioPeriodReturns"
+          },
+          "realizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the part of `completeness` that `realizedGains` leaves out."
+              }
+            ]
+          },
+          "realizedGains": {
+            "type": "number"
+          },
+          "totalGainLoss": {
+            "type": "number"
+          },
+          "totalGainLossPercent": {
+            "type": "number"
+          },
+          "totalValue": {
+            "type": "number"
+          },
+          "unrealizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the part of `completeness` that `unrealizedGains` leaves out."
+              }
+            ]
+          },
+          "unrealizedGains": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "assetCount",
+          "currency",
+          "lastUpdated",
+          "periodLabel",
+          "periodReturn",
+          "realizedGains",
+          "totalGainLoss",
+          "totalGainLossPercent",
+          "totalValue",
+          "unrealizedGains"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioHistoryStatus": {
+        "type": "object",
+        "properties": {
+          "assetsPending": {
+            "type": "integer"
+          },
+          "assetsReady": {
+            "type": "integer"
+          },
+          "assetsTotal": {
+            "type": "integer"
+          },
+          "earliestRequiredDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "earliestSnapshotDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latestSnapshotDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "processing",
+              "ready",
+              "unavailable"
+            ],
+            "description": "`processing` while past prices are being fetched, `unavailable` when they have not come in days, `partial` when the prices are there but not every day’s value is."
+          }
+        },
+        "required": [
+          "assetsPending",
+          "assetsReady",
+          "assetsTotal",
+          "earliestRequiredDate",
+          "earliestSnapshotDate",
+          "latestSnapshotDate",
+          "status"
         ],
         "additionalProperties": {}
       },
@@ -10309,7 +10845,7 @@
           "portfolios": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Portfolio"
+              "$ref": "#/components/schemas/PortfolioListItem"
             }
           }
         },
@@ -10318,32 +10854,356 @@
         ],
         "additionalProperties": {}
       },
+      "PortfolioListItem": {
+        "type": "object",
+        "properties": {
+          "accountLink": {
+            "$ref": "#/components/schemas/PortfolioAccountLink"
+          },
+          "currencyKey": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "description": "The portfolio’s own currency."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolioKey": {
+            "type": "integer"
+          },
+          "appuserCurrencyCode": {
+            "type": "string",
+            "description": "The caller’s currency, which `balance` is in."
+          },
+          "balance": {
+            "type": "number",
+            "description": "What the holdings are worth now; one with no current value adds nothing."
+          },
+          "broker": {
+            "$ref": "#/components/schemas/PortfolioBroker"
+          }
+        },
+        "required": [
+          "accountLink",
+          "currencyKey",
+          "name",
+          "portfolioKey",
+          "appuserCurrencyCode",
+          "balance",
+          "broker"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioMetrics": {
         "type": "object",
         "properties": {
-          "totalReturn": {
+          "annualYield": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The money-weighted yearly return, as a percentage."
+          },
+          "assetAllocation": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The percentage of each asset type, by its name."
+          },
+          "currentValue": {
             "type": "number"
+          },
+          "maxDrawdown": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The largest fall from a peak, as a percentage."
+          },
+          "readiness": {
+            "type": "object",
+            "properties": {
+              "allocation": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ready"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "holdings": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ready"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "performance": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "empty",
+                      "insufficient_history",
+                      "ready"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "riskMetrics": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "insufficient_history",
+                      "ready"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "allocation",
+              "holdings",
+              "performance",
+              "riskMetrics"
+            ],
+            "description": "What there is enough history to work out. The figures that need more are null."
+          },
+          "riskLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "High",
+              "Low",
+              "Medium",
+              null
+            ]
+          },
+          "sharpeRatio": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalReturn": {
+            "type": "number",
+            "description": "The gain on what the holdings cost, as a percentage."
           },
           "totalReturnIncomplete": {
             "type": "boolean",
             "description": "True when totalReturn covers only measurable positions because a holding has no value, no convertible cost, or is invalid."
+          },
+          "volatility": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Yearly, as a percentage."
           }
         },
         "required": [
-          "totalReturn"
+          "annualYield",
+          "assetAllocation",
+          "currentValue",
+          "maxDrawdown",
+          "readiness",
+          "riskLevel",
+          "sharpeRatio",
+          "totalReturn",
+          "volatility"
         ],
         "additionalProperties": {}
       },
       "PortfolioPerformance": {
         "type": "object",
         "properties": {
-          "performance": {
+          "benchmarkDataPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioPerformancePoint"
+            },
+            "description": "The benchmark’s closing prices."
+          },
+          "benchmarkStatus": {
+            "type": "string",
+            "enum": [
+              "missing_benchmark_data",
+              "ready",
+              "waiting_for_portfolio_history"
+            ]
+          },
+          "benchmarkSymbol": {
+            "type": "string"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/PortfolioPerformanceCompleteness"
+          },
+          "dataPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioValuePoint"
+            }
+          },
+          "minDataPointsForComparison": {
+            "type": "integer"
+          },
+          "normalizedBenchmarkDataPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioPerformancePoint"
+            },
+            "description": "The benchmark’s change since the first day, as a percentage."
+          },
+          "normalizedDataPoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioPerformancePoint"
+            },
+            "description": "The cumulative time-weighted return of the period, as a percentage. A day it can’t be measured for has no point."
+          },
+          "period": {
+            "type": "string"
+          },
+          "portfolioHistoryStatus": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "insufficient_history",
+              "ready"
+            ]
+          },
+          "readiness": {
             "type": "object",
-            "additionalProperties": {}
+            "properties": {
+              "benchmark": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "missing_benchmark_data",
+                      "ready",
+                      "waiting_for_portfolio_history"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "performance": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "empty",
+                      "insufficient_history",
+                      "ready"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "benchmark",
+              "performance"
+            ]
           }
         },
         "required": [
-          "performance"
+          "benchmarkDataPoints",
+          "benchmarkStatus",
+          "benchmarkSymbol",
+          "dataPoints",
+          "minDataPointsForComparison",
+          "normalizedBenchmarkDataPoints",
+          "normalizedDataPoints",
+          "period",
+          "portfolioHistoryStatus",
+          "readiness"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioPerformanceCompleteness": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "The caller’s currency, which the values are in."
+          },
+          "incompleteDates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isComplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "incompleteDates",
+          "isComplete"
+        ],
+        "additionalProperties": {},
+        "description": "Absent only when a holding is invalid, which leaves the history empty."
+      },
+      "PortfolioPerformancePoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "value"
         ],
         "additionalProperties": {}
       },
@@ -10539,6 +11399,112 @@
         "additionalProperties": {},
         "description": "Every portfolio as one. An amount that is unknown for one portfolio is null here."
       },
+      "PortfolioPeriodReturns": {
+        "type": "object",
+        "properties": {
+          "missingSnapshotDates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The days with no value, which count with that of the day before."
+          },
+          "moneyWeighted": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "A percentage, yearly when `moneyWeightedAnnualized`, else over the period."
+          },
+          "moneyWeightedAnnualized": {
+            "type": "boolean"
+          },
+          "timeWeighted": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "A percentage over the period."
+          }
+        },
+        "required": [
+          "missingSnapshotDates",
+          "moneyWeighted",
+          "moneyWeightedAnnualized",
+          "timeWeighted"
+        ],
+        "additionalProperties": {},
+        "description": "With `include=periodReturns`."
+      },
+      "PortfolioQuickStats": {
+        "type": "object",
+        "properties": {
+          "bestPerformer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "change": {
+                "type": "number"
+              },
+              "ticker": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "change",
+              "ticker"
+            ]
+          },
+          "biggestPosition": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "ticker": {
+                "type": "string"
+              },
+              "weight": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "ticker",
+              "weight"
+            ]
+          },
+          "holdingsCount": {
+            "type": "integer"
+          },
+          "worstPerformer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "change": {
+                "type": "number"
+              },
+              "ticker": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "change",
+              "ticker"
+            ]
+          }
+        },
+        "required": [
+          "bestPerformer",
+          "biggestPosition",
+          "holdingsCount",
+          "worstPerformer"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioResponse": {
         "type": "object",
         "properties": {
@@ -10551,60 +11517,517 @@
         ],
         "additionalProperties": {}
       },
-      "PortfolioTopMovers": {
+      "PortfoliosDashboard": {
         "type": "object",
         "properties": {
-          "topMovers": {
+          "portfolios": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/PortfoliosDashboardRow"
             }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PortfoliosDashboardSummary"
           }
         },
         "required": [
-          "topMovers"
+          "portfolios",
+          "summary"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfoliosDashboardRow": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "excluded": {
+            "type": "boolean",
+            "description": "Left out of every combined figure, so its `weight` is 0."
+          },
+          "gainPercent": {
+            "type": "number"
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when a holding has no current value or its cost misses a rate. Read `gainPercent` as unknown then."
+          },
+          "name": {
+            "type": "string"
+          },
+          "portfolioKey": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "number"
+          },
+          "weight": {
+            "type": "number",
+            "description": "From 0 to 100."
+          }
+        },
+        "required": [
+          "currency",
+          "excluded",
+          "gainPercent",
+          "isComplete",
+          "name",
+          "portfolioKey",
+          "value",
+          "weight"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfoliosDashboardSummary": {
+        "type": "object",
+        "properties": {
+          "assetCount": {
+            "type": "integer"
+          },
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the trades no rate converts into `currency`, which the total gain leaves out."
+              }
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "The caller’s currency, which every amount is in."
+          },
+          "feeConversionIncompleteAssetKeys": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "With `include=feeConversion`: the assets with a fee counted as zero for want of a rate. Absent when there is none."
+          },
+          "isComplete": {
+            "type": "boolean",
+            "description": "With `include=completeness`: false when a holding has no current value or its cost misses a rate. Read the gains as unknown then."
+          },
+          "lastUpdated": {
+            "type": "string"
+          },
+          "periodLabel": {
+            "type": "string"
+          },
+          "periodReturn": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "A percentage, without the money put in during the period; null when it can’t be measured."
+          },
+          "periodReturns": {
+            "$ref": "#/components/schemas/PortfolioPeriodReturns"
+          },
+          "realizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the part of `completeness` that `realizedGains` leaves out."
+              }
+            ]
+          },
+          "realizedGains": {
+            "type": "number"
+          },
+          "totalGainLoss": {
+            "type": "number"
+          },
+          "totalGainLossPercent": {
+            "type": "number"
+          },
+          "totalValue": {
+            "type": "number"
+          },
+          "unrealizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "With `include=completeness`: the part of `completeness` that `unrealizedGains` leaves out."
+              }
+            ]
+          },
+          "unrealizedGains": {
+            "type": "number"
+          },
+          "portfolioCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assetCount",
+          "currency",
+          "lastUpdated",
+          "periodLabel",
+          "periodReturn",
+          "realizedGains",
+          "totalGainLoss",
+          "totalGainLossPercent",
+          "totalValue",
+          "unrealizedGains",
+          "portfolioCount"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioStockSplit": {
+        "type": "object",
+        "properties": {
+          "denominator": {
+            "type": "number"
+          },
+          "editable": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "financialAssetKey": {
+            "type": "object",
+            "properties": {
+              "esgScore": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "financialAssetKey": {
+                "type": "integer"
+              },
+              "logoUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "financialAssetKey"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "itemType": {
+            "type": "string",
+            "enum": [
+              "STOCK_SPLIT"
+            ]
+          },
+          "numerator": {
+            "type": "number"
+          },
+          "portfolioKey": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "portfolioKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "portfolioKey"
+            ]
+          },
+          "splitRatio": {
+            "type": "number"
+          },
+          "transactionDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "editable",
+          "financialAssetKey",
+          "id",
+          "itemType",
+          "portfolioKey",
+          "transactionDate"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioTopMover": {
+        "type": "object",
+        "properties": {
+          "change": {
+            "type": "number",
+            "description": "A percentage."
+          },
+          "contribution": {
+            "type": "number",
+            "description": "In the caller’s currency."
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "ticker": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "change",
+          "contribution",
+          "name",
+          "ticker"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioTopMovers": {
+        "type": "object",
+        "properties": {
+          "gainers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioTopMover"
+            }
+          },
+          "losers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioTopMover"
+            }
+          },
+          "period": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "gainers",
+          "losers",
+          "period"
         ],
         "additionalProperties": {}
       },
       "PortfolioTransaction": {
         "type": "object",
         "properties": {
-          "amount": {
+          "appuserCurrencyExchangeRate": {
             "type": [
               "number",
               "null"
             ]
           },
-          "quantity": {
+          "appuserSettlementAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`settlementAmount` in the currency of the person who recorded it."
+          },
+          "appuserUnitAmount": {
             "type": [
               "number",
               "null"
             ]
           },
-          "symbol": {
+          "feeAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "feeCurrencyKey": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "code",
+              "currencyKey"
+            ]
+          },
+          "financialAssetKey": {
+            "type": "object",
+            "properties": {
+              "esgScore": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "financialAssetKey": {
+                "type": "integer"
+              },
+              "logoUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "symbol": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "financialAssetKey",
+              "symbol"
+            ]
+          },
+          "financialBrokerKey": {
+            "type": "object",
+            "properties": {
+              "financialBrokerKey": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "financialBrokerKey",
+              "name"
+            ]
+          },
+          "financialTransactionTypeKey": {
+            "type": "object",
+            "properties": {
+              "financialTransactionTypeKey": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "financialTransactionTypeKey",
+              "name"
+            ]
+          },
+          "notes": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "originalAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "originalCurrencyKey": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "code",
+              "currencyKey"
+            ]
+          },
+          "originalUnitAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "portfolioKey": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "portfolioKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "portfolioKey"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Below zero for a sale."
+          },
+          "settlementAmount": {
+            "type": "number",
+            "description": "Below zero for a sale."
+          },
+          "settlementCurrencyKey": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "currencyKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "code",
+              "currencyKey"
+            ]
+          },
+          "settlementExchangeRate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "settlementUnitAmount": {
+            "type": "number"
           },
           "transactionDate": {
             "type": "string"
           },
           "transactionKey": {
             "type": "integer"
-          },
-          "transactionType": {
-            "type": "string"
           }
         },
         "required": [
-          "amount",
+          "financialAssetKey",
+          "financialTransactionTypeKey",
+          "portfolioKey",
           "quantity",
-          "symbol",
+          "settlementAmount",
+          "settlementCurrencyKey",
+          "settlementUnitAmount",
           "transactionDate",
-          "transactionKey",
-          "transactionType"
+          "transactionKey"
         ],
         "additionalProperties": {}
       },
@@ -10669,14 +12092,76 @@
           "transactions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PortfolioTransaction"
-            }
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PortfolioTransaction"
+                },
+                {
+                  "$ref": "#/components/schemas/PortfolioStockSplit"
+                }
+              ]
+            },
+            "description": "Trades, and the stock splits of the assets held. A split has an `itemType` and no `transactionKey`."
           }
         },
         "required": [
           "nextCursor",
           "total",
           "transactions"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioTransactionType": {
+        "type": "object",
+        "properties": {
+          "financialTransactionTypeKey": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "financialTransactionTypeKey",
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioTransactionTypeList": {
+        "type": "object",
+        "properties": {
+          "transactionTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioTransactionType"
+            }
+          }
+        },
+        "required": [
+          "transactionTypes"
+        ],
+        "additionalProperties": {}
+      },
+      "PortfolioValuePoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "netContribution": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Sent only for a day with a buy or a sale: the money put in, below zero when taken out; null when a trade has no rate."
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "value"
         ],
         "additionalProperties": {}
       },
@@ -10884,8 +12369,7 @@
             }
           },
           "completeness": {
-            "type": "object",
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/ReportCompleteness"
           },
           "currencyCode": {
             "type": "string"
@@ -12735,6 +14219,68 @@
         ],
         "additionalProperties": {}
       },
+      "SavingsCertificateDetail": {
+        "type": "object",
+        "properties": {
+          "currentRateBps": {
+            "type": "number",
+            "description": "The yearly rate of the current quarter for the first subscription, premium included, in basis points."
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsCertificateLot"
+            }
+          },
+          "nextCapitalizationDate": {
+            "type": "string"
+          },
+          "premiumTierBps": {
+            "type": "number",
+            "description": "The premium within `currentRateBps`."
+          }
+        },
+        "required": [
+          "currentRateBps",
+          "lots",
+          "nextCapitalizationDate",
+          "premiumTierBps"
+        ],
+        "additionalProperties": {},
+        "description": "On a savings certificate that WonderMoney values: each subscription and its interest."
+      },
+      "SavingsCertificateLot": {
+        "type": "object",
+        "properties": {
+          "accruedValue": {
+            "type": "number"
+          },
+          "principal": {
+            "type": "number"
+          },
+          "subscriptionDate": {
+            "type": "string"
+          },
+          "taxExempt": {
+            "type": "boolean"
+          },
+          "transactionKey": {
+            "type": "integer"
+          },
+          "yearsHeld": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accruedValue",
+          "principal",
+          "subscriptionDate",
+          "taxExempt",
+          "transactionKey",
+          "yearsHeld"
+        ],
+        "additionalProperties": {}
+      },
       "SettlementSuggestion": {
         "allOf": [
           {
@@ -14305,19 +15851,58 @@
         ],
         "additionalProperties": {}
       },
+      "UnclassifiedHolding": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": {}
+      },
       "UpcomingDividend": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": "string"
+          },
           "date": {
+            "type": "string"
+          },
+          "declarationDate": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "recordDate": {
             "type": "string"
           },
           "symbol": {
             "type": "string"
+          },
+          "unadjustedValue": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number",
+            "description": "The amount for one share."
           }
         },
         "required": [
           "date",
-          "symbol"
+          "symbol",
+          "value"
         ],
         "additionalProperties": {}
       },
@@ -28025,7 +29610,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioDashboard"
+                  "$ref": "#/components/schemas/PortfoliosDashboard"
                 }
               }
             }
@@ -28486,7 +30071,7 @@
     },
     "/v1/portfolio/holding/{symbol}/analyst": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nAlways answers 404 with code `not_found` for now: no market-data provider covers it.",
         "security": [
           {
             "bearerAuth": []
@@ -28578,7 +30163,7 @@
     },
     "/v1/portfolio/holding/{symbol}/valuation": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nAlways answers 404 with code `not_found` for now: no market-data provider covers it.",
         "security": [
           {
             "bearerAuth": []
@@ -29231,7 +30816,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TransactionTypeList"
+                  "$ref": "#/components/schemas/PortfolioTransactionTypeList"
                 }
               }
             }
@@ -29911,17 +31496,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "object",
-                      "additionalProperties": {}
-                    }
-                  },
-                  "required": [
-                    "status"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/PortfolioHistoryStatus"
                 }
               }
             }
@@ -30034,7 +31609,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HoldingLotList"
+                  "$ref": "#/components/schemas/HoldingLots"
                 }
               }
             }

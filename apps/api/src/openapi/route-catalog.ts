@@ -164,6 +164,7 @@ import {
   updatedTransactionSchema,
   assetPriceHistorySchema,
   assetPriceOnDaySchema,
+  holdingLotsSchema,
   holdingSchema,
   importPreviewSchema,
   importSessionResponseSchema,
@@ -192,7 +193,10 @@ import {
   performanceSchema,
   portfolioCalendarSchema,
   portfolioDashboardSchema,
+  portfolioHistoryStatusSchema,
+  portfolioListItemSchema,
   portfolioSchema,
+  portfoliosDashboardSchema,
   portfolioTransactionPageSchema,
   realizedGainsSchema,
   recurringInstallmentSchema,
@@ -267,7 +271,8 @@ export interface OperationDefinition {
 }
 
 const transactionTypeSchema = z.object({ name: z.string(), transactionTypeKey: z.number().int() }).openapi('TransactionType');
-const brokerSchema = z.object({ brokerId: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
+const portfolioTransactionTypeSchema = z.object({ financialTransactionTypeKey: z.number().int(), name: z.string() }).passthrough().openapi('PortfolioTransactionType');
+const brokerSchema = z.object({ displayName: z.string(), financialBrokerKey: z.number().int(), name: z.string() }).passthrough().openapi('Broker');
 const rulePresetSummarySchema = z
   .object({
     code: z.string().describe('The preset code, such as pt-PT.'),
@@ -939,13 +944,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio': {
     tag: 'Portfolio',
     summary: 'List portfolios',
-    response: listResponse('PortfolioList', 'portfolios', portfolioSchema),
+    response: listResponse('PortfolioList', 'portfolios', portfolioListItemSchema),
   },
   'GET /v1/portfolio/dashboard': {
     tag: 'Portfolio',
     summary: 'Get the aggregate portfolio dashboard',
     request: getAggregateDashboardRequestSchema,
-    response: portfolioDashboardSchema,
+    response: portfoliosDashboardSchema,
   },
   'GET /v1/portfolio/performance': {
     tag: 'Portfolio',
@@ -986,7 +991,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/transaction-types': {
     tag: 'Portfolio',
     summary: 'List portfolio transaction types',
-    response: listResponse('TransactionTypeList', 'transactionTypes', transactionTypeSchema),
+    response: listResponse('PortfolioTransactionTypeList', 'transactionTypes', portfolioTransactionTypeSchema),
   },
   'GET /v1/portfolio/metrics': {
     tag: 'Portfolio',
@@ -1015,12 +1020,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/holding/:symbol/analyst': {
     tag: 'Portfolio',
     summary: 'Get analyst data for a holding',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getHoldingMarketDataRequestSchema,
     response: z.object({ analyst: z.record(z.string(), z.unknown()) }).passthrough(),
   },
   'GET /v1/portfolio/holding/:symbol/valuation': {
     tag: 'Portfolio',
     summary: 'Get a valuation for a holding',
+    description: 'Always answers 404 with code `not_found` for now: no market-data provider covers it.',
     request: getHoldingMarketDataRequestSchema,
     response: z.object({ valuation: z.record(z.string(), z.unknown()) }).passthrough(),
   },
@@ -1053,7 +1060,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Portfolio',
     summary: 'Get a portfolio’s history status',
     request: getPortfolioHistoryStatusRequestSchema,
-    response: z.object({ status: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: portfolioHistoryStatusSchema,
   },
   'GET /v1/portfolio/:portfolioId/dashboard': {
     tag: 'Portfolio',
@@ -1097,7 +1104,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Portfolio',
     summary: 'List a holding’s lots',
     request: getPortfolioHoldingLotsRequestSchema,
-    response: listResponse('HoldingLotList', 'lots', z.record(z.string(), z.unknown())),
+    response: holdingLotsSchema,
   },
   'GET /v1/portfolio/:portfolioId/redemption-estimate': {
     tag: 'Portfolio',
