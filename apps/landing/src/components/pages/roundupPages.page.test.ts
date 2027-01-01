@@ -2,7 +2,7 @@ import { getContainerRenderer } from "@astrojs/react"
 import { experimental_AstroContainer as AstroContainer } from "astro/container"
 import { loadRenderers } from "astro:container"
 import { beforeAll, describe, expect, it } from "vitest"
-import { ROUNDUP_TABLE_ROWS } from "@/lib/bestBudgetingApps"
+import { ROUNDUP_TABLE_ROWS, roundupApps, roundupCellKey } from "@/lib/bestBudgetingApps"
 import { COMPARISONS, getComparison, type ComparisonRouteId } from "@/lib/comparisons"
 import { SUPPORTED_LANGS } from "@/lib/i18nLocale"
 import { selfHostingDocsUrl } from "@/lib/openSource"
@@ -141,7 +141,9 @@ describe.each(SUPPORTED_LANGS)("roundup pages in %s", (locale) => {
 		const { ns } = getComparison(routeId)
 		expect(roundup).toContain(`href="${toLocalizedPath(routeId, locale)}"`)
 		for (const line of ["bestFor", "skipIf"]) expect(roundup).toContain(t(`lp.bestBudgetingApps.apps.${ns}.${line}`))
-		for (const row of ROUNDUP_TABLE_ROWS) expect(roundup, row).toContain(t(`lp.${ns}.rows.${row}`))
+		for (const app of roundupApps().filter((listed) => listed.routeId === routeId)) {
+			for (const row of ROUNDUP_TABLE_ROWS) expect(roundup, row).toContain(t(roundupCellKey(app, row)!))
+		}
 	})
 
 	it("links it from the Europe roundup, a self-hosted app's comparison and the self-hosting page, and from no other comparison", async () => {

@@ -130,6 +130,11 @@ export type Comparison = Readonly<{
 	 * has no budgets to be a budgeting app. The roundup then says why it leaves it out.
 	 */
 	roundupGroup: RoundupGroup | null
+	/**
+	 * Set when the page's price cell is too long for the roundup's table, which then prints
+	 * `lp.bestBudgetingApps.apps.<ns>.price`: the same amounts, fewer of them.
+	 */
+	shortRoundupPrice?: true
 }>
 
 /** The translation key of the trademark line under a page's sources. */
@@ -545,7 +550,7 @@ export const COMPARISONS = {
 		competitor: "Toshl",
 		// No offline row: its pages don't say how it behaves without a connection. Its support site refuses
 		// automated reading, so nothing here rests on it. Older posts on its blog give lower prices than its
-		// pricing page and its store listings, which agree with each other.
+		// pricing page and its US store listings, which agree; its Portuguese App Store page differs.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
 			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
@@ -554,7 +559,8 @@ export const COMPARISONS = {
 		checked: "2027-01-01",
 		sources: [
 			{ title: "Toshl: Pricing (plans, trial and file formats)", url: "https://toshl.com/pricing/" },
-			{ title: "Toshl on the App Store (prices, brokers and platforms)", url: "https://apps.apple.com/us/app/toshl-finance-budget-planner/id921590251" },
+			{ title: "Toshl on the US App Store (prices, brokers and platforms)", url: "https://apps.apple.com/us/app/toshl-finance-budget-planner/id921590251" },
+			{ title: "Toshl on the Portuguese App Store (prices)", url: "https://apps.apple.com/pt/app/toshl-finance/id921590251" },
 			{ title: "Toshl on Google Play (prices)", url: "https://play.google.com/store/apps/details?id=com.thirdframestudios.android.expensoor" },
 			{ title: "Toshl: Bank connections (list by country)", url: "https://toshl.com/bank-connections/" },
 			{ title: "Toshl: Budgeting", url: "https://toshl.com/budgeting/" },
@@ -572,17 +578,19 @@ export const COMPARISONS = {
 			{ title: "Toshl Developer: API documentation", url: "https://developer.toshl.com/docs/" },
 		],
 		// Bank sync for more than 30 European countries: europeanBanks cell. Listed for currencies: it
-		// converts more than 200.
+		// converts about 200 (its own pages say from "almost 200" to "300+").
 		availableInEurope: true,
 		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
+		shortRoundupPrice: true,
 	},
 	compareSpendee: {
 		ns: "compareSpendee",
 		competitor: "Spendee",
 		// No offline row: its pages don't say how it behaves without a connection. Bank sync covers the
 		// countries of its bank list, 31 of them European, not the higher count its About page gives.
+		// Its pricing page and the US App Store give different monthly prices: the cell quotes the first.
 		rows: inTableOrder([
 			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
 			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
@@ -598,8 +606,8 @@ export const COMPARISONS = {
 			{ title: "Spendee: About (history)", url: "https://www.spendee.com/about/" },
 			{ title: "Spendee: Terms of use", url: "https://www.spendee.com/terms-of-use/" },
 			{ title: "Spendee Help: Security (hosting)", url: "https://www.spendee.com/help/security/" },
-			{ title: "Spendee on the App Store (platforms and languages)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
-			{ title: "Spendee on Google Play", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
+			{ title: "Spendee on the US App Store (platforms, languages and Apple Pay)", url: "https://apps.apple.com/us/app/spendee-budget-expenses/id635861140" },
+			{ title: "Spendee on Google Play (Google Wallet)", url: "https://play.google.com/store/apps/details?id=com.cleevio.spendee" },
 			{ title: "Spendee: Banks by country", url: "https://www.spendee.com/banks/" },
 			{ title: "Spendee Help: Anti-money laundering law", url: "https://www.spendee.com/help/anti-money-laundering/" },
 			{ title: "Spendee Help: Budgets", url: "https://www.spendee.com/help/budgets/" },
@@ -616,6 +624,7 @@ export const COMPARISONS = {
 		openSource: false,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
+		shortRoundupPrice: true,
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

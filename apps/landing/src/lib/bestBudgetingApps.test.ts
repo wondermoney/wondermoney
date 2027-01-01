@@ -81,7 +81,7 @@ describe("the roundup", () => {
 		expect(oldestChecked()).toBe([...dates].sort()[0])
 	})
 
-	it("prints each comparison page's own cell, or none where that page leaves the row out", () => {
+	it("prints each comparison page's own cell, or its shorter price, or none where that page leaves the row out", () => {
 		for (const app of roundupApps()) {
 			for (const row of ROUNDUP_TABLE_ROWS) {
 				const key = roundupCellKey(app, row)
@@ -89,7 +89,11 @@ describe("the roundup", () => {
 					expect(key).toBe(`lp.comparison.rows.${row}.wonderMoney`)
 					continue
 				}
-				const { ns, rows } = getComparison(app.routeId)
+				const { ns, rows, shortRoundupPrice } = getComparison(app.routeId)
+				if (row === "price" && shortRoundupPrice) {
+					expect(key).toBe(`lp.bestBudgetingApps.apps.${ns}.price`)
+					continue
+				}
 				expect(key).toBe((rows as readonly string[]).includes(row) ? `lp.${ns}.rows.${row}` : null)
 			}
 		}
@@ -97,6 +101,19 @@ describe("the roundup", () => {
 
 	describe.each(SUPPORTED_LANGS)("%s", (locale) => {
 		const t = getTranslations(locale)
+
+		it("gives no amount in a shorter price that the comparison page's price cell doesn't", () => {
+			const short = roundupComparisons().map(getComparison).filter((comparison) => comparison.shortRoundupPrice)
+			expect(short.map(({ ns }) => ns)).toEqual(["compareToshl", "compareSpendee"])
+			const amounts = (text: string) => text.match(/\d+[.,]\d+/gu) ?? []
+			for (const { ns } of short) {
+				const line = t(`lp.bestBudgetingApps.apps.${ns}.price`)
+				const cell = t(`lp.${ns}.rows.price`)
+				expect(line.length, ns).toBeLessThan(cell.length)
+				expect(amounts(line), ns).not.toEqual([])
+				expect(amounts(cell), ns).toEqual(expect.arrayContaining(amounts(line)))
+			}
+		})
 
 		it("has the page's copy, with a best-for and a pick-something-else line for every app", () => {
 			for (const key of [
