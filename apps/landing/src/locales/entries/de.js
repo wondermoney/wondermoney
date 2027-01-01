@@ -9026,6 +9026,10 @@ self.__WM_TRANSLATIONS__.de = {
         "normal": "Mit MwSt.",
         "starting": "Ich starte"
       },
+      "januarySwitch": {
+        "text": "Für die Rückkehr zur Befreiung in diesem Januar zählt Ihr Umsatz {{previous}}. Die Änderungserklärung ist bis {{deadline}} fällig.",
+        "action": "{{previous}} prüfen"
+      },
       "circumstances": {
         "title": "Ihre Umstände",
         "domiciledInPortugal": "Mein Wohnsitz oder Sitz ist in Portugal",

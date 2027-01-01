@@ -9028,6 +9028,10 @@ self.__WM_TRANSLATIONS__.pt = {
         "normal": "Liquido IVA",
         "starting": "Vou iniciar"
       },
+      "januarySwitch": {
+        "text": "Para voltares à isenção neste mês de janeiro, conta o volume de negócios de {{previous}}. A declaração de alterações tem de ser entregue até {{deadline}}.",
+        "action": "Verificar {{previous}}"
+      },
       "circumstances": {
         "title": "A tua situação",
         "domiciledInPortugal": "Tenho domicílio ou sede em Portugal",

@@ -9026,6 +9026,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "normal": "Je facture la TVA",
         "starting": "Je démarre"
       },
+      "januarySwitch": {
+        "text": "Pour revenir à la franchise en ce mois de janvier, c'est le chiffre d'affaires de {{previous}} qui compte. La déclaration de modification est due au plus tard le {{deadline}}.",
+        "action": "Vérifier {{previous}}"
+      },
       "circumstances": {
         "title": "Votre situation",
         "domiciledInPortugal": "Mon domicile ou siège est au Portugal",

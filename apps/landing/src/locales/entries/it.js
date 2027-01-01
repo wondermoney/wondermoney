@@ -9026,6 +9026,10 @@ self.__WM_TRANSLATIONS__.it = {
         "normal": "Applico l'IVA",
         "starting": "Sto iniziando"
       },
+      "januarySwitch": {
+        "text": "Per tornare all'esenzione in questo mese di gennaio conta il fatturato {{previous}}. La dichiarazione di variazione va presentata entro il {{deadline}}.",
+        "action": "Verifica {{previous}}"
+      },
       "circumstances": {
         "title": "La tua situazione",
         "domiciledInPortugal": "Ho domicilio o sede in Portogallo",

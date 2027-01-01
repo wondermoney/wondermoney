@@ -8,6 +8,7 @@ import {
   VAT_EXEMPTION_EXAMPLE,
   VAT_STATUSES,
   computeVatExemption,
+  openJanuarySwitch,
   type VatConditionStatus,
   type VatExemptionInput,
   type VatVerdict,
@@ -16,6 +17,7 @@ import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { formatMoney, toIntlLocale } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
+import { useLisbonMonth } from "@/lib/useLisbonMonth";
 import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorNextSteps from "./CalculatorNextSteps";
@@ -47,6 +49,8 @@ function VatExemptionCalculator() {
   const { t, locale } = useTranslations();
   const [input, setInput] = useState<VatExemptionInput>(VAT_EXEMPTION_EXAMPLE);
   const used = useRef(false);
+  const month = useLisbonMonth(null);
+  const januarySwitch = month ? openJanuarySwitch(input, month) : null;
   const calculation = computeVatExemption(input);
   const valid = calculation.ok;
   const errors = calculation.ok ? {} : calculation.errors;
@@ -61,6 +65,11 @@ function VatExemptionCalculator() {
 
   const update = <Key extends keyof VatExemptionInput>(key: Key, value: VatExemptionInput[Key]) =>
     setInput((current) => ({ ...current, [key]: value }));
+  /** Last year's own turnover comes with the year: this year's estimate would answer for the wrong one. */
+  const checkPreviousYear = (year: number) => {
+    setInput((current) => ({ ...current, year, currentTurnover: current.previousTurnover }));
+    document.getElementById("vatExemption-currentTurnover")?.focus();
+  };
   const money = (cents: number) => formatMoney(locale, cents / 100, { decimals: 0 });
   const date = (iso: string) => new Intl.DateTimeFormat(toIntlLocale(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const values = {
@@ -73,6 +82,10 @@ function VatExemptionCalculator() {
     optionYears: String(VAT_EXEMPTION.optionYears),
     months: String(VAT_EXEMPTION.restartMonths),
   };
+  // A year that is over has no expected turnover left.
+  const turnoverLabel = input.status === "normal" && month && `${input.year}-12` < month
+    ? t(k("fields.previousTurnover"), { previous: values.year })
+    : t(k(`fields.currentTurnover.${input.status}`), values);
   const error = (field: string) => errors[field] ? t(k(`errors.${errors[field]}`)) : undefined;
   const checkboxes = ["domiciledInPortugal", "exports",
     ...(input.status === "normal" ? ["optedWithinFiveYears"] as const : []),
@@ -97,13 +110,22 @@ function VatExemptionCalculator() {
             options={VAT_EXEMPTION.years.map((year) => ({ value: year, label: String(year) }))}
             onChange={(year) => update("year", year)} />
         </div>
+        {januarySwitch && (
+          <div role="note" className="space-y-3 rounded-lg border border-warning-text/30 bg-warning/10 px-4 py-3 text-sm text-foreground">
+            <p>{t(k("januarySwitch.text"), { ...values, deadline: date(januarySwitch.closes) })}</p>
+            <button type="button" onClick={() => checkPreviousYear(januarySwitch.previousYear)}
+              className="inline-flex h-10 items-center rounded-md border border-input bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] motion-reduce:active:scale-100">
+              {t(k("januarySwitch.action"), values)}
+            </button>
+          </div>
+        )}
         <div className="grid gap-4 border-t border-border pt-5">
           {input.status === "exempt" && (
             <CalculatorInput id="vatExemption-previousTurnover" label={t(k("fields.previousTurnover"), values)}
               value={input.previousTurnover} onChange={(value) => update("previousTurnover", value)}
               prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} kind="amount" step={100} error={error("previousTurnover")} />
           )}
-          <CalculatorInput id="vatExemption-currentTurnover" label={t(k(`fields.currentTurnover.${input.status}`), values)}
+          <CalculatorInput id="vatExemption-currentTurnover" label={turnoverLabel}
             value={input.currentTurnover} onChange={(value) => update("currentTurnover", value)}
             prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} kind="amount" step={100} error={error("currentTurnover")} />
         </div>

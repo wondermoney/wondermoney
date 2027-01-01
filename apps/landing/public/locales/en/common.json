@@ -9024,6 +9024,10 @@
         "normal": "Charging VAT",
         "starting": "Starting now"
       },
+      "januarySwitch": {
+        "text": "To return to the exemption this January, your {{previous}} turnover is what counts. The change declaration is due by {{deadline}}.",
+        "action": "Check {{previous}}"
+      },
       "circumstances": {
         "title": "Your circumstances",
         "domiciledInPortugal": "My domicile or registered seat is in Portugal",

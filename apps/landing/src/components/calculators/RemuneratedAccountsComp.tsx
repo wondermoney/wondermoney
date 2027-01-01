@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import CalculatorInput from "./CalculatorInput";
 import ResultSaveCard from "./ResultSaveCard";
@@ -32,15 +32,13 @@ import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { accountFrom, DEFAULT_CONTRIBUTION_SCHEDULE, defaultStartMonth, projectContributions, startMonthOptions, validateContributionSchedule, type ContributionProjection as RowProjection, type ContributionSchedule } from "@/lib/calculators/accountContributions";
 import { ACCOUNT_CONTRIBUTION_REVIEWED, ACCOUNT_CONTRIBUTION_SOURCES } from "@/lib/calculators/data/accountContributionTerms";
-import { lisbonMonth } from "@/lib/lisbonMonth";
+import { useLisbonMonth } from "@/lib/useLisbonMonth";
 
 const k = (key: string) => `tools.remuneratedAccounts.${key}`;
 const TYPES: readonly RemuneratedAccountType[] = ["ordem", "poupancaComIban", "poupancaSemIban", "dividaPublica", "seguro"];
 const IBAN_OPTIONS: readonly IbanFilter[] = ["any", "withIban", "withoutIban"];
 const TAX_OPTIONS: readonly TaxFilter[] = ["any", "withheld", "foreign"];
 const SORTS: readonly SortKey[] = ["tanbDesc", "tanbAsc", "netDesc"];
-
-const noSubscription = () => () => {};
 
 /** `builtIn` is the month the page was built in, "YYYY-MM": the prerendered page opens on it, and the browser on the visit's. */
 export default function RemuneratedAccountsComp({ locale, builtIn }: { locale: Lang; builtIn: string }) {
@@ -54,7 +52,7 @@ export default function RemuneratedAccountsComp({ locale, builtIn }: { locale: L
 function RemuneratedAccounts({ builtIn }: { builtIn: string }) {
   const { t, locale } = useTranslations();
   const [amount, setAmount] = useState<number>(BANK_INTEREST_EXAMPLE_AMOUNT);
-  const currentMonth = useSyncExternalStore(noSubscription, () => lisbonMonth(new Date()), () => builtIn);
+  const currentMonth = useLisbonMonth(builtIn);
   const [edited, setEdited] = useState<Partial<ContributionSchedule>>({});
   const schedule = useMemo<ContributionSchedule>(
     () => ({ ...DEFAULT_CONTRIBUTION_SCHEDULE, startMonth: defaultStartMonth(currentMonth), ...edited }),

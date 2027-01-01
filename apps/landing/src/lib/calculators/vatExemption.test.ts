@@ -5,6 +5,7 @@ import {
   addWorkingDays,
   computeVatExemption,
   isPortugueseHoliday,
+  openJanuarySwitch,
   type VatExemptionInput,
 } from "./vatExemption";
 
@@ -139,6 +140,20 @@ describe("VAT exemption check (CIVA article 53)", () => {
         { id: "switchWindowOpens", date: "2027-01-01" },
         { id: "switchWindowCloses", date: "2027-01-31" },
       ]);
+    });
+
+    it("has a switch open only in January of the year being checked, on the year before", () => {
+      expect(openJanuarySwitch({ status: "normal", year: 2027 }, "2027-01")).toEqual({ previousYear: 2026, closes: "2027-01-31" });
+      // The closing date is the one the check of that year gives.
+      expect(run({ status: "normal", year: 2026 }).steps.at(-1)).toEqual({ id: "switchWindowCloses", date: "2027-01-31" });
+      for (const month of ["2026-01", "2026-12", "2027-02", "2028-01"]) {
+        expect(openJanuarySwitch({ status: "normal", year: 2027 }, month), month).toBeNull();
+      }
+      expect(openJanuarySwitch({ status: "normal", year: 2026 }, "2027-01")).toBeNull();
+      // 2025 is outside the years the check covers.
+      expect(openJanuarySwitch({ status: "normal", year: 2026 }, "2026-01")).toBeNull();
+      expect(openJanuarySwitch({ status: "exempt", year: 2027 }, "2027-01")).toBeNull();
+      expect(openJanuarySwitch({ status: "starting", year: 2027 }, "2027-01")).toBeNull();
     });
 
     it("stays in the normal regime above €15,000", () => {

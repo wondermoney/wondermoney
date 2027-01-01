@@ -141,6 +141,20 @@ export function addWorkingDays(from: string, count: number): string {
   return toIso(day);
 }
 
+/**
+ * The switch back to the exemption that is open in `month` ("YYYY-MM", Lisbon) for someone charging
+ * VAT who checks that same year: art. 54(2) takes the declaration only in January, on the turnover of
+ * the year before. Null when there is none to point to: the check of this year would only answer for
+ * next January.
+ */
+export function openJanuarySwitch(input: Pick<VatExemptionInput, "status" | "year">, month: string):
+  | { previousYear: VatExemptionYear; closes: string }
+  | null {
+  const previousYear = VAT_EXEMPTION.years.find((year) => year === input.year - 1);
+  if (input.status !== "normal" || month !== `${input.year}-01` || !previousYear) return null;
+  return { previousYear, closes: `${month}-31` };
+}
+
 const cents = (euros: number) => Math.round(euros * 100);
 const validAmount = (value: number) => Number.isFinite(value) && value >= 0 && value <= VAT_EXEMPTION.maxAmount;
 

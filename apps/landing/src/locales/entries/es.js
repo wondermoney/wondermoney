@@ -9026,6 +9026,10 @@ self.__WM_TRANSLATIONS__.es = {
         "normal": "Cobro IVA",
         "starting": "Voy a empezar"
       },
+      "januarySwitch": {
+        "text": "Para volver a la exención este mes de enero cuenta tu facturación de {{previous}}. La declaración de cambios vence el {{deadline}}.",
+        "action": "Comprobar {{previous}}"
+      },
       "circumstances": {
         "title": "Tus circunstancias",
         "domiciledInPortugal": "Tengo mi domicilio o sede en Portugal",
