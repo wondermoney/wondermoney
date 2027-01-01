@@ -316,7 +316,7 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
         <Text accessibilityRole="header" variant="title">{t('goals.emptyTitle')}</Text>
         <Text tone="muted" variant="meta">{t('goals.empty')}</Text>
       </View>
-      {onCreateGoal ? <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} /> : null}
+      {onCreateGoal ? <Button block disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} /> : null}
       <PreviewCard title={t('goals.title')}>
         {samples.map((goal) => (
           <View key={goal.name} style={styles.previewGoal}>

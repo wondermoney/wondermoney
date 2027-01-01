@@ -69,7 +69,7 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
                 <Text accessibilityRole="header" variant="section">{t('loans.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('loans.emptyMessage')}</Text>
               </View>
-              <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} style={styles.hug} />
+              <Button block icon="plus" label={t('loans.add')} onPress={onCreateLoan} />
               <LoanPreview locale={locale} currency={overview ? overview.currency ?? 'EUR' : null} />
             </View>
           ) : (

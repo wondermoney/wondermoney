@@ -5573,6 +5573,7 @@
     },
     "priceChart": {
       "heading": "Historique du cours",
+      "chartLabel": "Cours du {{from}} au {{to}}, entre {{low}} et {{high}}",
       "loading": "Chargement de l’historique du cours…",
       "error": "L’historique du cours n’a pas pu être chargé",
       "empty": "Pas assez d’historique pour tracer le cours",

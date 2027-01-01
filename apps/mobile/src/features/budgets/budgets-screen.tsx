@@ -214,7 +214,7 @@ function BudgetsEmpty({ locale, onCreateBudget, stale }: { locale: string; onCre
         <UiText tone="muted" variant="meta">{t('budgets.emptyMessage')}</UiText>
       </View>
       {stale ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
-      {onCreateBudget ? <View style={styles.emptyAction}><Button icon="plus" label={t('budgets.createFirst')} onPress={onCreateBudget} /></View> : null}
+      {onCreateBudget ? <Button block icon="plus" label={t('budgets.createFirst')} onPress={onCreateBudget} /> : null}
       <PreviewCard title={t('budgets.title')}>
         {categories.map((category) => (
           <View key={category.name} style={styles.previewRow}>
@@ -270,7 +270,6 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1 },
   progressShare: { minWidth: 48 },
   emptyHead: { gap: 2 },
-  emptyAction: { flexDirection: 'row' },
   previewRow: { gap: themeTokens.spacing[2] },
   // A long currency (KWD, IDR) puts the amounts on a line of their own.
   previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
