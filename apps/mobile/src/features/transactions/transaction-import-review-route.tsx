@@ -69,7 +69,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   const query = useTransactionImportSession(sessionId, { page, pageSize: REVIEW_PAGE_SIZE, ...(filter === 'all' ? {} : { status: filter }) })
   const actions = useTransactionImportSessionActions(sessionId)
   const [mappingChanged, setMappingChanged] = useState(false)
-  useReportDirty(mappingChanged && !actions.pending && !actions.demoLocked, onDirtyChange)
+  useReportDirty(mappingChanged && actions.pendingAction !== 'map' && !actions.demoLocked, onDirtyChange)
 
   const session = query.data?.session
   // A session's expiry is set when it is staged and never moves, so the one kept with it holds.
@@ -170,7 +170,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
       loadFailed={query.isError && !query.isNotFound}
       locale={locale}
       locked={actions.demoLocked}
-      mapping={session?.status === 'needs_mapping' && session.sourceAccounts.length > 0
+      mapping={session && (session.status === 'needs_mapping' || stage?.kind === 'reading') && session.sourceAccounts.length > 0
         ? { sources: session.sourceAccounts, accounts, initial: initialAccountMapping(session, accounts) }
         : null}
       onBack={onBack}

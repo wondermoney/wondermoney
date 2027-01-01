@@ -37,7 +37,7 @@ const emptyCounts = { new: 0, duplicate: 0, possible_duplicate: 0, invalid: 0, s
 type Row = { id: number; sourceRow: number; status: string; decision: 'import' | 'skip' | null; normalized: { amount: number; currency: string; date: string; description: string; merchant?: string } | null; error: string | null }
 
 /** The API's session, held in memory: reads page it, writes change it, as the service does. */
-function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: string; reconciliation?: object } = {}) {
+function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: string; reconciliation?: object; sourceAccounts?: object[]; warnings?: object[] } = {}) {
   const state = {
     format: overrides.format ?? 'statement',
     status: overrides.status ?? 'ready',
@@ -60,7 +60,7 @@ function fakeServer(overrides: { status?: string; canRetry?: boolean; format?: s
     return {
       accountId: 7, accountMapping: {}, canCommit: state.status === 'ready', canRetry: state.canRetry, committedAt: null, correlationId: 'c', counts,
       createdAt: '2026-11-10T10:00:00.000Z', decisions, detailsDeletedAt: null, errorCode: state.errorCode, expiresAt: '2026-11-17T10:00:00.000Z',
-      statementExtraction: { reconciliation: overrides.reconciliation }, fileName: 'statement.csv', format: state.format, id: SESSION_ID, sourceAccounts: [], status: state.status, upload: null, warnings: [],
+      statementExtraction: { reconciliation: overrides.reconciliation }, fileName: 'statement.csv', format: state.format, id: SESSION_ID, sourceAccounts: overrides.sourceAccounts ?? [], status: state.status, upload: null, warnings: overrides.warnings ?? [],
     }
   }
   /** What a commit job does: write the rows decided `import`, skip the rest. */
@@ -492,35 +492,64 @@ describe('TransactionImportReviewRoute', () => {
     client.clear()
   })
 
-  it('reports accounts picked for the file as unsaved until they are saved or picked back', async () => {
-    fakeServer({ status: 'needs_mapping' })
-    const source = { label: 'PT50000201231234567890154', rowCount: 2, suggestedAccountId: 7 }
-    mockRead.mockImplementation(async (endpoint: { schema: { parse: (value: unknown) => unknown } }) => endpoint.schema.parse({
-      rows: { items: [], page: 1, pageSize: 50, total: 0 },
-      session: {
-        accountId: 7, accountMapping: {}, canCommit: false, canRetry: false, committedAt: null, correlationId: 'c', counts: { ...emptyCounts, new: 2 }, createdAt: '2026-11-10T10:00:00.000Z',
-        decisions: { import: 2, skip: 0 }, detailsDeletedAt: null, errorCode: null, expiresAt: '2026-11-17T10:00:00.000Z', fileName: 'export.xml', format: 'camt053', id: SESSION_ID,
-        sourceAccounts: [source], status: 'needs_mapping', upload: null, warnings: [],
-      },
-    }))
-    const onDirtyChange = jest.fn()
-    const { view, client } = await renderReview({ onDirtyChange, accounts: [{ id: 7, name: 'Daily account' }, { id: 9, name: 'Savings' }] })
-    const choose = async (name: string) => {
-      await fireEvent.press(await view.findByRole('button', { name: new RegExp(source.label) }))
-      await fireEvent.press(view.getByRole('radio', { name }))
+  describe('accounts picked for the file and not saved', () => {
+    const label = 'PT50000201231234567890154'
+    async function review() {
+      const server = fakeServer({ status: 'needs_mapping', sourceAccounts: [{ label, rowCount: 2, suggestedAccountId: 7 }], warnings: [{ code: 'date_order_ambiguous' }] })
+      const onDirtyChange = jest.fn()
+      const { view, client } = await renderReview({ onDirtyChange, accounts: [{ id: 7, name: 'Daily account' }, { id: 9, name: 'Savings' }] })
+      const pick = async (name: string) => {
+        await fireEvent.press(await view.findByRole('button', { name: new RegExp(label) }))
+        await fireEvent.press(view.getByRole('radio', { name }))
+      }
+      await view.findByRole('button', { name: 'Save accounts' })
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+      await pick('Savings')
+      expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+      const close = async () => { await view.unmount(); client.clear() }
+      return { server, view, client, onDirtyChange, pick, close }
     }
-    await view.findByRole('button', { name: 'Save accounts' })
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
-    await choose('Savings')
-    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
-    await choose('Daily account')
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
-    await choose('Savings')
-    mockWrite.mockImplementation(() => new Promise(() => undefined))
-    await fireEvent.press(view.getByRole('button', { name: 'Save accounts' }))
-    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false))
-    await view.unmount()
-    client.clear()
+
+    it('count until they are picked back, or while they are saved', async () => {
+      const { view, onDirtyChange, pick, close } = await review()
+      await pick('Daily account')
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+      await pick('Savings')
+      mockWrite.mockImplementation(() => new Promise(() => undefined))
+      await fireEvent.press(view.getByRole('button', { name: 'Save accounts' }))
+      await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false))
+      await close()
+    })
+
+    it('still count while another change is sent', async () => {
+      const { view, onDirtyChange, close } = await review()
+      onDirtyChange.mockClear()
+      mockWrite.mockImplementation(() => new Promise(() => undefined))
+      await fireEvent.press(view.getByRole('checkbox', { name: 'Import row 3' }))
+      await waitFor(() => expect(mockWrite.mock.calls.at(-1)?.[0].path).toBe(`${BASE}/rows`))
+      await waitFor(() => expect(view.getByRole('button', { name: 'Save accounts' })).toBeDisabled())
+      expect(onDirtyChange).not.toHaveBeenCalledWith(false)
+      await close()
+    })
+
+    it('stay picked, and count, when the file is read again with another date order', async () => {
+      const { server, view, client, onDirtyChange, close } = await review()
+      onDirtyChange.mockClear()
+      mockWrite.mockImplementationOnce(async (endpoint: { path: string }) => {
+        expect(endpoint.path).toBe(`${BASE}/parse`)
+        server.state.status = 'parsing'
+      })
+      await fireEvent.press(view.getByRole('button', { name: /^Month first/ }))
+      await waitFor(() => expect(view.queryByRole('button', { name: 'Save accounts' })).toBeNull())
+      server.state.status = 'needs_mapping'
+      await act(async () => { await client.invalidateQueries() })
+      const save = await view.findByRole('button', { name: 'Save accounts' })
+      expect(view.getByText('Savings')).toBeOnTheScreen()
+      expect(onDirtyChange).not.toHaveBeenCalledWith(false)
+      await fireEvent.press(save)
+      await waitFor(() => expect(mockWrite.mock.calls.at(-1)?.[1].body).toEqual({ mapping: { [label]: 9 } }))
+      await close()
+    })
   })
 
   describe('analytics', () => {
