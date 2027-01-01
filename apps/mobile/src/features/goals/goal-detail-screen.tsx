@@ -354,6 +354,9 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   return classifyGoalWriteFailure(error)
 }
 
+/** What the API takes, once the spaces around the note are gone. */
+const NOTE_MAX_LENGTH = 200
+
 export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review, heldInBudget, takesNote = false }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
@@ -380,6 +383,9 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
   // `null` until the field is opened, so that an amount alone stays as quick as it was.
   const [note, setNote] = useState<string | null>(null)
+  // Kept as typed and refused, never cut: a pasted note would lose its end unseen.
+  const noteLength = note?.trim().length ?? 0
+  const noteError = noteLength > NOTE_MAX_LENGTH ? t('goalDetail.reserve.note.tooLong', { max: NOTE_MAX_LENGTH, length: noteLength }) : undefined
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
   // What a conversion leaves can be too little to show or type, yet a goal is archived only when empty.
@@ -461,11 +467,11 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
       {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit' || failure === 'not-available'} />}
       {!takesNote || rest !== null ? null : note === null
         ? <Button label={t('goalDetail.reserve.note.add')} variant="link" disabled={disabled || confirming} onPress={() => setNote('')} />
-        : <Field autoFocus label={t('goalDetail.reserve.note.label')} hint={t('goalDetail.reserve.note.hint')} value={note} onChange={setNote} editable={!disabled && !confirming} maxLength={200} />}
+        : <Field autoFocus label={t('goalDetail.reserve.note.label')} hint={t('goalDetail.reserve.note.hint')} value={note} onChange={setNote} editable={!disabled && !confirming} error={noteError} />}
       <View style={styles.formActions}>
         <Button
           block
-          disabled={disabled || checking || confirming || (rest === null && amountInput.trim() === '')}
+          disabled={disabled || checking || confirming || (rest === null && (amountInput.trim() === '' || noteError !== undefined))}
           label={pending ? t('goalDetail.reserve.working') : t(rest === null ? `goalDetail.reserve.${action}` : 'goalDetail.reserve.rest.action')}
           loading={pending || writing}
           onPress={requestConfirmation}

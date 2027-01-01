@@ -3979,7 +3979,7 @@
       "helper": "Passen Sie die geplante Zuweisung in WonderMoney an. Eine Überweisung wird dabei nie ausgelöst",
       "amount": "Betrag",
       "amountHint": "Geben Sie einen positiven Betrag in {{currency}} ein. Die kleinste Einheit ist {{amount}}",
-      "note": { "add": "Notiz hinzufügen", "label": "Notiz", "hint": "Alle in Ihrem Haushalt, die dieses Ziel sehen, können die Notiz lesen" },
+      "note": { "add": "Notiz hinzufügen", "label": "Notiz", "hint": "Alle in Ihrem Haushalt, die dieses Ziel sehen, können die Notiz lesen", "tooLong": "Höchstens {{max}} Zeichen. Diese Notiz hat {{length}}" },
       "assign": "Dem Ziel zuweisen",
       "move-out": "Aus dem Ziel entnehmen",
       "working": "Rücklage wird aktualisiert",
