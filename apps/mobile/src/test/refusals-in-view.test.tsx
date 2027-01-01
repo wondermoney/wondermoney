@@ -421,7 +421,7 @@ describe('a goal', () => {
 })
 
 it('brings a refused manual account into view, each time', async () => {
-  await open(<OfflineAccountCreateScreen currencies={currencies} institutions={[]} onBack={noop} onCheckAccounts={async () => {}} onConfirm={async () => 'general'} onCreateAnother={noop} pending={false} unknownGuard={null} />)
+  await open(<OfflineAccountCreateScreen onReadAccounts={jest.fn()} currencies={currencies} institutions={[]} onBack={noop} onCheckAccounts={async () => {}} onConfirm={async () => 'general'} onCreateAnother={noop} pending={false} unknownGuard={null} />)
   await fireEvent.changeText(screen.getByLabelText('Account name'), 'Savings')
   await fireEvent.changeText(screen.getByLabelText('Opening/current balance'), '10')
   await fireEvent.press(screen.getByRole('button', { name: /^Currency/ }))
