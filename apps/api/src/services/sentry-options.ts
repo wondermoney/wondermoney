@@ -211,7 +211,7 @@ function scrubDatabaseEvent(event: Sentry.ErrorEvent, error: unknown) {
   const errors = errorsIn(error);
   const [refusal] = errors.filter(isDatabaseError);
   if (!refusal) return;
-  // V8 keeps ten frames, which for a refused write are mostly the ORM's: without this, Sentry would
+  // The frames of a refused write are mostly the ORM's: without this, Sentry would
   // put unrelated failures in one issue.
   event.fingerprint ??= ['{{ default }}', refusal instanceof ScrubbedDatabaseError ? refusal.reason : safeErrorReason(refusal)];
   const [databaseError] = databaseErrorsIn(error);

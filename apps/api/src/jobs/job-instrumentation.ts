@@ -26,6 +26,8 @@ import { scrubDatabaseError } from '@utils/database-error';
  * (`correlationId`, `tenantKey`, `appuserKey`) and pg-boss's own `retryCount`.
  * A database error's message, `detail` and query can quote a row, so it is sent
  * by its name, SQLSTATE, constraint, column and stack only (`scrubDatabaseError`).
+ * The same is what a failed job keeps: pg-boss writes the error it is given to the
+ * job's row, and to its copy in the dead-letter queue.
  */
 
 /** The minimum surface `instrumentedBatch` needs from a pg-boss job. */
@@ -94,7 +96,8 @@ function captureJobFailure(queue: string, job: InstrumentedJob, error: unknown):
 /**
  * Wraps a single-job handler into the batch callback shape `boss.work()` expects,
  * capturing any rejection to Sentry before rethrowing so pg-boss still retries
- * and dead-letters exactly as it would have.
+ * and dead-letters exactly as it would have. A database error is rethrown scrubbed,
+ * any other as it is.
  *
  * `expectedRetry` names the errors a dead-lettered queue retries on purpose (a provider
  * that is down for a moment): those are rethrown without a Sentry event, and only a job
@@ -110,7 +113,8 @@ export const instrumentedBatch = <TJob extends InstrumentedJob>(
       await run(job);
     } catch (error) {
       if (!options.expectedRetry?.(error)) captureJobFailure(queue, job, error);
-      throw error;
+      // pg-boss saves what is thrown here, whole, as the job's `output`.
+      throw scrubDatabaseError(error);
     }
   }
 

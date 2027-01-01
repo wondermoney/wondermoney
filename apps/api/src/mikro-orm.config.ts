@@ -23,6 +23,10 @@ import { ExtendedEntityRepository } from './database/repositories/_ExtendedEntit
  */
 const MIGRATION_SNAPSHOT_NAME = '.snapshot-wmdb';
 
+// The ORM's own calls are the first 15 frames or so of a failed flush: with V8's ten, its stack names none
+// of our functions. Set here because whatever opens the database loads this file: API, worker, scripts.
+Error.stackTraceLimit = 20;
+
 /**
  * Build a MikroORM options object from a pre-validated configuration source.
  *

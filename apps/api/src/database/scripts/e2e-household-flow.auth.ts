@@ -33,6 +33,7 @@
  */
 import { pathToFileURL } from 'node:url';
 
+import { scriptFailure } from '@app/database/utils/script-failure';
 import { loadDotenv } from '@config/load-dotenv';
 import { checkLocalDbTarget, checkLocalHttpUrl, checkLocalPsqlEnv } from '@config/local-db-guard';
 
@@ -139,7 +140,7 @@ if (executedAsScript) {
   try {
     await main();
   } catch (error) {
-    console.error(`e2e auth helper: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(...scriptFailure(error, 'e2e auth helper:'));
     process.exit(1);
   }
 }

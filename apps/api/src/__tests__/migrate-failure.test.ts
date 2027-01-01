@@ -25,6 +25,10 @@ describe('what a failed migration prints', () => {
     expect(output).not.toContain('Corner Shop');
   });
 
+  it('keeps why the database would not let it in', () => {
+    expect(printed(driver('password authentication failed for user "wonder"', { code: '28P01', severity: 'FATAL' }))).toContain('[migrate] failed password authentication failed for user "wonder"');
+  });
+
   it('keeps the way out that a migration words for whoever upgrades', () => {
     expect(printed(new DriverException(driver('Go back to WonderMoney 1.32, then upgrade again.', { code: 'P0001' })))).toContain('[migrate] failed Go back to WonderMoney 1.32, then upgrade again.');
   });

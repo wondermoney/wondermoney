@@ -106,8 +106,9 @@ describe('a write the database refuses', () => {
     for (const report of [log, sentry]) {
       expect(report).not.toMatch(ROW);
       expect(report).toContain('code 23514, table transaction, constraint transaction_refused_check');
-      // V8 keeps ten frames, which for a refused flush are all the ORM's; the route says the rest.
       expect(report).toContain('ChangeSetPersister.persistNewEntity');
+      // Past the ORM's own calls, the function of ours that saved.
+      expect(report).toContain('controller/account/transactions.ts');
       expect(report).toMatch(/\/v1\/account\/\d+\/transaction/u);
     }
     expect(events()).toHaveLength(1);
