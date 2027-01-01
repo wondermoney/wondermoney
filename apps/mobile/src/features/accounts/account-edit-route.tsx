@@ -1,4 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo } from 'react-native'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
@@ -14,6 +17,7 @@ import { useAccountShares, useAccountSharesMutation } from './use-account-shares
 import { useCreditCardMutation } from './use-credit-card-mutation'
 
 export function AccountEditRoute() {
+  const { t } = useTranslation()
   const params = useLocalSearchParams<{ accountId?: string | string[] }>()
   const accountId = parseAccountId(params.accountId)
   const detail = useAccount(accountId)
@@ -25,6 +29,8 @@ export function AccountEditRoute() {
   const members = useHouseholdMembers()
   const router = useRouter()
   const guard = useDiscardGuard({ busy: mutation.isPending || creditCardMutation.isPending || deleteMutation.isPending || sharesMutation.isPending, copy: 'accountEdit' })
+  // The household owner can hide another member's account from themselves.
+  const hiddenFromViewer = useRef(false)
   let state: AccountEditViewState
 
   if (detail.isInvalidId) state = { status: 'invalid-id' }
@@ -50,11 +56,11 @@ export function AccountEditRoute() {
   else state = { status: 'error' }
 
   const sharing: AccountSharingViewState = shares.data
-    ? { status: 'loaded', shares: shares.data }
+    ? { status: 'loaded', shares: shares.data, isOld: !shares.isFetchedAfterMount }
     : shares.isUnsupported ? { status: 'unsupported' }
       : shares.isLoading ? { status: 'loading' } : { status: 'error' }
 
-  const back = () => accountId === null
+  const back = () => accountId === null || hiddenFromViewer.current
     ? router.replace('/accounts' as Href)
     : router.replace({ pathname: '/accounts/[accountId]', params: { accountId: String(accountId) } })
 
@@ -69,10 +75,20 @@ export function AccountEditRoute() {
     sharing={sharing}
     sharingPending={sharesMutation.isPending}
     onRetrySharing={() => { void shares.refetch() }}
-    onSaveSharing={async (value) => { if (accountId === null) return; await sharesMutation.mutateAsync({ accountId, value }) }}
+    onSaveSharing={async (value) => {
+      if (accountId === null) return
+      const saved = await sharesMutation.mutateAsync({ accountId, value })
+      hiddenFromViewer.current = saved.members.some((member) => member.appuserKey === members.viewerAppuserKey && member.access === 'hidden')
+    }}
     multiMember={members.multiMember}
     onSaveAccount={async (value) => { if (accountId === null) return; await mutation.mutateAsync({ accountId, value }) }}
     onSaveCreditCard={async (value, cycleChanged) => { if (accountId === null) return; await creditCardMutation.mutateAsync({ accountId, value, cycleChanged }) }}
+    onSaved={() => {
+      guard.release()
+      // The form closes on a save. Queued, so that the page it closes to doesn't cut it off.
+      AccessibilityInfo.announceForAccessibilityWithOptions(t('accountEdit.saved'), { queue: true })
+      back()
+    }}
     onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); guard.release(); router.replace('/accounts' as Href) }}
   />
 }

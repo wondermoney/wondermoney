@@ -20,14 +20,15 @@ import {
   updateManualAsset,
   updateManualAssetValuation,
 } from '@controller/manual-asset';
+import { savedOnce } from '@middleware/request-key';
 
 const router = express.Router();
 
 router.get('/', listManualAssets);
-router.post('/', createManualAsset);
-router.post('/import', importManualAssets);
+router.post('/', savedOnce(), createManualAsset);
+router.post('/import', savedOnce(), importManualAssets);
 // Crypto wallets: manual assets valued from public addresses (`controller/crypto-wallet.ts`).
-router.post('/crypto-wallets', createCryptoWallet);
+router.post('/crypto-wallets', savedOnce(), createCryptoWallet);
 router.post('/:manualAssetId/addresses', addWalletAddress);
 router.patch('/:manualAssetId/addresses/:addressId', updateWalletAddress);
 router.delete('/:manualAssetId/addresses/:addressId', removeWalletAddress);

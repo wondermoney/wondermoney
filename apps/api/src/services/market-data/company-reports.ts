@@ -9,7 +9,7 @@ import { CompanyReport } from '@entity/CompanyReport';
 import logger from '@utils/logger';
 
 import { MarketDataProviderError } from './errors';
-import type { CompanyReports } from './providers/types';
+import { type CompanyReports, hasStatements, isEmptyReport, type ReportPart } from './providers/types';
 import { marketData, type MarketDataAnswer } from './registry';
 
 const MINUTE = 60_000;
@@ -19,6 +19,29 @@ export type SavedReport = MarketDataAnswer<CompanyReports> & { fetchedAt: Date }
 
 function saved(row: CompanyReport): SavedReport | undefined {
   return row.answer && row.fetchedAt ? { ...row.answer, fetchedAt: row.fetchedAt } : undefined;
+}
+
+/** When this part of a report was fetched: earlier than the report when a later reply came without it. */
+export const partFetchedAt = ({ fetchedAt, value }: SavedReport, part: ReportPart): string => value.keptSince?.[part] ?? fetchedAt.toISOString();
+
+/** The reply, with the saved parts it lacks. Yahoo leaves one out now and then. */
+function keepMissingParts(reply: CompanyReports, last: SavedReport): CompanyReports {
+  const missing: ReportPart[] = [];
+  if (!reply.figures && last.value.figures) missing.push('figures');
+  if (!reply.profile && last.value.profile) missing.push('profile');
+  // One currency stands for both statements, so a saved one in another currency can't go beside a new one.
+  const newStatements = hasStatements(reply);
+  if (!newStatements || reply.currency === last.value.currency) {
+    if (!reply.earnings.length && last.value.earnings.length) missing.push('earnings');
+    if (!reply.financials.length && last.value.financials.length) missing.push('financials');
+  }
+  if (!missing.length) return reply;
+  return {
+    ...reply,
+    ...Object.fromEntries(missing.map((part) => [part, last.value[part]])),
+    currency: newStatements ? reply.currency : last.value.currency,
+    keptSince: Object.fromEntries(missing.map((part) => [part, partFetchedAt(last, part)])),
+  };
 }
 
 /** Claim one lookup across API replicas and worker ticks, without holding a connection during HTTP.
@@ -41,10 +64,11 @@ async function fetchReport(symbol: string, claim: string, previous: CompanyRepor
   let answer: MarketDataAnswer<CompanyReports>;
   try {
     answer = await marketData().reports(symbol);
-    // Yahoo can return a successful but empty summary during an outage.
-    const last = previous?.answer?.value;
-    if (last && (last.earnings.length || last.financials.length) && !answer.value.earnings.length && !answer.value.financials.length) {
-      throw new MarketDataProviderError(answer.provider, 'parse_error', 'Previously available company report was empty');
+    const last = previous && saved(previous);
+    if (last && !isEmptyReport(last.value)) {
+      // Yahoo can return a successful but empty summary during an outage.
+      if (isEmptyReport(answer.value)) throw new MarketDataProviderError(answer.provider, 'parse_error', 'Previously available company report was empty');
+      answer = { ...answer, value: keepMissingParts(answer.value, last) };
     }
   } catch (error) {
     const failures = previous?.nextAttemptAt ? previous.failures + 1 : 1;
@@ -64,6 +88,12 @@ async function fetchReport(symbol: string, claim: string, previous: CompanyRepor
     if (current) return saved(current) ?? { ...answer, fetchedAt };
   }
   return { ...answer, fetchedAt };
+}
+
+/** The last good report, however old, without asking for a new one. */
+export async function savedCompanyReport(symbol: string): Promise<SavedReport | undefined> {
+  const row = await DI.em.findOne(CompanyReport, { deletedAt: null, symbol: symbol.trim().toUpperCase() }, { disableIdentityMap: true });
+  return row ? saved(row) : undefined;
 }
 
 /** A visitor can populate any ticker. A stale hit stays available while a refresh or retry is pending. */

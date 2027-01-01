@@ -2,7 +2,7 @@ import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { roundedUnits } from '@wondermoney/shared/decimal'
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 /**
  * Installment plans on a credit card (`/v1/installment-plans`). A plan stores its schedule as rows
@@ -154,7 +154,7 @@ export function createInstallmentPlanDetailEndpoint(planId: number) {
   })
 }
 
-export const createInstallmentPlanEndpoint = writeEndpoint({
+export const createInstallmentPlanEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/installment-plans',
   schema: installmentPlanDetailResponseSchema,

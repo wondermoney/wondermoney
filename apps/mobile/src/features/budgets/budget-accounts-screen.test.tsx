@@ -77,6 +77,38 @@ describe('BudgetAccountsScreen', () => {
     expect(view.getByRole('button', { name: 'Saving…' }).props.accessibilityState.disabled).toBe(true)
   })
 
+  it('holds Save after a failed refresh, and then keeps the ticks together with an account linked meanwhile', async () => {
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen({ refreshFailed: true })
+    const again = (next: Partial<typeof props>) => view.rerender(<I18nextProvider i18n={i18n}><BudgetAccountsScreen {...props} {...next} /></I18nextProvider>)
+    const save = () => view.getByRole('button', { name: 'Save linked accounts' })
+    expect(view.getAllByRole('alert')).toHaveLength(1)
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    expect(save()).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRefresh).toHaveBeenCalledTimes(1)
+
+    await again({ linkedIds: [9, 10], refreshFailed: false, refreshing: true })
+    expect(save()).toBeDisabled()
+    await again({ linkedIds: [9, 10], refreshFailed: false })
+    expect(view.queryByRole('alert')).toBeNull()
+    for (const name of ['Daily account', 'Unnamed account', 'Savings']) expect(view.getByRole('checkbox', { name })).toBeChecked()
+    await fireEvent.press(save())
+    expect(props.onSubmit).toHaveBeenCalledWith([9, 10, 11])
+  })
+
+  it('saves no change for a tick that was put back, whatever somebody else linked meanwhile', async () => {
+    const i18n = await initMobileI18n('en')
+    const { props, view } = await renderScreen()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Savings' }))
+    await view.rerender(<I18nextProvider i18n={i18n}><BudgetAccountsScreen {...props} linkedIds={[9, 11]} /></I18nextProvider>)
+    expect(view.getByRole('checkbox', { name: 'Savings' })).toBeChecked()
+    await fireEvent.press(view.getByRole('checkbox', { name: 'Unnamed account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save linked accounts' }))
+    expect(props.onSubmit).toHaveBeenCalledWith([9, 11, 10])
+  })
+
   it('explains an empty account list without inventing accounts', async () => {
     const { view } = await renderScreen({ accounts: [], linkedIds: [] })
     expect(view.getByText('No accounts are available to link')).toBeOnTheScreen()

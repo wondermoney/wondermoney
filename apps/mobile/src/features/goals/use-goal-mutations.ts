@@ -1,10 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, type QueryClient, type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
-import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
@@ -17,11 +18,14 @@ import {
   createGoalRestoreEndpoint,
   goalMetadataWriteSchema,
   goalReserveWriteSchema,
+  type GoalActivityDto,
+  type GoalActivityResponseDto,
   type GoalMetadataWrite,
+  type GoalsResponseDto,
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
-export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'network-ambiguous' | 'invalid-response' | 'general'
+export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unsent' | 'network-ambiguous' | 'invalid-response' | 'refused' | 'general'
 
 export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (!(error instanceof ApiError)) return 'general'
@@ -31,10 +35,51 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'cancelled') return 'cancelled'
-  if (isUnsentWrite(error)) return 'general'
+  if (isUnsentWrite(error)) return 'unsent'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
-  return 'general'
+  return mayHaveBeenSaved(error) ? 'general' : 'refused'
+}
+
+const shownActivities = (queryClient: QueryClient, epochId: number, goalId: number): GoalActivityDto[] | undefined => (
+  queryClient.getQueryData<InfiniteData<GoalActivityResponseDto>>(goalActivityKey(epochId, goalId))?.pages?.flatMap(({ activities }) => activities)
+)
+
+const listedAmount = (queryClient: QueryClient, epochId: number, goalId: number): number | undefined => (
+  queryClient.getQueryData<GoalsResponseDto>(archivedGoalsKey(epochId))?.goals?.find(({ goalKey }) => goalKey === goalId)?.summary.availableAmount
+)
+
+/**
+ * Notes what is shown of the goal before money is moved. What it returns says whether the money shows
+ * since.
+ *
+ * - The goal's page shows its activity: a new entry of this kind and amount. The API sends the newest
+ *   first, a page at a time, so an entry older than the last one loaded now may only have been loaded
+ *   later: that one doesn't count.
+ * - The Goals page shows no activity, but reads what each goal holds just before it assigns: that has
+ *   changed by this amount. An older list doesn't count, as it may lack changes from before.
+ */
+function lookForMoney(queryClient: QueryClient, epochId: number, { amount, goalId, kind }: { amount: number; goalId: number; kind: 'assign' | 'move-out' }): () => boolean {
+  const readAt = (queryKey: QueryKey) => queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0
+  const before = shownActivities(queryClient, epochId, goalId)
+  const known = new Set(before?.map(({ goalActivityKey: id }) => id))
+  const oldest = Math.min(...(before ?? []).map(({ occurredAt }) => Date.parse(occurredAt)))
+  const type = kind === 'assign' ? 'assigned' : 'moved_out'
+  const isInActivity = () => before !== undefined && (shownActivities(queryClient, epochId, goalId)?.some((entry) => (
+    entry.type === type && entry.amount === amount && !known.has(entry.goalActivityKey)
+      && (before.length === 0 || Date.parse(entry.occurredAt) > oldest)
+  )) ?? false)
+
+  const held = !before || readAt(archivedGoalsKey(epochId)) > readAt(goalActivityKey(epochId, goalId))
+    ? listedAmount(queryClient, epochId, goalId)
+    : undefined
+  const change = kind === 'assign' ? amount : -amount
+  const isInList = () => {
+    const now = listedAmount(queryClient, epochId, goalId)
+    // Amounts have up to four decimals, which a sum of two numbers only comes close to.
+    return held !== undefined && now !== undefined && Math.abs(now - held - change) < 0.00005
+  }
+  return () => isInActivity() || isInList()
 }
 
 type GoalMutation =
@@ -48,6 +93,7 @@ export function useGoalMutations() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useGoalMutations requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const takesCurrency = useConfirmedFeature((features) => features.goalAmountCurrency)
   const takesNote = useConfirmedFeature((features) => features.goalMoneyNotes)
   const goalLocks = useRef(new Map<number, symbol>())
@@ -109,10 +155,17 @@ export function useGoalMutations() {
           ...(reserveMutation.note ? { note: reserveMutation.note } : {}),
         })
         const endpoint = reserveMutation.kind === 'assign' ? createGoalAssignEndpoint(reserveMutation.goalId) : createGoalMoveOutEndpoint(reserveMutation.goalId)
-        return await runtime.apiClient.write(endpoint, { body, commit })
+        return await keyedWrite(runtime.apiClient, endpoint, {
+          body,
+          commit,
+          untilSeen: { epochId: runtime.epochId, lookFor: () => lookForMoney(queryClient, runtime.epochId, { ...reserveMutation, amount: body.amount }) },
+          lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId), archivedGoalsKey(runtime.epochId)],
+        })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
-        if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {
+        // Money can be counted twice, so any answer that leaves it open locks the goal until it is read again.
+        const mustRead = reserveWrite ? mayHaveBeenSaved(error) : error instanceof ApiError && error.code === 'network' && !isUnsentWrite(error)
+        if (mustRead) {
           unknownGoals.current.add(mutation.goalId)
           setLockVersion((version) => version + 1)
         }

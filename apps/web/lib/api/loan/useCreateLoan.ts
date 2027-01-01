@@ -12,7 +12,8 @@ const useCreateLoan = () => {
 
   return useAdditiveMutation({
     lists: [loanKeys.all],
-    mutationFn: (payload: CreateLoanRequest) => api.post(`/v1/loan`, payload),
+    mutationFn: (payload: CreateLoanRequest, keyed) =>
+      api.post(`/v1/loan`, payload, keyed),
     onSuccess: () => {
       void invalidateAfterLoanChange(queryClient);
     },

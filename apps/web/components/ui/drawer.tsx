@@ -1,6 +1,9 @@
+"use client";
+
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
+import { useOpening } from "@/lib/hooks/use-opening";
 import { cn } from "@/lib/utils";
 
 import { InsideDialog } from "./inside-dialog";
@@ -12,6 +15,7 @@ const Drawer = ({
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
     {...props}
+    onOpenChange={useOpening(props)}
   />
 );
 Drawer.displayName = "Drawer";

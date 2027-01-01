@@ -1,8 +1,10 @@
-import type { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
+import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { CompanyReport } from '@entity/CompanyReport';
+import { cacheJson, createResponseCache } from '@middleware/response-cache';
 import { clearMarketDataMemos, EMPTY_LISTING_TTL_MS, LISTING_TTL_MS, QUOTE_TTL_MS } from '@service/market-data/market-data-memo';
 import { BadGatewayError, BadRequestError, GatewayTimeoutError, NotFoundError } from '@utils/errors';
 
@@ -43,6 +45,8 @@ describe('financial-markets controller (stable DTOs)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearMarketDataMemos();
+    // Company reports are saved in PostgreSQL: only their own tests have a database.
+    vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
   });
 
   afterEach(() => {
@@ -51,12 +55,8 @@ describe('financial-markets controller (stable DTOs)', () => {
   });
 
   describe('getCompanyInformation', () => {
-    // This endpoint fetches from EODHD search; the Fundamentals-tier fields (beta, ceo, description, etc.) are not
-    // available from search results and are always null — a deliberate
-    // degradation, not a bug. price/changePercentage come from a separate
-    // real-time quote call (see the dedicated tests below) — here
-    // getQuote is unmocked, so that call throws and both fields fall back to
-    // null, same as their eventual "quote unavailable" behavior in prod.
+    // The listing comes from EODHD search and price and changePercentage from a real-time quote,
+    // which the first tests here go without. What the company does is tested with its report below.
     it('returns a reduced company-information DTO sourced from an exact EODHD symbol match', async () => {
       const { getCompanyInformation } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([
@@ -126,8 +126,7 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
 
     // Explorer (this endpoint) and Watchlist (getQuote below) must derive
-    // "current price" from the same call. price/changePercentage are not
-    // Fundamentals-gated like beta/ceo/description, so this endpoint sources
+    // "current price" from the same call, so this endpoint sources
     // them from the same real-time quote call getQuote uses, rather than
     // leaving them null and letting the frontend fall back to a last-close
     // figure from historical EOD data.
@@ -208,6 +207,7 @@ describe('financial-markets controller (stable DTOs)', () => {
 
   describe('Yahoo company reports', () => {
     const db = useTestDatabase();
+    beforeEach(() => vi.stubEnv('MARKET_DATA_PROVIDERS', undefined));
 
     it('reuses the saved report after the API restarts', async () => {
       const { getFinancials } = await import('../financial-markets');
@@ -241,7 +241,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       await Promise.all([getFinancials(req, annual.res), getEarnings(req, quarterly.res)]);
       await getEarnings(req, fakeRes().res);
       expect(quoteSummary).toHaveBeenCalledTimes(1);
-      expect(quoteSummary).toHaveBeenCalledWith('ACME.DE', { modules: ['earnings'] }, expect.anything());
+      expect(quoteSummary).toHaveBeenCalledWith('ACME.DE', { modules: expect.arrayContaining(['earnings', 'summaryDetail', 'assetProfile']) }, expect.anything());
       const common = { currency: 'EUR', source: { asOf: expect.any(String), provider: 'yahoo' }, symbol: 'ACME.XETRA' };
       expect(annual.json).toHaveBeenCalledWith({ ...common, financials: [
         { grossProfit: null, netIncome: 42, operatingIncome: null, period: '2025', revenue: 100 },
@@ -251,6 +251,144 @@ describe('financial-markets controller (stable DTOs)', () => {
         { date: null, eps: 0, epsEstimated: null, periodEnd: '2026-03-31', revenue: null, revenueEstimated: null },
         { date: '2026-02-01', eps: -1, epsEstimated: 0, periodEnd: '2025-12-31', revenue: null, revenueEstimated: null },
       ] });
+    });
+
+    describe('key figures and profile', () => {
+      /** As Yahoo answers for a company it knows, in the parts we read (and one we don't). */
+      const summary = (overrides: Record<string, unknown> = {}) => ({
+        assetProfile: { companyOfficers: [{ name: 'Example Person' }], fullTimeEmployees: 21_000, industry: 'Grocery Stores', longBusinessSummary: 'Example plc sells groceries.', sector: 'Consumer Defensive', website: 'https://example.test' },
+        calendarEvents: { earnings: { earningsDate: [Date.parse('2099-02-25T07:00:00Z') / 1000] } },
+        defaultKeyStatistics: { trailingEps: 4.36 },
+        summaryDetail: { averageVolume: 3_904_585, beta: 2.413, currency: 'USD', dividendYield: 0.0098, fiftyTwoWeekHigh: 399.9, fiftyTwoWeekLow: 140.3, marketCap: 2_178_442_496, trailingPE: 24.28 },
+        ...overrides,
+      });
+      const at = (ticker: string) => ({ params: { ticker } }) as unknown as Request;
+      const figuresOf = async (ticker: string) => {
+        const { getFundamentals } = await import('../financial-markets');
+        const { json, res } = fakeRes();
+        await getFundamentals(at(ticker), res);
+        return json.mock.calls[0]?.[0] as Record<string, unknown>;
+      };
+
+      it('come from the lookup the charts share', async () => {
+        const { getCompanyInformation, getFinancials } = await import('../financial-markets');
+        eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Country: 'USA', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        quoteSummary.mockResolvedValueOnce(summary());
+        const info = fakeRes();
+        const [figures] = await Promise.all([figuresOf('ACME'), getCompanyInformation(at('ACME'), info.res), getFinancials(at('ACME'), fakeRes().res)]);
+        expect(quoteSummary).toHaveBeenCalledTimes(1);
+        expect(figures).toEqual({
+          avgVolume: 3_904_585, beta: 2.413, dividendYield: 0.0098, earningsPerShare: 4.36, fiftyTwoWeekHigh: 399.9, fiftyTwoWeekLow: 140.3,
+          marketCap: 2_178_442_496, nextEarningsDate: '2099-02-25', pegRatio: null, peRatio: 24.28, priceToBook: null, priceToSales: null, roe: null,
+          source: { asOf: expect.any(String), provider: 'yahoo' }, symbol: 'ACME',
+        });
+        expect(info.json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({
+          beta: 2.413, ceo: null, description: null, employees: 21_000, image: null,
+          industry: 'Grocery Stores', name: 'Acme Inc', sector: 'Consumer Defensive', website: 'https://example.test',
+        }) });
+      });
+
+      it('give earnings per share in pence where the price is', async () => {
+        quoteSummary.mockResolvedValueOnce(summary({ defaultKeyStatistics: { trailingEps: -0.3 }, summaryDetail: { currency: 'GBp', fiftyTwoWeekLow: 140.3 } }));
+        expect(await figuresOf('ACME.LSE')).toMatchObject({ earningsPerShare: -30, fiftyTwoWeekLow: 140.3, peRatio: null });
+      });
+
+      it('keep a fund’s yield and leave out what it does not have', async () => {
+        quoteSummary.mockResolvedValueOnce({ assetProfile: {}, calendarEvents: {}, summaryDetail: { currency: 'USD', yield: 0.0042 } });
+        expect(await figuresOf('FUND')).toMatchObject({ dividendYield: 0.0042, earningsPerShare: null, nextEarningsDate: null });
+      });
+
+      it('leave out a figure in an unknown form without losing the others or the charts', async () => {
+        quoteSummary.mockResolvedValueOnce(summary({
+          assetProfile: { industry: 7, sector: 'Consumer Defensive', website: 'javascript:alert(1)' },
+          calendarEvents: { earnings: { earningsDate: 'soon' } },
+          earnings: { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } },
+          summaryDetail: { beta: {}, marketCap: 5 },
+        }));
+        const { getCompanyInformation, getFinancials } = await import('../financial-markets');
+        expect(await figuresOf('ACME')).toMatchObject({ beta: null, marketCap: 5, nextEarningsDate: null });
+        const financials = fakeRes();
+        await getFinancials(at('ACME'), financials.res);
+        expect(financials.json).toHaveBeenCalledWith(expect.objectContaining({ financials: [expect.objectContaining({ revenue: 10 })] }));
+        const info = fakeRes();
+        eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        await getCompanyInformation(at('ACME'), info.res);
+        expect(info.json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ industry: null, sector: 'Consumer Defensive', website: null }) });
+      });
+
+      it('never call an earnings day that has passed the next one', async () => {
+        quoteSummary.mockResolvedValueOnce(summary({ calendarEvents: { earnings: { earningsDate: [new Date('2026-01-28')] } } }));
+        expect(await figuresOf('ACME')).toMatchObject({ nextEarningsDate: null });
+      });
+
+      it('are not covered for a symbol without any, in a report saved before them, or without a provider for them', async () => {
+        quoteSummary.mockResolvedValueOnce({});
+        await expect(figuresOf('NONE')).rejects.toBeInstanceOf(NotFoundError);
+        await expect(figuresOf('TEST.UNKNOWN')).rejects.toBeInstanceOf(NotFoundError);
+        const em = db.em();
+        em.create(CompanyReport, { answer: { provider: 'yahoo', value: { currency: null, earnings: [], financials: [] } }, fetchedAt: new Date(), symbol: 'SAVED' }, { partial: true });
+        await em.flush();
+        await expect(figuresOf('SAVED')).rejects.toBeInstanceOf(NotFoundError);
+        vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
+        await expect(figuresOf('ACME')).rejects.toBeInstanceOf(NotFoundError);
+        expect(quoteSummary).toHaveBeenCalledTimes(1);
+      });
+
+      /** /info behind the route's cache of an hour. */
+      const infoApp = async () => {
+        const { getCompanyInformation } = await import('../financial-markets');
+        const app = express();
+        app.get('/:ticker', cacheJson(createResponseCache('info-test', { maxBytes: 1024 * 1024, maxEntries: 10 }), 3600_000, (req) => String(req.params['ticker'])), getCompanyInformation);
+        return () => request(app).get('/ACME');
+      };
+      const keptFor = ({ headers }: { headers: Record<string, string> }) => Number(/max-age=(\d+)/.exec(headers['cache-control'] ?? '')?.[1]);
+
+      it('never hold back the name and price, and an answer without them is asked for again minutes later', async () => {
+        const info = await infoApp();
+        eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        eodhdMocks.getQuote.mockResolvedValue({ change_p: 1, close: 10 });
+        quoteSummary.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
+        const first = await info();
+        expect(first.body).toEqual({ companyInformation: expect.objectContaining({ employees: null, name: 'Acme Inc', price: 10 }) });
+        expect(keptFor(first)).toBe(300);
+        await info();
+        expect(eodhdMocks.getQuote).toHaveBeenCalledTimes(1);
+      });
+
+      it('come from the saved report while its renewal is slow', async () => {
+        const info = await infoApp();
+        eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        quoteSummary.mockResolvedValueOnce(summary());
+        await figuresOf('ACME');
+        await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: new Date(Date.now() - 13 * 3600_000) });
+        const renewal = Promise.withResolvers<unknown>();
+        quoteSummary.mockReturnValueOnce(renewal.promise);
+        const late = await info();
+        expect(late.body).toEqual({ companyInformation: expect.objectContaining({ beta: 2.413, sector: 'Consumer Defensive' }) });
+        expect(keptFor(late)).toBe(300);
+        renewal.resolve(summary({ summaryDetail: { beta: 3 } }));
+        await vi.waitFor(async () => { expect(await figuresOf('ACME')).toMatchObject({ beta: 3 }); });
+      }, 15_000);
+
+      it('say when they were fetched, not when a later reply without them was', async () => {
+        const { getFinancials } = await import('../financial-markets');
+        const earnings = { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } };
+        quoteSummary.mockResolvedValueOnce(summary({ earnings })).mockResolvedValueOnce({ earnings });
+        await figuresOf('ACME');
+        const old = new Date(Date.now() - 13 * 3600_000);
+        await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: old });
+        expect(await figuresOf('ACME')).toMatchObject({ beta: 2.413, source: { asOf: old.toISOString() } });
+        const financials = fakeRes();
+        await getFinancials(at('ACME'), financials.res);
+        const { source } = financials.json.mock.calls[0]?.[0] as { source: { asOf: string } };
+        expect(Date.parse(source.asOf)).toBeGreaterThan(Date.now() - 60_000);
+        expect(quoteSummary).toHaveBeenCalledTimes(2);
+      });
+
+      it('rejects a malformed ticker before contacting Yahoo', async () => {
+        await expect(figuresOf('')).rejects.toBeInstanceOf(BadRequestError);
+        expect(quoteSummary).not.toHaveBeenCalled();
+      });
     });
 
     it('never sends unsupported exchange codes or crypto pairs as US listings', async () => {
@@ -411,28 +549,6 @@ describe('financial-markets controller (stable DTOs)', () => {
       const req = { params: { ticker: 'ZZZINVALID' } } as unknown as Request;
 
       await expect(getQuote(req, res)).rejects.toThrow('not found');
-    });
-  });
-
-  describe('getFundamentals (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
-      const { getFundamentals } = await import('../financial-markets');
-      const { res } = fakeRes();
-      const req = { params: { ticker: 'AAPL' } } as unknown as Request;
-
-      await expect(getFundamentals(req, res)).rejects.toBeInstanceOf(NotFoundError);
-      expect(eodhdMocks.search).not.toHaveBeenCalled();
-      expect(eodhdMocks.getQuote).not.toHaveBeenCalled();
-      expect(eodhdMocks.getEndOfDayPrices).not.toHaveBeenCalled();
-      expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
-    });
-
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
-      const { getFundamentals } = await import('../financial-markets');
-      const { res } = fakeRes();
-      const req = { params: { ticker: '' } } as unknown as Request;
-
-      await expect(getFundamentals(req, res)).rejects.toBeInstanceOf(BadRequestError);
     });
   });
 
@@ -751,6 +867,7 @@ describe('provider calls behind a ticker quote', () => {
     vi.setSystemTime(T0);
     // EODHD set up, so it is the server's first search provider and its listings are kept a week.
     vi.stubEnv('EODHD_API_KEY', 'test-key');
+    vi.stubEnv('MARKET_DATA_PROVIDERS', 'eodhd');
     eodhdMocks.getQuote.mockImplementation((ticker: string) => Promise.resolve(quoteOf(ticker)));
     eodhdMocks.search.mockResolvedValue([listing('AAPL', 'US', 'USD')]);
   });

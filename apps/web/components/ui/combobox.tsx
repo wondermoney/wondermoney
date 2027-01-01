@@ -211,6 +211,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
           <PopoverTrigger asChild>
             <FormControl>
               <Button
+                ref={ref}
                 type="button"
                 variant="input"
                 role="combobox"
@@ -269,6 +270,7 @@ export const ComboBoxForm = forwardRef<HTMLButtonElement, WithFormFieldProps>(
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>
           <Button
+            ref={ref}
             type="button"
             variant="input"
             role="combobox"

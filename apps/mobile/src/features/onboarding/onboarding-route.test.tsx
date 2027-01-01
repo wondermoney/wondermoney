@@ -1,5 +1,7 @@
 import { act, render } from '@testing-library/react-native'
 
+import { FirstScreenContext } from '@/features/root/first-screen'
+
 import type { OnboardingScreenProps } from './onboarding-screen'
 import type { OnboardingProgress } from './onboarding-progress'
 import { OnboardingRoute } from './onboarding-route'
@@ -14,6 +16,9 @@ let mockSearchParams: { resume?: string } = {}
 let mockFileStorage = true
 let mockFocused = true
 let mockPrincipalId = 'person'
+let mockHasRuntime = true
+let mockCredentialLoading = false
+const mockReadCredential = jest.fn(() => ({ isLoading: mockCredentialLoading }))
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockSearchParams,
@@ -22,7 +27,9 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 5, principalId: mockPrincipalId } }),
+  useProductRuntime: () => ({
+    runtime: mockHasRuntime ? { epochId: 5, principalId: mockPrincipalId } : null,
+  }),
 }))
 
 const makeBootstrap = (onboarding: Record<string, unknown>) => ({
@@ -48,9 +55,13 @@ let mockLoadedBootstrap = makeBootstrap({})
 
 jest.mock('@/lib/server/use-instance', () => ({
   useConfirmedFeature: (select: (features: { fileStorage: boolean }) => boolean) => select({ fileStorage: mockFileStorage }),
+  useInstanceBankSyncCredentials: () => 'user',
 }))
 
-jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => ({ status: 'credential-required', sharedUnavailable: false }) }))
+jest.mock('@/features/banking/use-enable-banking-setup', () => ({
+  useEnableBankingCredential: () => mockReadCredential(),
+}))
+jest.mock('@/features/self/use-self-resource', () => ({ useProfile: () => ({ isLoading: false }) }))
 jest.mock('./use-onboarding-bootstrap', () => ({
   useOnboardingBootstrap: () => mockLoadedBootstrap,
 }))
@@ -85,6 +96,43 @@ jest.mock('./onboarding-screen', () => ({
     return null
   },
 }))
+
+describe('OnboardingRoute session transitions', () => {
+  afterEach(() => {
+    mockHasRuntime = true
+    mockCredentialLoading = false
+  })
+
+  it('clears onboarding when the runtime goes away and waits for credentials on return', async () => {
+    mockLoadedBootstrap = makeBootstrap({})
+    const reportReady = jest.fn()
+    const route = () => (
+      <FirstScreenContext.Provider value={reportReady}>
+        <OnboardingRoute />
+      </FirstScreenContext.Provider>
+    )
+    const view = await render(route())
+    expect(reportReady).toHaveBeenCalledTimes(1)
+    reportReady.mockClear()
+    mockReadCredential.mockClear()
+    capturedOnCreateAccount = undefined
+
+    mockHasRuntime = false
+    await view.rerender(route())
+    expect(capturedOnCreateAccount).toBeUndefined()
+    expect(mockReadCredential).not.toHaveBeenCalled()
+    expect(reportReady).not.toHaveBeenCalled()
+
+    mockHasRuntime = true
+    mockCredentialLoading = true
+    await view.rerender(route())
+    expect(reportReady).not.toHaveBeenCalled()
+
+    mockCredentialLoading = false
+    await view.rerender(route())
+    expect(reportReady).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('OnboardingRoute — leaving a journey the user no longer needs', () => {
   beforeEach(() => {

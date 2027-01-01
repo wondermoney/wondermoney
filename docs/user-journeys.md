@@ -235,6 +235,7 @@ flowchart TD
 | The first sync after connecting failed | [Bank recovery](#bank-recovery) email an hour later for eligible failures | Nothing more |
 | The bank stopped sharing one account | [Account bank unavailable notice](#account-bank-unavailable-notice) with the date and a next step | Stays until the bank gives access again |
 | Enable Banking refused an inactive application | [Bank application inactive notice](#bank-application-inactive-notice) | They cannot connect a bank with that application |
+| Enable Banking refused a key that worked before | [Bank key refused notice](#bank-key-refused-notice) | They cannot connect a bank until they replace the key |
 | The person left the bank's page before finishing | A [notice](#bank-connection-result) only if the bank redirects them back | Nothing by email: no connection was made |
 | The key is refused or the application ID is unknown | [Bank key troubleshooting](#bank-key-troubleshooting) after the first failed check, with more help after two manual failures | Automatic retries never count |
 | The bank key was never activated | [Waiting bank key card](#waiting-bank-key-card), and the [first reminder](#first-reminder) if sign-up was recent | The key lapses after 7 days. [Bank key lapse rescue](#bank-key-lapse-rescue) can offer a statement import or a fresh key |
@@ -1504,6 +1505,7 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | [Open banking read-only notice](#open-banking-read-only-notice) | Web, mobile | Collapsed or leaving the screen |
 | [SimpleFIN setup](#simplefin-setup) | Web, mobile | Connected or closed |
 | [Bank application inactive notice](#bank-application-inactive-notice) | Web, mobile | The error clears or they leave setup |
+| [Bank key refused notice](#bank-key-refused-notice) | Web, mobile | The error clears or they leave setup |
 | [Bank key troubleshooting](#bank-key-troubleshooting) | Web, mobile | The person moves on or closes setup |
 | [Waiting bank key card](#waiting-bank-key-card) | Web, mobile | The key is active, or lapses |
 | [Statement file and column preview](#statement-file-and-column-preview) | Web, mobile | Replaced, left or reviewed |
@@ -1560,6 +1562,20 @@ A dismissal is remembered on that browser or phone, not on the account, unless t
 | Languages | All six |
 | How we know it works | With usage analytics enabled, `in_app_nudge_interacted` records `bank_app_inactive_notice` once in view and web clicks on the guide or settings where available. Mobile records no notice click. [Setup outcomes](analytics/setup-outcomes.md) treats a later Enable Banking `bank_connection_started` or `bank_connection_completed` as a proxy. Neither establishes provider reactivation. |
 | Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
+
+#### Bank key refused notice
+
+| Field | |
+|---|---|
+| Purpose | Say that Enable Banking refused the key, instead of a connection or sign-in problem |
+| Audience and conditions | Listing banks, starting a connection or a Reconnect answers `enable_banking_credential_refused` |
+| Timing and frequency | Each time the error occurs, until it clears or the person leaves the screen. A web Reconnect shows it once as a toast |
+| Never when | The request succeeds or fails for another reason |
+| Consent | None asked |
+| Action | Check the application in Enable Banking or add a new key. The web notice links to the setup guide and, outside onboarding, bank provider settings. Mobile names the web settings |
+| Languages | All six |
+| How we know it works | The server records `bank_connection_failed` with reason `authentication` for a refused start. The notice itself is not measured |
+| Code | `apps/web/components/account/BankApplicationInactiveNotice.tsx`, `apps/web/components/settings/Connections/ConnectionsTable.tsx`, `apps/mobile/src/features/banking/connect-bank-screen.tsx`, `apps/mobile/src/features/banking/use-start-bank-connection.ts` |
 
 #### Bank key troubleshooting
 

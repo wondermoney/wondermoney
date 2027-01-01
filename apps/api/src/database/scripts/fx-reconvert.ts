@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { RequestContext } from '@mikro-orm/core';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 
 export async function main(argv = process.argv.slice(2)) {
   const dryRun = parseFxReconvertArgs(argv);
@@ -34,5 +35,8 @@ function parseFxReconvertArgs(args: string[]): boolean {
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 
 if (executedAsScript) {
-  void main();
+  main().catch((error: unknown) => {
+    console.error(...scriptFailure(error, 'fx-reconvert failed:'));
+    process.exitCode = 1;
+  });
 }

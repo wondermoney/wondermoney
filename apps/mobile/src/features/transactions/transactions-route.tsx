@@ -5,6 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { effectiveMemberFilter, type AccountAttributionDto, type SpentByValue } from '@/features/household/member-attribution'
+import { useHouseholdJoins } from '@/features/household/household-joins'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
@@ -14,7 +15,8 @@ import { RuleSuggestionPrompt } from '@/features/rules/rule-suggestion-prompt'
 import type { RuleDto, RuleSuggestionDto } from '@/features/rules/rules-contract'
 import { seedRuleFromSuggestion, seedRuleFromTransaction, type RuleEditorForm } from '@/features/rules/rules-view-model'
 import { effectiveTagFilter, toTagsState, useCreateTagForPicker, useSetTransactionTags, useTags } from '@/features/tags/use-tags'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { canWriteAccount, readOnlyAccountKeys } from '@/features/accounts/account-access'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
@@ -40,7 +42,9 @@ import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
 import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transactions'
+import { useTransferAmount } from './use-transfer-amount'
 import { useReturnVisit } from '@/features/net-worth/return-visit-provider'
+import { useTransactionGone } from './use-transaction-gone'
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { usePairedEntryQuestion } from './use-paired-entry-question'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
@@ -64,6 +68,7 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'error'
   if (error.code === 'network') return 'network'
   if (error.code === 'mfa-required') { blockAccess('mfa-required'); return 'mfa' }
   // Nothing was changed: transfers are being matched.
@@ -141,12 +146,17 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const lead = useTransactionsLead({ fromDate: filters.fromDate, timeZone: filters.timeZone, toDate: filters.toDate }, !perAccount)
   const categoriesQuery = useCategories()
   const mutation = useTransactionBulkActions()
-  const deletion = useDeleteTransactions()
+  const transferAmount = useTransferAmount(query.data?.transactions)
+  const deletion = useDeleteTransactions(transferAmount)
   const pairedEntryQuestion = usePairedEntryQuestion()
   const amountMutation = useEditTransactionAmount(pairedEntryQuestion.ask)
+  const guard = useDiscardGuard({ busy: amountMutation.isPending })
+  const [keptRowId, setKeptRowId] = useState<number | null>(null)
+  const keptRow = useTransactionGone(keptRowId)
+  const household = useHouseholdJoins()
   const saveOpeningBalance = useOpeningBalance()
   const bankWaitMutation = useAnswerBankWait()
-  const transferMutation = useEditTransactionTransfer()
+  const transferMutation = useEditTransactionTransfer(transferAmount)
   const attributionMutation = useEditTransactionAttribution()
   const setSplits = useSetTransactionSplits()
   const removeSplits = useRemoveTransactionSplits()
@@ -156,7 +166,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const [matchRow, setMatchRow] = useState<TransactionViewModel | null>(null)
   const [groupShareId, setGroupShareId] = useState<number | null>(null)
   const groupAccess = useGroupAccess()
-  const { access } = useHouseholdWriteAccess()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const [focusTransactionId] = useState(() => focusParam(params))
   const transferDestinations = useTransferDestinations(accountsQuery.data?.accounts)
   const tagsMutation = useSetTransactionTags()
@@ -258,7 +268,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       return 'success'
     } catch (error) {
       if (error instanceof PairedEntryUndecided) return 'dismissed'
-      return classifyEdit(error, blockAccess)
+      const refusal = classifyEdit(error, blockAccess)
+      // Opened again, the row is the current one.
+      if (refusal === 'changed') void Promise.all([query.refetch(), keptRow.check()])
+      return refusal
     }
   }
 
@@ -378,12 +391,12 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     lead={perAccount ? undefined : lead}
     freshness={perAccount ? null : freshness}
     reportSource={source}
-    onBack={goBack}
+    onBack={() => void guard.leave(goBack)}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !scanAvailable || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
-    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch(), keptRow.check(), refetchAccess()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
     onBulkReview={(scope) => runAction({ type: 'review', ...selectionOf(scope) })}
     onAssignCategory={(scope, categoryId) => runAction({ type: 'category', categoryId, ...selectionOf(scope) })}
@@ -392,6 +405,10 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onBulkDelete={runBulkDelete}
     onDeleteOne={runDeleteOne}
     onEditAmount={runAmountEdit}
+    onEditDirtyChange={guard.setDirty}
+    onKeptRowChange={setKeptRowId}
+    keptRowGone={keptRow.gone}
+    household={household}
     tags={toTagsState(tagsQuery)}
     onSetTags={runSetTags}
     onCreateTag={createTag}

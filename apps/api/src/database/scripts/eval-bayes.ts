@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { MikroORM } from '@mikro-orm/postgresql';
 import { z } from 'zod';
 
+import { scriptFailure } from '@app/database/utils/script-failure';
 import { loadBayesTrainingSamples } from '@service/transaction/bayes-categorization.service';
 import { type BayesEvaluationSample, evaluateBayesHoldout, syntheticBayesSamples } from '@service/transaction/bayes-eval';
 
@@ -90,6 +91,6 @@ function round(value: number): number {
 
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 if (executedAsScript) void main().catch((error: unknown) => {
-  console.error(error);
+  console.error(...scriptFailure(error, 'eval-bayes failed:'));
   process.exitCode = 1;
 });

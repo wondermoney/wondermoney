@@ -1,5 +1,5 @@
-import { type Href, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
@@ -21,6 +21,7 @@ import {
 } from './portfolios-contract'
 import { mapHoldings, mapPortfolioOverview } from './portfolios-view-model'
 import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
+import { useLostPortfolio } from './use-create-portfolio'
 import { type PortfolioResourceState, usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
 import { useDividendsAvailable } from './use-dividends-available'
@@ -41,9 +42,22 @@ export function PortfoliosRoute() {
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const member = memberKeysParam(memberFilter)
   const query = usePortfolios(period, member)
+  const { needsReview, reviewList } = useLostPortfolio()
+  const isShown = useRef(false)
+  // After a portfolio without an answer this page reads its list. When it can't, it shows the failed refresh,
+  // and the next one tries again.
+  const review = async () => { await reviewList(() => isShown.current).catch(() => undefined) }
+  useFocusEffect(useCallback(() => {
+    isShown.current = true
+    if (needsReview) void review()
+    return () => { isShown.current = false }
+    // Again whenever the list was read some other way: that read can have been asked for before the portfolio was sent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsReview, query.listUpdatedAt]))
   const { signOut } = useProductRuntime()
   const router = useRouter()
-  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const dividendsAvailable = useDividendsAvailable()
   const hasPortfolios = (query.data?.portfolios.portfolios.length ?? 0) > 0
 
@@ -82,7 +96,8 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
-    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
+    if (needsReview) await review()
+    await Promise.all([refetchAccess(), query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
   }
 
   return (

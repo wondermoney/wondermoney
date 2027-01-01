@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import { accountUpdateWriteSchema, createUpdateAccountEndpoint, type AccountUpdateWrite } from './accounts-contract'
 import { accountKey, accountsKey, creditCardSummariesRootKey } from './query-keys'
@@ -16,9 +16,8 @@ export function classifyAccountWriteFailure(error: unknown): AccountWriteFailure
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
-  if (error.code === 'network') return 'network-ambiguous'
+  if (mayHaveBeenSaved(error)) return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
-  if (error.code === 'invalid-response') return 'invalid'
   return 'general'
 }
 

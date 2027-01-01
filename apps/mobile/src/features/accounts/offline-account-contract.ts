@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint } from '@/lib/api/runtime-schema'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 
 export const OFFLINE_ACCOUNT_BALANCE_MAX = 999_999_999_999
@@ -50,7 +50,7 @@ export const accountFinancialInstitutionsEndpoint = readEndpoint({
   schema: accountFinancialInstitutionsResponseSchema,
 })
 
-export const createOfflineAccountEndpoint = writeEndpoint({
+export const createOfflineAccountEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/account/offline',
   // The key is opt-in. Older servers acknowledge the write without returning it.

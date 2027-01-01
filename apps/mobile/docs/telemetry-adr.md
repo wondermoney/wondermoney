@@ -272,7 +272,8 @@ justification below, not an inherited one.
    it explicitly if a real use case shows up).
 4. **Local/staging-only until this ships to real users**, mirroring the existing gate pattern in
    `link-policy.ts` (`info.environment !== 'local' && info.environment !== 'staging'` — the
-   approved support-mail channel already does this; the PostHog client should too, at minimum
+   approved support-mail channel did this when the record was written, and has accepted store
+   builds since #2728; the PostHog client should too, at minimum
    during initial rollout, so nothing reaches production analytics before this ADR's assumptions
    have been checked against real event volume).
 5. **A scrub check is part of "done," not implied by this list.** The PostHog work's acceptance

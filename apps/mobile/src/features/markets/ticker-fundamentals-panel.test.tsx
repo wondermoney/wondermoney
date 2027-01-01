@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -85,5 +85,26 @@ describe('TickerFundamentalsPanel', () => {
     }
     const view = await renderPanel({ status: 'loaded', data: allNull })
     expect(view.getAllByText('Unavailable').length).toBeGreaterThan(0)
+  })
+
+  it('offers to ask again after a failure', async () => {
+    const onRetry = jest.fn()
+    const view = await renderPanel({ status: 'error', onRetry })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows key statistics from the prices, named as that, without key figures', async () => {
+    const view = await renderPanel({ status: 'prices', data: { averageVolume: 1200, lastClose: 120, sessions: 251, yearChangePercent: -4.25, yearHigh: 130, yearLow: 90 } })
+    expect(view.getByRole('header', { name: 'Key statistics' })).toBeOnTheScreen()
+    for (const label of ['Last close, $120.00', '52-week range, $90.00 – $130.00', 'Avg. volume, 1,200', 'Change (1 year), -4.25%']) expect(view.getByLabelText(label)).toBeOnTheScreen()
+    expect(view.getByText('From 251 trading sessions of price history')).toBeOnTheScreen()
+    expect(view.queryByRole('alert')).toBeNull()
+  })
+
+  it('says calmly that the server does not have them', async () => {
+    const view = await renderPanel({ status: 'not-covered' })
+    expect(view.getByText(/not part of the market data this server gets/)).toBeOnTheScreen()
+    expect(view.queryByRole('alert')).toBeNull()
   })
 })

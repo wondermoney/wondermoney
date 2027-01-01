@@ -1,4 +1,10 @@
+import './generation-env.js';
+
+import { readFileSync, writeFileSync } from 'node:fs';
+
 import swaggerAutogen from 'swagger-autogen';
+
+import { REQUEST_KEY_HEADER, REQUEST_KEY_RESPONSES } from '../src/openapi/request-key-docs.js';
 
 const doc = {
   info: {
@@ -65,6 +71,29 @@ const outputFile = './src/generated/swagger.json';
 // Point to app.ts which has the proper route mappings with prefixes
 const routes = ['./src/app.ts'];
 
-swaggerAutogen({ openapi: '3.0.0' })(outputFile, routes, doc).then(() => {
-  console.log('Swagger documentation generated successfully!');
-});
+await swaggerAutogen({ openapi: '3.0.0' })(outputFile, routes, doc);
+await documentRequestKeys();
+console.log('Swagger documentation generated successfully!');
+// The routers it loads keep timers running.
+process.exit(0);
+
+/** Swagger-autogen reads the handlers' source, which does not say that a route takes a request key. */
+async function documentRequestKeys() {
+  interface Operation { parameters?: object[]; responses: Record<string, { description: string }> }
+  const { discoverAuthedRoutes } = await import('../src/openapi/route-discovery.js');
+  const { toOpenApiPath } = await import('../src/openapi/build-spec.js');
+  const swagger = JSON.parse(readFileSync(outputFile, 'utf8')) as { paths: Record<string, Record<string, Operation>> };
+  for (const route of await discoverAuthedRoutes()) {
+    if (!route.savedOnce) continue;
+    const path = toOpenApiPath(`${route.mount}${route.path}`);
+    const operation = swagger.paths[path]?.[route.method.toLowerCase()];
+    if (!operation) throw new Error(`The generated document has no ${route.method} ${path}`);
+    const { description, name, pattern } = REQUEST_KEY_HEADER;
+    operation.parameters = [...(operation.parameters ?? []), { description, in: 'header', name, required: false, schema: { pattern, type: 'string' } }];
+    for (const [status, text] of Object.entries(REQUEST_KEY_RESPONSES)) {
+      const said = operation.responses[status]?.description;
+      operation.responses[status] = { description: said && said.includes('Code `') ? `${said} ${text}` : text };
+    }
+  }
+  writeFileSync(outputFile, JSON.stringify(swagger, null, 2));
+}

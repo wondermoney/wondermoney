@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { toast } from "sonner";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import api from "@/lib/api/api";
@@ -129,6 +130,17 @@ test("starts a Reconnect naming the connection whose Reconnect was pressed", asy
 
   await waitFor(() => assert.equal(vi.mocked(api.post).mock.calls.length, 1));
   assert.deepEqual(vi.mocked(api.post).mock.calls[0], ["/v1/banking/bank/bank-id/start", { reconnectConnectionId: 8 }]);
+});
+
+test("a Reconnect refused because of the key says so, with the way to the settings", async () => {
+  const toastError = vi.spyOn(toast, "error");
+  vi.mocked(api.get).mockResolvedValue({ data: [{ country: "PT", id: "bank-id", logo: null, name: "Banco Exemplo" }] });
+  vi.mocked(api.post).mockRejectedValue(Object.assign(new Error("Refused"), { response: { data: { code: "enable_banking_credential_refused" }, status: 400 } }));
+  renderTable([endedConnection(7)]);
+
+  fireEvent.click(screen.getByRole("button", { name: enCommon.reconnect }));
+
+  await waitFor(() => assert.deepEqual(toastError.mock.calls, [[enCommon.bankProviderApplicationInactive.bodyKeyRefused]]));
 });
 
 test("says when a connection expires in the app's language", () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -18,6 +18,8 @@ const NOW = new Date('2026-06-01T09:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000);
 
 describe('API token expiry reminder job', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   beforeEach(() => {
     DI.em = db.em();
   });
@@ -76,13 +78,14 @@ describe('API token expiry reminder job', () => {
 
   it.each([
     ['a retryable rejection', () => Promise.resolve({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' })],
-    ['an unknown outcome', () => Promise.resolve({ type: 'unknown' })],
+    ['an unknown outcome from Resend', () => Promise.resolve({ type: 'unknown' })],
     // Server setup failures are not the recipient's fault: a fixed key or domain sends it.
     ['a Resend 401 (missing API key)', () => Promise.resolve({ errorCode: 'missing_api_key', retryable: false, type: 'rejected' })],
     ['a Resend 403 (invalid API key or unverified domain)', () => Promise.resolve({ errorCode: 'invalid_api_key', retryable: false, type: 'rejected' })],
     ['an SMTP 535 (authentication failed)', () => Promise.resolve({ errorCode: 'smtp_535', retryable: false, type: 'rejected' })],
     ['a thrown send', () => Promise.reject(new Error('render failed'))],
   ])('leaves the reminder unsent after %s and sends it on a later run', async (_label, failedSend) => {
+    vi.stubEnv('EMAIL_DRIVER', 'resend');
     await tokenExpiringIn(5);
 
     await expect(run(vi.fn().mockImplementation(failedSend))).rejects.toThrow(/failed for 1 of 1/);
@@ -109,6 +112,16 @@ describe('API token expiry reminder job', () => {
     const later = vi.fn().mockResolvedValue({ providerMessageIds: ['m-1'], type: 'accepted' });
     await expect(run(later)).resolves.toMatchObject({ scanned: 0, sent: 0 });
     expect(later).not.toHaveBeenCalled();
+  });
+
+  it('does not repeat a reminder an SMTP server may have taken, as nothing would drop the second copy', async () => {
+    vi.stubEnv('EMAIL_DRIVER', 'smtp');
+    await tokenExpiringIn(5);
+    const sendEmail = vi.fn().mockResolvedValue({ type: 'unknown' });
+
+    await expect(run(sendEmail)).resolves.toMatchObject({ failed: 0, sent: 0, unknown: 1 });
+    await expect(run(sendEmail)).resolves.toMatchObject({ scanned: 0 });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it('sends each reminder with an idempotency key for that token and expiry', async () => {

@@ -7,7 +7,8 @@ import type { AssetPriceChartState } from './asset-price-chart'
 import type { AssetDetailViewState, WatchlistToggleState } from './asset-detail-screen'
 import { AssetDetailScreen } from './asset-detail-screen'
 import { parseSymbol, type HistoricalPricePeriod } from './markets-contract'
-import { mapEarningsChart, mapFinancialsChart, mapFundamentals, mapHistoricalPrice, mapQuote, mergeCompanyInfo, selectLastClose } from './markets-view-model'
+import { mapEarningsChart, mapFinancialsChart, mapFundamentals, mapHistoricalPrice, mapQuote, mergeCompanyInfo, selectLastClose, selectPriceStatistics } from './markets-view-model'
+import type { TickerSectionGap } from './markets-screen-parts'
 import type { TickerEarningsState } from './ticker-earnings-panel'
 import type { TickerFinancialsState } from './ticker-financials-panel'
 import type { TickerFundamentalsState } from './ticker-fundamentals-panel'
@@ -19,6 +20,23 @@ import { useTickerFinancials } from './use-ticker-financials'
 import { useTickerFundamentals } from './use-ticker-fundamentals'
 import { useWatchlist } from './use-watchlist'
 import { useAddToWatchlist, useRemoveFromWatchlist } from './use-watchlist-mutations'
+
+type SectionQuery = Readonly<{ error?: unknown; isAccessTransition: boolean; isPending: boolean; refetch: () => unknown }>
+
+/** The server has no provider for the section, or nothing for this ticker: asking again changes nothing. */
+const isNotCovered = (error: unknown) => error instanceof ApiError && error.code === 'http' && error.status === 404
+
+/** What a section shows without data. */
+function sectionGap(query: SectionQuery): TickerSectionGap {
+  if (query.isAccessTransition || query.isPending) return { status: 'loading' }
+  return isNotCovered(query.error) ? { status: 'not-covered' } : { status: 'error', onRetry: () => { void query.refetch() } }
+}
+
+function priceStatisticsState(prices: ReturnType<typeof useHistoricalPrice>): TickerFundamentalsState {
+  if (!prices.data) return { status: prices.isPending ? 'loading' : 'not-covered' }
+  const data = selectPriceStatistics(prices.data.prices)
+  return data ? { status: 'prices', data } : { status: 'not-covered' }
+}
 
 /**
  * Mirrors AccountDetailRoute's exact dynamic-route param convention.
@@ -39,6 +57,8 @@ export function AssetDetailRoute() {
   // Read only when the source has no live price: the tail of the last month is the last close.
   const closes = useHistoricalPrice(query.data?.price === null ? symbol : null, '1M')
   const fundamentals = useTickerFundamentals(symbol)
+  // Stands in for the key figures of a ticker that has none. The chart opens on the same year, so it is rarely asked for twice.
+  const yearOfPrices = useHistoricalPrice(isNotCovered(fundamentals.error) ? symbol : null, '1Y')
   const financials = useTickerFinancials(symbol)
   const earnings = useTickerEarnings(symbol)
   const watchlist = useWatchlist()
@@ -63,23 +83,18 @@ export function AssetDetailRoute() {
       ? { status: 'loaded', points: mapHistoricalPrice(priceHistory.data.prices) }
       : { status: 'error' }
 
-  const fundamentalsState: TickerFundamentalsState = fundamentals.isAccessTransition || (!fundamentals.data && fundamentals.isPending)
-    ? { status: 'loading' }
-    : fundamentals.data
-      ? { status: 'loaded', data: mapFundamentals(fundamentals.data) }
-      : { status: 'error' }
+  const fundamentalsGap = sectionGap(fundamentals)
+  const fundamentalsState: TickerFundamentalsState = fundamentals.data
+    ? { status: 'loaded', data: mapFundamentals(fundamentals.data) }
+    : fundamentalsGap.status === 'not-covered' ? priceStatisticsState(yearOfPrices) : fundamentalsGap
 
-  const financialsState: TickerFinancialsState = financials.isAccessTransition || (!financials.data && financials.isPending)
-    ? { status: 'loading' }
-    : financials.data
-      ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials, financials.data.currency) }
-      : { status: 'error' }
+  const financialsState: TickerFinancialsState = financials.data
+    ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials, financials.data.currency) }
+    : sectionGap(financials)
 
-  const earningsState: TickerEarningsState = earnings.isAccessTransition || (!earnings.data && earnings.isPending)
-    ? { status: 'loading' }
-    : earnings.data
-      ? { status: 'loaded', points: mapEarningsChart(earnings.data.earnings, earnings.data.currency) }
-      : { status: 'error' }
+  const earningsState: TickerEarningsState = earnings.data
+    ? { status: 'loaded', points: mapEarningsChart(earnings.data.earnings, earnings.data.currency) }
+    : sectionGap(earnings)
 
   const isWatchlisted = symbol !== null && watchlist.data !== undefined
     && watchlist.data.symbols.includes(symbol.toUpperCase())
@@ -107,6 +122,7 @@ export function AssetDetailRoute() {
       fundamentals={fundamentalsState}
       financials={financialsState}
       earnings={earningsState}
+      company={companyInfo.data?.companyInformation ?? null}
     />
   )
 }

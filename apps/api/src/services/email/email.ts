@@ -319,6 +319,17 @@ export async function sendApiTokenExpiryEmail(
 }
 
 /**
+ * Sends an email the person just asked for. It goes once, and they are not told whether it went, so
+ * the log is where the operator learns that it did not. The log leaves out their address.
+ */
+async function sendRequestedEmail(label: string, input: RenderedEmailInput): Promise<RenderedEmailOutcome> {
+  const outcome = await sendRenderedEmail(input);
+  if (outcome.type === 'rejected') logger.warn({ errorCode: outcome.errorCode }, `${label} refused by the email provider`);
+  else if (outcome.type === 'unknown') logger.warn(`${label}: the email provider did not say whether it was sent`);
+  return outcome;
+}
+
+/**
  * Password-reset email for better-auth's `sendResetPassword` callback, in the account's language.
  * `resetUrl` is better-auth's link, carrying the single-use token.
  */
@@ -330,7 +341,7 @@ export async function sendPasswordResetEmail(to: { email: string; name?: null | 
     language: copyLocale(language),
     resetUrl,
   });
-  return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
+  return sendRequestedEmail('Password reset email', { headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
 }
 
 /**
@@ -345,7 +356,7 @@ export async function sendEmailVerificationEmail(to: { email: string; name?: nul
     language: copyLocale(language),
     verificationUrl,
   });
-  return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
+  return sendRequestedEmail('Email verification email', { headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: recipient(to) });
 }
 
 /**

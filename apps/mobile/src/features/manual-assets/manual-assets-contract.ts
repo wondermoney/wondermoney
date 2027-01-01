@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { cryptoWalletSchema } from './crypto-wallet-contract'
 
@@ -137,7 +137,7 @@ export type ManualAssetValuationWrite = z.input<typeof manualAssetValuationWrite
 
 export const manualAssetsEndpoint = readEndpoint({ method: 'GET', path: '/v1/manual-assets', schema: manualAssetsResponseSchema })
 
-export const manualAssetCreateEndpoint = writeEndpoint({
+export const manualAssetCreateEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/manual-assets',
   schema: z.object({ asset: manualAssetSchema }),
@@ -145,7 +145,7 @@ export const manualAssetCreateEndpoint = writeEndpoint({
 })
 
 /** A crypto wallet: its public addresses; its first value comes with the first sync (`value: null` until then). */
-export const cryptoWalletCreateEndpoint = writeEndpoint({
+export const cryptoWalletCreateEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/manual-assets/crypto-wallets',
   schema: z.object({ asset: manualAssetSchema, wallet: cryptoWalletSchema }),

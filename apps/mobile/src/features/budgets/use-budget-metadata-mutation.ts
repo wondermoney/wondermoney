@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import { budgetMetadataWriteSchema, createBudgetMetadataEndpoint, type BudgetMetadataWrite } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
@@ -14,9 +14,8 @@ export function classifyBudgetWriteFailure(error: unknown): BudgetWriteFailure {
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
-  if (error.code === 'network') return 'network-ambiguous'
+  if (mayHaveBeenSaved(error)) return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
-  if (error.code === 'invalid-response') return 'invalid'
   return 'general'
 }
 

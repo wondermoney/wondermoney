@@ -29,9 +29,13 @@ const LP_PAGES = [
 	"compareActualBudget",
 	"compareFinary",
 	"compareFireflyIii",
+	"compareGhostfolio",
+	"compareGnucash",
 	"compareLunchMoney",
 	"compareMonarch",
+	"compareSpendee",
 	"compareSure",
+	"compareToshl",
 	"compareWalletBudgetbakers",
 	"compareYnab",
 	"controloGastos",
@@ -61,6 +65,7 @@ const LP_PAGES = [
 	"portfolioTracker",
 	"pricing",
 	"privacy",
+	"selfHostedApps",
 ] as const
 
 // Every landing page title ends with the brand the same way.

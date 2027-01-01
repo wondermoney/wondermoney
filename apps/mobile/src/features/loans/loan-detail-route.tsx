@@ -28,7 +28,7 @@ export function LoanDetailRoute() {
 }
 
 function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
-  const { access } = useHouseholdWriteAccess()
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
   const { runtime } = useProductRuntime()
   const queryClient = useQueryClient()
   const loanQuery = useLoan(loanId)
@@ -110,7 +110,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
       /> : null}
       onBack={() => void guard.leave(() => router.replace('/loans'))}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
-      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory()]) }}
+      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), baseline.refetch(), extra > 0 && withExtra.refetch(), candidatesQuery.refetch(), refreshHistory(), refetchAccess()]) }}
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) }}
       onRetryProjection={async () => { await projectionQuery.refetch() }}

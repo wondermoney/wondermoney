@@ -106,6 +106,14 @@ describe('ConnectBankScreen', () => {
     expect(view.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()
   })
 
+  it('says Enable Banking refused the key, with the way to the settings, on the list and on a start', async () => {
+    const { view, update } = await setup({ state: { status: 'key-refused' } })
+    expect(view.getByRole('alert')).toHaveTextContent('Enable Banking refused your key')
+    expect(view.getByText(/add a new key on the web in Settings → Bank Provider/)).toBeOnTheScreen()
+    await update({ state: { status: 'loaded', rows: [] }, startFailure: 'key-refused' })
+    expect(view.getByRole('alert')).toHaveTextContent(/Enable Banking refused your key.*Settings → Bank Provider/)
+  })
+
   it('says the key is active when the setup just finished, above the bank list', async () => {
     const { view } = await setup({ keyActivated: true })
     expect(view.getByText('Step 5 of 5')).toBeOnTheScreen()

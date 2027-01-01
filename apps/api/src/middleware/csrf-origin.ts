@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { defaultBrowserOrigins, resolveAppUrl } from '@config/instance-urls';
 import { resolveAuthCookiePrefix } from '@service/auth/cookie-prefix';
-import { UnauthorizedError } from '@utils/errors';
+import { ERROR_CODE, ForbiddenError } from '@utils/errors';
 
 const MUTATING_METHODS = new Set(['DELETE', 'PATCH', 'POST', 'PUT']);
 const EXEMPT_PATH_PREFIXES = ['/v1/admin', '/v1/internal'];
@@ -18,7 +18,7 @@ export function csrfOriginProtection(req: Request, _res: Response, next: NextFun
 
   const requestOrigin = normalizeOrigin(getRequestOrigin(req));
   if (!requestOrigin || !isCsrfOriginAllowed(requestOrigin)) {
-    next(new UnauthorizedError('Invalid request origin')); return;
+    next(new ForbiddenError('Invalid request origin', ERROR_CODE.REQUEST_ORIGIN_REFUSED)); return;
   }
 
   next();
@@ -40,7 +40,7 @@ export function getCsrfAllowedOrigins(env: NodeJS.ProcessEnv = process.env) {
  * CSRF_ALLOWED_ORIGINS override configured, any `http://localhost:<port>`
  * origin is accepted. A dev/QA session running the web app on a
  * non-default port (e.g. because the default port is already taken) would
- * otherwise get a hard 401 on every signup/login callback.
+ * otherwise get a hard 403 on every signup/login callback.
  * The explicit env-var override, when set, remains authoritative and is
  * never widened.
  */

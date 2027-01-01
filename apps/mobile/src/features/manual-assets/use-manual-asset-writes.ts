@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import type { ApiClient } from '@/lib/api/client'
 import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import {
@@ -76,12 +77,13 @@ export function useCreateManualAsset() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateManualAsset requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: ManualAssetCreateWrite) => {
       const body = manualAssetCreateWriteSchema.parse(value)
-      return runtime.apiClient.write(manualAssetCreateEndpoint, { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId) })
+      return keyedWrite(runtime.apiClient, manualAssetCreateEndpoint, { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId), lists: [manualAssetsKey(runtime.epochId)] })
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')

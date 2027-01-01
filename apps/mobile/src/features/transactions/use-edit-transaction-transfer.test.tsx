@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
+import { initMobileI18n } from '@/lib/i18n'
 
 import { freezeTransferEdit, transferPreviewEndpoint } from './transactions-contract'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
@@ -74,17 +76,19 @@ describe('useEditTransactionTransfer', () => {
   })
 
   it('moves the added side to another account once the person has said what to do with the first', async () => {
+    const i18n = await initMobileI18n('en')
     const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } })
     mockWrite.mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'transfer_decision_required' }))
     mockWrite.mockImplementationOnce(async (_endpoint, options) => { options.commit(undefined); return undefined })
     const refreshed = jest.spyOn(client, 'invalidateQueries')
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find((button) => button.style === 'destructive')?.onPress?.() })
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const hook = await renderHook(() => useEditTransactionTransfer(), { wrapper })
+    const wrapper = ({ children }: { children: ReactNode }) => <I18nextProvider i18n={i18n}><QueryClientProvider client={client}>{children}</QueryClientProvider></I18nextProvider>
+    const hook = await renderHook(() => useEditTransactionTransfer((ids) => `payment ${ids.join()}`), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync({ transactionId: 42, direction: 'debit', transfer: true, destination: { type: 'account', key: 9 }, incoming: {} }) })
     const body = { transactionType: 'TRANSFER_OUT', transferDestination: { type: 'account', key: 9 }, transferIncoming: {} }
     expect(mockWrite.mock.calls.map(([, options]) => options.body)).toEqual([body, { ...body, pairedEntry: 'delete' }])
     expect(alert).toHaveBeenCalledTimes(1)
+    expect(alert.mock.calls[0]?.[1]).toContain('this transfer of payment 42.')
     expect(refreshed).toHaveBeenCalled()
     alert.mockRestore()
     await hook.unmount()

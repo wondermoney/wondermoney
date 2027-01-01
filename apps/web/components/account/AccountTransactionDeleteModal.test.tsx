@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import { setStoredPrivacyMode } from "@/lib/privacy/privacy-test-utils";
 
 import enCommon from "../../messages/en/common.json";
 import enTransactions from "../../messages/en/transactions.json";
@@ -41,6 +42,7 @@ vi.mock("sonner", () => ({
 
 afterEach(() => {
   cleanup();
+  setStoredPrivacyMode(false);
   state.edit.mockReset();
   state.remove.mockReset();
   state.toastSuccess.mockReset();
@@ -53,6 +55,8 @@ function renderModal(overrides: Partial<Transaction> = {}) {
     transactionKey: 31,
     hidden: false,
     bankSynced: false,
+    settlementAmount: -50,
+    settlementCurrencyKey: { code: "EUR" },
     ...overrides,
   } as unknown as Transaction;
   render(
@@ -124,6 +128,7 @@ test.each(["Keep", "Delete"])(
       screen.getByRole("button", { name: "Delete 1 transaction" }),
     );
     assert.ok(await screen.findByText(enCommon.transferEdit.pairTitle));
+    assert.ok(screen.getByText(/added for this transfer of €50\.00\./));
     assert.equal(closeModal.mock.calls.length, 0);
     await user.click(screen.getByRole("button", { name: answer }));
 
@@ -134,6 +139,20 @@ test.each(["Keep", "Delete"])(
     ]);
   },
 );
+
+test("does not name the amount in the question while amounts are hidden", async () => {
+  setStoredPrivacyMode(true);
+  state.remove.mockRejectedValueOnce(refusal("transfer_decision_required"));
+  renderModal();
+
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Delete 1 transaction" }));
+
+  const question = await screen.findByRole("alertdialog");
+  assert.match(question.textContent ?? "", /added for this transfer of €•+\./);
+  assert.doesNotMatch(question.textContent ?? "", /\d/);
+});
 
 test("says to try again when transfers are being matched", async () => {
   const user = userEvent.setup();

@@ -26,12 +26,18 @@ steps:
   open: /en
   do:
   - wait:
-      for: You own
+      for: Hidden amount
+  - tap:
+      id: atlas-show-amounts
+  - wait:
+      for:
+        id: atlas-hide-amounts
   - wait:
       ms: 1400
   screen: user-menu
   landmarks:
   - Net worth
+  - id: atlas-hide-amounts
 - on: app
   do:
   - tap:

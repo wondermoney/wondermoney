@@ -23,7 +23,7 @@ steps:
   - Card payment
 - on: app
   do:
-  - tap: Card payment
+  - tap: { id: atlas-card-payment }
   - tap: Search or add a merchant
   - type:
       into:

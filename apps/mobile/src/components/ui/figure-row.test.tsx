@@ -34,7 +34,7 @@ describe('a name with its figure', () => {
     mockWindow.fontScale = 1
     const view = await render(row)
     expect(around(view.getByText('1.238.000,00 €'), (style) => 'flexWrap' in style && style.justifyContent === 'space-between')).toBeNull()
-    expect(around(view.getByText('Bewertung'), (style) => style.flex === 1)).toMatchObject({ minWidth: 0 })
+    expect(around(view.getByText('Bewertung'), (style) => style.flexGrow === 1)).toMatchObject({ flexShrink: 1, width: 0, minWidth: 0 })
     expect(view.getByText('Bewertet am 01.01.2026').props.numberOfLines).toBe(1)
   })
 
@@ -46,17 +46,17 @@ describe('a name with its figure', () => {
       expect(around(view.getByText(figure), (style) => style.flexWrap === 'wrap')).toMatchObject({ flexDirection: 'row' })
     }
     // "Bewertung" is 71 points wide at 14, as measured on a phone.
-    expect(around(view.getByText('Bewertung'), (style) => typeof style.flexBasis === 'number')!.flexBasis).toBeGreaterThan(71 * fontScale)
+    expect(around(view.getByText('Bewertung'), (style) => typeof style.width === 'number')!.width).toBeGreaterThan(71 * fontScale)
     expect(view.getByText('Bewertet am 01.01.2026').props.numberOfLines).toBeUndefined()
   })
 
   it('moves under a merchant whose longest word has no room beside it, at the normal size too', async () => {
     mockWindow.fontScale = 1
     const view = await render(<ListRow figure={<RNText>+2.000,00 €</RNText>} title="Acme Consulting" wholeWords />)
-    const { flexBasis } = around(view.getByText('Acme Consulting'), (style) => typeof style.flexBasis === 'number') as { flexBasis: number }
+    const { width } = around(view.getByText('Acme Consulting'), (style) => typeof style.width === 'number') as { width: number }
     // "Consulting" is 70.7 points wide at 14: no wider than that, so a name that fits stays beside its figure.
-    expect(flexBasis).toBeGreaterThanOrEqual(71)
-    expect(flexBasis).toBeLessThanOrEqual(74)
+    expect(width).toBeGreaterThanOrEqual(71)
+    expect(width).toBeLessThanOrEqual(74)
     expect(around(view.getByText('+2.000,00 €'), (style) => style.flexWrap === 'wrap')).toMatchObject({ flexDirection: 'row' })
   })
 

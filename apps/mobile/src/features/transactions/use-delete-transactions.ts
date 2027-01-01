@@ -6,6 +6,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 
 import { withPairedEntryChoice } from './paired-entry-choice'
 import { refreshAfterTransactionChange } from './transaction-changes'
+import type { TransferAmount } from './use-transfer-amount'
 import { createDeleteTransactionEndpoint, deleteTransactionsEndpoint, type DeleteTransactionsResult } from './transactions-contract'
 import { bulkSelectionBody, type TransactionBulkSelection } from './use-mark-reviewed'
 
@@ -17,8 +18,9 @@ export const skippedBankSyncedIds = (result: DeleteTransactionsResult): number[]
 /**
  * Delete transactions: one row by id, or a bulk selection (ids or the list's filter). A
  * bank-synced row is never deleted: alone it is a 409, and in a bulk request it is skipped and reported.
+ * `transferAmount` names the payment in the question about its added entry.
  */
-export function useDeleteTransactions() {
+export function useDeleteTransactions(transferAmount?: TransferAmount) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useDeleteTransactions requires an authenticated runtime')
   const { t } = useTranslation()
@@ -38,11 +40,11 @@ export function useDeleteTransactions() {
     retry: 0,
     mutationFn: (selection: TransactionBulkSelection) => guarded(() => withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(deleteTransactionsEndpoint, {
       body: { ...bulkSelectionBody(selection), ...(pairedEntry && { pairedEntry }) }, commit,
-    }))),
+    }), selection.transactionIds && transferAmount?.(selection.transactionIds))),
   })
   const single = useMutation({
     retry: 0,
-    mutationFn: (transactionId: number) => guarded(() => withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(createDeleteTransactionEndpoint(transactionId, pairedEntry), { commit }))),
+    mutationFn: (transactionId: number) => guarded(() => withPairedEntryChoice(t, (pairedEntry) => runtime.apiClient.write(createDeleteTransactionEndpoint(transactionId, pairedEntry), { commit }), transferAmount?.([transactionId]))),
   })
   return { bulk, single }
 }

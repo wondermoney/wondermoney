@@ -104,6 +104,28 @@ describe('PortfolioTransactionCreateScreen', () => {
     expect(onCreate).not.toHaveBeenCalled()
   })
 
+  it('adds shares that cost nothing', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onCreate })
+    await fillRequiredFields(view)
+    await fireEvent.changeText(view.getByLabelText('Unit price'), '0')
+    expect(view.queryByText('Enter a valid unit price.')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ unitPrice: '0' })))
+  })
+
+  it('takes a price below zero for a withdrawal, with a keyboard that has the minus', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onCreate, transactionTypes: [...transactionTypes, { financialTransactionTypeKey: 4, name: 'WITHDRAWAL' }] })
+    await fillRequiredFields(view)
+    expect(view.getByLabelText('Unit price').props.keyboardType).toBe('decimal-pad')
+    await choose(view, 'Transaction type', 'Withdrawal')
+    expect(view.getByLabelText('Unit price').props.keyboardType).toBe('numbers-and-punctuation')
+    await fireEvent.changeText(view.getByLabelText('Unit price'), '-50.25')
+    await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ financialTransactionTypeId: 4, unitPrice: '-50.25' })))
+  })
+
   it.each(['2024-02-30', '2999-01-01'])('keeps Add transaction disabled for date %s', async (date) => {
     const { view } = await renderScreen()
     await fillRequiredFields(view)

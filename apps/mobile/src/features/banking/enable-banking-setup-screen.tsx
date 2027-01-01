@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text'
 import { type NoAccountOption, NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { SettingsField, SettingsInput, SettingsNotice } from '@/features/more/settings-ui'
 import { normalizeTotpCode } from '@/lib/auth/mfa-code'
+import { useReportDirty } from '@/lib/navigation/discard-guard'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useCardViewport, useSetupImpression } from '@/lib/telemetry/use-card-viewport'
 import { themeTokens } from '@/theme/tokens'
@@ -81,6 +82,10 @@ export type EnableBankingSetupScreenProps = Readonly<{
   askForCode: boolean
   onboardingVersion?: number | null
   onBack: () => void
+  /** Whether anything was typed here. Only that leaves this screen, never what it was. */
+  onDirtyChange?: (dirty: boolean) => void
+  /** "Finish later" ended first run: Home opens next. */
+  onFinished?: () => void
   onChooseManual?: () => void
   /** "Import a statement", for someone who would rather not set up a key now; absent when the server takes no files. */
   onChooseImport?: () => void
@@ -141,6 +146,9 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const [visited, setVisited] = useState(false)
   // The form for a key Enable Banking made, in place of the steps; the step waits behind it.
   const [ownKeyOpen, setOwnKeyOpen] = useState(false)
+  const [ownKeyDirty, setOwnKeyDirty] = useState(false)
+  const dirty = ownKeyDirty || applicationId !== '' || totpCode !== ''
+  useReportDirty(dirty, props.onDirtyChange)
   // iOS opens Safari, Android a Custom Tab: the copy says how to go back and forth with each.
   const browser = Platform.OS === 'ios' ? 'ios' : 'android'
 
@@ -465,8 +473,10 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
       <FormScrollView onLayout={viewport.onLayout} onScroll={viewport.onScroll} ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? shown : props.gate}`}>
           <BankSetupNavigation
+            dirty={dirty}
             disabled={busy || props.retrying}
             onBack={props.onBack}
+            onFinished={props.onFinished}
             onPrevious={stepsShown && previous ? () => goTo(previous) : undefined}
             onboardingVersion={props.onboardingVersion}
           />
@@ -497,6 +507,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 setOwnKeyOpen(false)
                 props.ownKey.onClose()
               }}
+              onDirtyChange={setOwnKeyDirty}
               onSignInAgain={props.onSignInAgain}
               ownKey={props.ownKey}
             />

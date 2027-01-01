@@ -25,6 +25,7 @@ async function renderEditor(model: AccountEditModel, multiMember: boolean) {
         onRetry={jest.fn()}
         onSaveAccount={onSaveAccount}
         onSaveCreditCard={jest.fn()}
+        onSaved={jest.fn()}
         pending={false}
         state={{ status: 'loaded', model }}
       />

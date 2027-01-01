@@ -203,7 +203,7 @@ export function DrawerDialog({
           // The submit's column grows to its longest word. With enlarged text
           // (under 20rem) there is no room for that, so the label breaks anywhere,
           // as the title always may: it can hold a name someone typed.
-          <DrawerHeader className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] min-[20rem]:max-[23rem]:gap-1 min-[20rem]:grid-cols-[1fr_1.6fr_minmax(min-content,1fr)] sm:text-center">
+          <DrawerHeader data-form-header className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] min-[20rem]:max-[23rem]:gap-1 min-[20rem]:grid-cols-[1fr_1.6fr_minmax(min-content,1fr)] sm:text-center">
             <DrawerClose asChild>
               <Button
                 type="button"

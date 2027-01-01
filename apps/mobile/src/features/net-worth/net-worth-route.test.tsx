@@ -10,7 +10,7 @@ import { inTimeZone } from '@/test/time-zone'
 import { NetWorthRoute } from './net-worth-route'
 
 jest.mock('@/features/onboarding/use-onboarding-bootstrap', () => ({
-  useOnboardingBootstrap: () => ({ isSuccess: true, data: { onboarding: { completed: true } } }),
+  useOnboardingBootstrap: () => ({ isSuccess: true, data: { onboarding: { completed: mockOnboardingCompleted } } }),
 }))
 let mockIntroGoals: string[] = []
 jest.mock('@/features/onboarding/use-onboarding-goals', () => ({
@@ -96,6 +96,7 @@ jest.mock('./use-home-data', () => ({
   useHomePortfolios: () => mocks.portfolios,
 }))
 let mockWeekly = false
+let mockOnboardingCompleted = true
 let mockHideLatest = false
 let mockReturning = false
 jest.mock('./return-visit-provider', () => ({
@@ -197,6 +198,7 @@ describe('NetWorthRoute', () => {
     mockDismissed = false
     mockSpendingCard = true
     mockWeekly = mockHideLatest = false
+    mockOnboardingCompleted = true
     mockReturning = false
     mockProviders = ['enable_banking']
     mockBankAlertBanner = null
@@ -853,6 +855,69 @@ describe('NetWorthRoute', () => {
       expect(view.queryByText('First answer preview')).toBeNull()
     },
   )
+
+  it('keeps the weekly summary while a refresh runs or finds no server', async () => {
+    mockWeekly = mockPreview = true
+    mockGoals = ['spending']
+    const member = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    mockHouseholdMembers = member
+    mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
+    const i18n = await initMobileI18n('en')
+    const page = () => <I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>
+    const view = await render(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    const known = mocks.accounts
+    mocks.accounts = Object.assign({}, known, { isFetching: true })
+    await view.rerender(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    mocks.accounts = { ...known!, isSuccess: false, isRefreshFailure: true }
+    mockHouseholdMembers = { ...member, roleConfirmed: false }
+    await view.rerender(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    mockHouseholdMembers = { ...member, roleConfirmed: false, roleKnown: false }
+    await view.rerender(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+    mockHouseholdMembers = { ...member, readOnly: true, viewerRole: 'viewer' }
+    await view.rerender(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+  })
+
+  it.each<[string, () => void]>([
+    ['accounts to view only', () => { mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'read', syncStatus: null }] }) }],
+    ['a bank account that is behind', () => { mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: { staleness: 'stale' } }] }) }],
+    ['setup left unfinished', () => { mockOnboardingCompleted = false }],
+  ])('shows no weekly summary while a refresh runs or fails with %s', async (_case, arrange) => {
+    mockWeekly = mockPreview = true
+    mockGoals = ['spending']
+    const member = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    mockHouseholdMembers = member
+    mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
+    arrange()
+    const i18n = await initMobileI18n('en')
+    const page = () => <I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>
+    const view = await render(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+    const known = mocks.accounts
+    for (const change of [{ isFetching: true }, { isSuccess: false, isRefreshFailure: true }]) {
+      mocks.accounts = Object.assign({}, known, change)
+      await view.rerender(page())
+      expect(view.queryByText('Weekly spending preview')).toBeNull()
+    }
+  })
+
+  it('takes the weekly summary away as soon as a read says it does not belong, others still running', async () => {
+    mockWeekly = mockPreview = true
+    mockGoals = ['spending']
+    mockHouseholdMembers = { members: [], multiMember: false, roleConfirmed: true, roleKnown: true, readOnly: false, viewerRole: 'member' }
+    mocks.accounts = loaded({ accounts: [{ accountKey: 1, myAccess: 'write', syncStatus: null }] })
+    const i18n = await initMobileI18n('en')
+    const page = () => <I18nextProvider i18n={i18n}><NetWorthRoute /></I18nextProvider>
+    const view = await render(page())
+    expect(view.getByText('Weekly spending preview')).toBeOnTheScreen()
+    mocks.accounts = Object.assign({}, loaded({ accounts: [{ accountKey: 1, myAccess: 'read', syncStatus: null }] }), { isFetching: true })
+    await view.rerender(page())
+    expect(view.queryByText('Weekly spending preview')).toBeNull()
+  })
 
   it('shows the setup checklist from accounts, real transactions, budgets and portfolios', async () => {
     const view = await renderRoute()

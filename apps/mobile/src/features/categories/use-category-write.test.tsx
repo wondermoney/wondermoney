@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api/errors'
 import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { categoriesKey } from './use-categories'
-import { categoryWriteDemoKey, categoryWriteUnknownKey, classifyCategoryWriteFailure, useCategoryWrite } from './use-category-write'
+import { categoryCreateUnknownKey, categoryEditUnknownKey, categoryWriteDemoKey, classifyCategoryWriteFailure, useCategoryWrite } from './use-category-write'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -88,7 +88,7 @@ describe('guarded category writes', () => {
     await act(async () => { await expect(hook.result.current.mutateAsync({ type: 'create', payload: { name: 'Child', color: '#123ABC', icon: 'folder', parentCategoryKey: '2' } })).rejects.toThrow('visible root') })
     mockWrite.mockRejectedValue(new ApiError('network'))
     await act(async () => { await expect(hook.result.current.mutateAsync({ type: 'edit', categoryId: 2, payload: { name: 'Dinner' } })).rejects.toMatchObject({ code: 'network' }) })
-    await waitFor(() => expect(hook.result.current.unknownGate).toEqual({ type: 'edit', categoryId: 2, payload: { name: 'Dinner' } }))
+    await waitFor(() => expect(hook.result.current.editGate).toEqual({ type: 'edit', categoryId: 2, payload: { name: 'Dinner' } }))
     await hook.unmount()
     const remount = await renderHook(() => useCategoryWrite(), { wrapper })
     await act(async () => { await expect(remount.result.current.mutateAsync({ type: 'edit', categoryId: 2, payload: { name: 'Dinner' } })).rejects.toThrow('blocked after an unknown') })
@@ -98,12 +98,15 @@ describe('guarded category writes', () => {
 
   it('purges unknown payloads between auth epochs and classifies safety gates', async () => {
     const { client, wrapper } = setup()
-    client.setQueryData(categoryWriteUnknownKey(4), { type: 'create', payload: { name: 'Private', color: '#123ABC', icon: 'folder' } })
+    client.setQueryData(categoryCreateUnknownKey(4), { id: 0, payload: { name: 'Private', color: '#123ABC', icon: 'folder' }, reviewed: false })
+    client.setQueryData(categoryEditUnknownKey(4), { type: 'edit', categoryId: 2, payload: { name: 'Private' } })
     mockEpoch = 5
     client.setQueryData(categoriesKey(5), data)
     const hook = await renderHook(() => useCategoryWrite(), { wrapper })
-    await waitFor(() => expect(client.getQueryData(categoryWriteUnknownKey(4))).toBeUndefined())
-    expect(hook.result.current.unknownGate).toBeNull()
+    await waitFor(() => expect(client.getQueryData(categoryCreateUnknownKey(4))).toBeUndefined())
+    expect(client.getQueryData(categoryEditUnknownKey(4))).toBeUndefined()
+    expect(hook.result.current.createGate).toBeNull()
+    expect(hook.result.current.blocksEdit).toBeNull()
     expect(classifyCategoryWriteFailure(new ApiError('cancelled', undefined, { writeDispatchState: 'pre-dispatch' }))).toBe('cancelled')
     expect(classifyCategoryWriteFailure(new ApiError('cancelled', undefined, { writeDispatchState: 'post-dispatch' }))).toBe('unknown')
     expect(classifyCategoryWriteFailure(new ApiError('invalid-response'))).toBe('unknown')

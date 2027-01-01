@@ -50,7 +50,7 @@ const mockWrite = jest.fn(async (_endpoint: unknown, options: { body: { principa
   options.commit(undefined)
 })
 let mockAccess = 'allowed'
-jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, refetch: jest.fn() }) }))
 const mockRuntime = { epochId: 7, apiClient: { read: mockRead, write: mockWrite } }
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime, blockAccess: jest.fn() }) }))
 const mockReplace = jest.fn()
@@ -232,6 +232,7 @@ describe('loan tools', () => {
       expect.objectContaining({ method: 'POST', path: expect.stringContaining('/v1/loan/7/rate-periods') }),
       expect.objectContaining({ body: { annualInterestRateBps: 325, effectiveDate: '2026-03-02' } }),
     ))
+    await waitFor(() => expect(screen.queryByLabelText('Annual interest rate')).toBeNull())
   })
 
   // A new 10,000 loan at 0% over 100 months: the savings are against the regular payment's own payoff.
@@ -289,6 +290,17 @@ describe('loan tools', () => {
     await addRate()
     expect(await screen.findByText('There is already a rate for this date. Choose another date.')).toBeOnTheScreen()
     expect(screen.getByLabelText('Annual interest rate')).toHaveProp('value', '3')
+  })
+
+  it('says once that an unanswered change may be saved, with a button that reads the loan again', async () => {
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    await addRate()
+    expect(await screen.findByText("It isn't known whether your changes were saved. Refresh the loan before you save again.")).toBeOnTheScreen()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    await fireEvent.press(button('Refresh loan data'))
+    await waitFor(() => expect(button('Add rate change')).toBeEnabled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
   })
 
   it('says that the loan was closed meanwhile, and reads it again', async () => {

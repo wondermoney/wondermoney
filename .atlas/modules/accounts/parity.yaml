@@ -56,6 +56,7 @@ account-edit:
         - ios
   notes:
     - Save can be disabled until a field changes. Leave without saving.
+    - With other members who all have their most access, both clients show Share with the whole household below them, and a line that says what is saved. The fixture's owner is alone and has neither.
 account-page-menu:
   checks:
     - label: Edit

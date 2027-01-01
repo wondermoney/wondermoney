@@ -1,7 +1,7 @@
 import { repaymentComponentsMatchTotal } from '@wondermoney/shared/loan-repayment'
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 const positiveSafeId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 const finiteMoney = z.number().finite()
@@ -250,7 +250,7 @@ export type LoanOverviewDto = z.infer<typeof loanOverviewResponseSchema>['overvi
 
 export const loanOverviewEndpoint = readEndpoint({ method: 'GET', path: '/v1/loan/overview', schema: loanOverviewResponseSchema })
 
-export const loanCreateEndpoint = writeEndpoint({ method: 'POST', path: '/v1/loan', schema: loanResponseSchema, successStatuses: [201] })
+export const loanCreateEndpoint = keyedWriteEndpoint({ method: 'POST', path: '/v1/loan', schema: loanResponseSchema, successStatuses: [201] })
 
 export const isValidLoanId = (value: number): boolean => Number.isSafeInteger(value) && value > 0
 

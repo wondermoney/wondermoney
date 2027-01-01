@@ -22,14 +22,18 @@ const useCreateOfflineAccount = () => {
       currencyId: string;
       financialInstitutionId?: number;
       accountTypeId?: number;
-    }) =>
-      api.post(`/v1/account/offline`, {
-        name,
-        currentBalance,
-        currencyId,
-        financialInstitutionId,
-        accountTypeId,
-      }),
+    }, keyed) =>
+      api.post(
+        `/v1/account/offline`,
+        {
+          name,
+          currentBalance,
+          currencyId,
+          financialInstitutionId,
+          accountTypeId,
+        },
+        keyed,
+      ),
     // The new account changes every account-derived read, so the write owns
     // the refresh instead of leaving it to each caller. Otherwise the
     // dashboard after onboarding renders the empty state from the

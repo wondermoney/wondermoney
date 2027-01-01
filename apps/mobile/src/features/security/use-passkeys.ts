@@ -15,6 +15,8 @@ export function usePasskeys({ enabled }: { enabled: boolean }) {
     queryKey: passkeysKey(runtime.epochId),
     queryFn: async (): Promise<PasskeySummary[]> => {
       const result = await listPasskeys()
+      // Not for `keepsLastRead`, which would keep the last answer after this plain error: when the read
+      // after a change fails, that answer is wrong (a deleted passkey still listed).
       if (result.status !== 'available') throw new Error('passkeys-unavailable')
       return result.passkeys
     },

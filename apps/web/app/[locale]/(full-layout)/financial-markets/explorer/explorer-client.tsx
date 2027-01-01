@@ -12,6 +12,7 @@ import FinancialMarketsTickerFinancials from "@/components/financial-market/Fina
 import FinancialMarketsTickerFundamentals from "@/components/financial-market/FinancialMarketsTickerFundamentals";
 import CompanyInfo from "@/components/financial-market/FinancialMarketsTickerInfo";
 import FinancialMarketsTickerPrice from "@/components/financial-market/FinancialMarketsTickerPrice";
+import FinancialMarketsTickerProfile from "@/components/financial-market/FinancialMarketsTickerProfile";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { Button } from "@/components/ui/button";
@@ -102,6 +103,7 @@ export default function ExplorerClient({ initialTicker }: ExplorerClientProps) {
             <FinancialMarketsTickerFinancials ticker={selectedTicker} />
             <FinancialMarketsTickerEarnings ticker={selectedTicker} />
           </div>
+          <FinancialMarketsTickerProfile ticker={selectedTicker} />
         </div>
       ) : (
         <FinancialMarketsExplorerEmptyState>

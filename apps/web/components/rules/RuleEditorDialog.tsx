@@ -51,6 +51,7 @@ import {
   type Rule,
   RULE_NAME_MAX_LENGTH,
   RULE_TEXT_MAX_LENGTH,
+  type RuleInput,
   UNCATEGORIZED,
   useCreateRule,
   useUpdateRule,
@@ -77,6 +78,7 @@ import {
   TEXT_OPERATORS,
 } from "@/lib/rules/rule-draft";
 import { type RuleNotFound, ruleNotFound } from "@/lib/rules/rule-not-found";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { RulePreviewPanel, useDraftPreview } from "./RulePreviewPanel";
 import { useRuleLookups } from "./useRuleLookups";
@@ -532,9 +534,6 @@ function ActionRow({
   );
 }
 
-const sameJson = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
 /**
  * Create or edit a rule: name, all/any, condition rows, action rows, stop
  * processing, with a live preview of the matching transactions beside it.
@@ -570,6 +569,18 @@ export function RuleEditorDialog({
     rule ? ruleToForm(rule, locale) : (initialForm ?? emptyRuleForm()),
   );
   const [active, setActive] = useState(rule?.active ?? true);
+  const savedRule = useSavedValue<RuleInput | null>(
+    rule
+      ? {
+          name: rule.name,
+          active: rule.active,
+          match: rule.match,
+          stopProcessing: rule.stopProcessing,
+          conditions: rule.conditions,
+          actions: rule.actions,
+        }
+      : null,
+  );
   const [showProblems, setShowProblems] = useState(false);
   /**
    * What the last preview or save did not find, and in which draft. It stays
@@ -636,34 +647,29 @@ export function RuleEditorDialog({
       return;
     }
     const { draft, name } = conversion;
+    const next: RuleInput = {
+      name,
+      active,
+      match: draft.match,
+      stopProcessing: form.stopProcessing,
+      conditions: draft.conditions,
+      actions: draft.actions,
+    };
     let saved: Rule;
     try {
       if (rule) {
-        // Conditions and actions are sent only when they changed: sending
-        // them makes the editor the rule's owner.
-        saved = await updateRule.mutateAsync({
-          ruleKey: rule.ruleKey,
-          name,
-          active,
-          match: draft.match,
-          stopProcessing: form.stopProcessing,
-          ...(sameJson(draft.conditions, rule.conditions)
-            ? {}
-            : { conditions: draft.conditions }),
-          ...(sameJson(draft.actions, rule.actions)
-            ? {}
-            : { actions: draft.actions }),
-        });
-        toast.success(t("updated"));
+        // Only what the person changed is sent (`useSavedValue`): sending the
+        // conditions or actions also makes the editor the rule's owner.
+        const changes = changesFrom(savedRule.known, next);
+        saved = rule;
+        if (Object.keys(changes).length > 0) {
+          saved = await savedRule.save(next, () =>
+            updateRule.mutateAsync({ ruleKey: rule.ruleKey, ...changes }),
+          );
+          toast.success(t("updated"));
+        }
       } else {
-        saved = await createRule.mutateAsync({
-          name,
-          active,
-          match: draft.match,
-          stopProcessing: form.stopProcessing,
-          conditions: draft.conditions,
-          actions: draft.actions,
-        });
+        saved = await createRule.mutateAsync(next);
         toast.success(t("created"));
       }
       await invalidateRules(queryClient);

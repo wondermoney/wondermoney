@@ -6,10 +6,12 @@ steps:
     do:
       - tap: { id: budget-row }
       - scroll: { to: Actions for Groceries }
+      - scroll: { to: Dependents }
       - tap: Actions for Groceries
       - tap: Edit Groceries budget
       - scroll: { to: { id: budget-category-rollover } }
       - tap: { id: budget-category-rollover }
       - scroll: { to: { id: budget-category-adjustment } }
+      - scroll: { to: Save category budget }
     screen: budget-starting-balance
     landmarks: [{ id: budget-category-adjustment }]

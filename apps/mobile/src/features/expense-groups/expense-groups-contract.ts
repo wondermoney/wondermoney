@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 /**
  * Expense groups (issue #98): people who share costs, what each owes, and how they settle up.
@@ -138,7 +138,7 @@ export const expenseGroupsEndpoint = readEndpoint({
   schema: z.object({ groups: z.array(expenseGroupSchema) }),
 })
 
-export const createExpenseGroupEndpoint = writeEndpoint({
+export const createExpenseGroupEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/expense-groups',
   schema: z.object({ group: expenseGroupSchema }),
@@ -161,7 +161,7 @@ export function createGroupBalancesEndpoint(groupId: number) {
 }
 
 export function createAddGroupMemberEndpoint(groupId: number) {
-  return writeEndpoint({ method: 'POST', path: `${base(groupId)}/members`, schema: z.object({ member: expenseGroupMemberSchema }) })
+  return keyedWriteEndpoint({ method: 'POST', path: `${base(groupId)}/members`, schema: z.object({ member: expenseGroupMemberSchema }) })
 }
 
 export function createUpdateGroupMemberEndpoint(groupId: number, memberId: number) {
@@ -224,7 +224,7 @@ export function createSettlementSuggestionsEndpoint(groupId: number, query: Sett
 }
 
 export function createRecordSettlementEndpoint(groupId: number) {
-  return writeEndpoint({ method: 'POST', path: `${base(groupId)}/settlements`, schema: z.object({ settlement: groupSettlementSchema }) })
+  return keyedWriteEndpoint({ method: 'POST', path: `${base(groupId)}/settlements`, schema: z.object({ settlement: groupSettlementSchema }) })
 }
 
 export function createDeleteSettlementEndpoint(groupId: number, settlementId: number) {

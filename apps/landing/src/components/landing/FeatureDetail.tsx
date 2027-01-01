@@ -8,7 +8,8 @@ import FeatureFaq from "@/components/landing/sections/FeatureFaq";
 import RelatedFeatures from "@/components/landing/sections/RelatedFeatures";
 import FeatureExplainer from "@/components/landing/sections/FeatureExplainer";
 import type { Lang } from "@/lib/i18nLocale";
-import { FEATURE_DETAILS, type FeatureDetailRouteId, type FeatureDetailSection } from "./featureDetails";
+import { toLocalizedPath } from "@/lib/routes";
+import { FEATURE_DETAILS, type FeatureDetailConfig, type FeatureDetailRouteId, type FeatureDetailSection } from "./featureDetails";
 
 /**
  * One page for each feature added in #600, built from `featureDetails.ts`: the hero with the
@@ -62,7 +63,7 @@ const STEP_NUMBERS = [1, 2, 3] as const;
 
 function FeatureDetailContent({ locale, routeId }: { locale: Lang; routeId: FeatureDetailRouteId }) {
 	const { t } = useTranslations();
-	const { ns, Preview, sections } = FEATURE_DETAILS[routeId];
+	const { ns, Preview, sections, compare }: FeatureDetailConfig = FEATURE_DETAILS[routeId];
 	const [first, ...rest] = sections;
 
 	return (
@@ -104,6 +105,17 @@ function FeatureDetailContent({ locale, routeId }: { locale: Lang; routeId: Feat
 							/>
 						))}
 					</div>
+					{compare && (
+						<p className="mx-auto mt-10 max-w-2xl text-center text-sm leading-6 text-muted-foreground">
+							{t(`lp.${ns}.compareLine`)}{" "}
+							<a
+								href={toLocalizedPath(compare.routeId, locale)}
+								className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+							>
+								{t(compare.title)}
+							</a>
+						</p>
+					)}
 				</div>
 			</section>
 

@@ -46,7 +46,7 @@ const AccountTransactionDeleteModal: React.FC<
   const tb = useTranslations("transactionBulk");
   const qc = useQueryClient();
   const deleteTransaction = useDeleteTransaction();
-  const paired = usePairedEntryChoice();
+  const paired = usePairedEntryChoice([transaction]);
   const editTransactions = useEditTransactions();
   const bankSynced = transaction.bankSynced === true;
   const pending = deleteTransaction.isPending || editTransactions.isPending;

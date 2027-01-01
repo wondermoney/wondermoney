@@ -129,8 +129,8 @@ describe('GoalCreateScreen', () => {
       unknownPayload: { name: 'Reserve', targetAmount: 100 },
       onRefreshGoals: refresh,
     })
-    expect(view.getByText('Creation outcome unknown')).toBeOnTheScreen()
-    expect(view.getByText(/Do not infer success from names, amounts, dates, or newly visible goal IDs/)).toBeOnTheScreen()
+    expect(view.getByText('The goal may have been created')).toBeOnTheScreen()
+    expect(view.getByText('A goal with the same name may be one you already had')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Confirm and create' })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /Create another/i })).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Refresh Goals' }))
@@ -232,5 +232,17 @@ describe('what the goal form reports as changed', () => {
       await view.rerender(<I18nextProvider i18n={i18n}><GoalCreateScreen {...baseProps} onDirtyChange={onDirtyChange} {...props} /></I18nextProvider>)
       expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     }
+  })
+
+  it('stays changed while it shows a goal without an answer and holds another one', async () => {
+    const onDirtyChange = jest.fn()
+    const view = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Bicycle')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '900')
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    const i18n = await initMobileI18n('en')
+    await view.rerender(<I18nextProvider i18n={i18n}><GoalCreateScreen {...baseProps} onDirtyChange={onDirtyChange} unknownPayload={{ name: 'Reserve', targetAmount: 100 }} /></I18nextProvider>)
+    expect(view.getByLabelText('Goal name: Reserve')).toBeOnTheScreen()
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })

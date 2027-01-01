@@ -57,6 +57,7 @@
     "test": "vitest run",
     "analytics-events": "vitest run tests/analytics/events-doc.test.ts --update",
     "coverage": "vitest run --coverage",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
     "test:ui": "vitest --ui",
     "build:lib": "tsup index.ts --format cjs,esm && tsc -p tsconfig.build.json",
     "type-check": "tsc --noEmit",

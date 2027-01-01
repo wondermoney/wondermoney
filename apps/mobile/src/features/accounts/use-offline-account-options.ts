@@ -49,6 +49,7 @@ export function useOfflineAccountOptions() {
   })
   const accessError = [currencies.error, institutions.error].find((failure) => failure instanceof ApiError && failure.code === 'mfa-required')
   const error = accessError ?? currencies.error ?? institutions.error
+  const currencyStatus = currencies.data ? undefined : currencies.isError ? 'error' as const : 'loading' as const
   const institutionStatus = institutions.data ? undefined : institutions.isError ? 'error' as const : 'loading' as const
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export function useOfflineAccountOptions() {
   const isAccessTransition = errorCode === 'mfa-required'
   return {
     currencies,
+    currencyStatus,
     institutionStatus,
     institutions,
     error,

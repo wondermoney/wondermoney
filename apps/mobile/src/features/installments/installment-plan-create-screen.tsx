@@ -162,7 +162,7 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
             />
           </FormGroup>
           {links.length > 0 ? <Text tone="muted" variant="meta">{t('installments.create.links', { count: links.length })}</Text> : null}
-          {failure ? <Notice message={t(`installments.failures.${failure}`)} testID="installment-plan-create-failure" tone="destructive" /> : null}
+          {failure ? <Notice scrollIntoView message={t(`installments.failures.${failure}`)} testID="installment-plan-create-failure" tone="destructive" /> : null}
 
           {preview.length > 0 && currency ? (
             <Section title={t('installments.create.previewTitle')} variant="open" testID="installment-plan-preview">

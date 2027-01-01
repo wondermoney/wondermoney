@@ -86,7 +86,7 @@ export function AccountsRoute() {
       } satisfies AccountsInsights,
     }
     const refreshing = query.isRefreshing || insightQueries.some((item) => item.isRefreshing)
-    state = query.isRefreshFailure
+    state = query.isRefreshFailure || query.isRefreshWaiting
       ? { status: 'refresh-error', data, refreshing }
       : { status: 'loaded', data, refreshing }
   } else if (query.error instanceof ApiError && query.error.code === 'invalid-response') {
@@ -104,6 +104,7 @@ export function AccountsRoute() {
       onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } } as unknown as Href)}
       onLogout={signOut}
       onRefresh={async () => {
+        void members.refetch()
         if (refreshToday()) await query.refetch()
         else await Promise.all([query.refetch(), ...insightQueries.map((item) => item.refetch())])
       }}

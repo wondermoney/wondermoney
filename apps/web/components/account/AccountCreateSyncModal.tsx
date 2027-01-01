@@ -26,6 +26,7 @@ import { Label } from "../ui/Label";
 import { Spinner } from "../ui/Spinner";
 import BankApplicationInactiveNotice, {
   isBankApplicationInactiveError,
+  isBankKeyRefusedError,
 } from "./BankApplicationInactiveNotice";
 import BankLinkGuidance from "./BankLinkGuidance";
 import BankList from "./BankList";
@@ -231,6 +232,9 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
                 ) : createRequisitionError &&
                   isBankApplicationInactiveError(createRequisitionFailure) ? (
                   <BankApplicationInactiveNotice visible={isOpen && !wizardOpen} />
+                ) : createRequisitionError &&
+                  isBankKeyRefusedError(createRequisitionFailure) ? (
+                  <BankApplicationInactiveNotice keyRefused visible={isOpen && !wizardOpen} />
                 ) : createRequisitionError ? (
                   <p className="text-destructive-text text-sm" role="alert">
                     {t("bank-connection-redirect-error")}
@@ -281,6 +285,8 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
                 <Spinner />
               ) : isBankApplicationInactiveError(bankListError) ? (
                 <BankApplicationInactiveNotice visible={isOpen && !wizardOpen} />
+              ) : isBankKeyRefusedError(bankListError) ? (
+                <BankApplicationInactiveNotice keyRefused visible={isOpen && !wizardOpen} />
               ) : country && bankListData ? (
                 <BankList bankList={bankListData} onClick={setBankId} />
               ) : null}

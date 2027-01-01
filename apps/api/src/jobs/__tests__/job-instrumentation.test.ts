@@ -26,7 +26,7 @@ describe('instrumentedBatch', () => {
 
   it('captures a handler rejection to Sentry AND rethrows, so pg-boss still retries', async () => {
     const error = new Error('handler exploded');
-    await expect(instrumentedBatch('some.queue', () => Promise.reject(error))([job()])).rejects.toThrow('handler exploded');
+    await expect(instrumentedBatch('some.queue', () => Promise.reject(error))([job()])).rejects.toBe(error);
     expect(captureExceptionMock).toHaveBeenCalledWith(error, expect.anything());
   });
 
@@ -44,14 +44,14 @@ describe('instrumentedBatch', () => {
     expect(options.fingerprint).toEqual(['pgboss-handler', 'some.queue']);
   });
 
-  it('sends a database error by its name, SQLSTATE, constraint, column and stack, never the row it quoted, and still rethrows it', async () => {
+  it('sends a database error by its name, SQLSTATE, constraint, column and stack, never the row it quoted, and rethrows the same', async () => {
     const driver = Object.assign(new Error('insert into "transaction" values (12.50, \'Corner Shop\') - violates check constraint "transaction_amount_check"'), {
       code: '23514', constraint: 'transaction_amount_check', detail: 'Failing row contains (12.50, Corner Shop).', severity: 'ERROR',
     });
     driver.stack = `Error: ${driver.message}\n    at flushQueuedRows (driver.js:10:5)`;
     const failure = new CheckConstraintViolationException(driver);
 
-    await expect(instrumentedBatch('some.queue', () => Promise.reject(failure))([job()])).rejects.toBe(failure);
+    await expect(instrumentedBatch('some.queue', () => Promise.reject(failure))([job()])).rejects.toMatchObject({ code: '23514', constraint: 'transaction_amount_check', name: 'ScrubbedDatabaseError' });
 
     const [sent] = captureExceptionMock.mock.calls[0] as [Error];
     for (const part of ['CheckConstraintViolationException', '23514', 'transaction_amount_check']) expect(sent.message).toContain(part);

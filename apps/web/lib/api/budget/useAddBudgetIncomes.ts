@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 
+import type { KeyedRequestConfig } from "@/lib/api/request-key";
 import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
@@ -33,17 +34,20 @@ export type BudgetAddIncomesClient = Pick<AxiosInstance, "post">;
 export function addBudgetIncomes(
   { budgetKey, incomes }: BudgetAddIncomesRequest,
   apiClient: BudgetAddIncomesClient = api,
+  keyed?: KeyedRequestConfig,
 ) {
   return apiClient.post<BudgetAddIncomesResponse>(
     `/v1/budget/${budgetKey}/incomes`,
     { incomes },
+    keyed,
   );
 }
 
 const useAddBudgetIncomes = () => {
   return useAdditiveMutation({
     lists: [["budget-template-year-month"]],
-    mutationFn: (request: BudgetAddIncomesRequest) => addBudgetIncomes(request),
+    mutationFn: (request: BudgetAddIncomesRequest, keyed) =>
+      addBudgetIncomes(request, api, keyed),
   });
 };
 

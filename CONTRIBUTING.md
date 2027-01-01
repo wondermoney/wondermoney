@@ -62,6 +62,13 @@ touches:
 pnpm type-check && pnpm lint && pnpm test
 ```
 
+If you changed `apps/api` or `packages/shared`, also run the oracles, which check the money
+arithmetic against generated cases:
+
+```bash
+pnpm --filter @wondermoney/shared test:oracles && pnpm --filter @wondermoney/api test:oracles
+```
+
 Each app's README covers its own details. For the API in particular: migrations change the
 schema only (data goes in seeders), and `.env` must point at a local database.
 

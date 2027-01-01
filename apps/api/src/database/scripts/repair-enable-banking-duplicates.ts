@@ -19,6 +19,7 @@
 import { pathToFileURL } from 'node:url';
 
 import { closeDatabase, connectDatabase, DI } from '@app/database/di';
+import { scriptFailure } from '@app/database/utils/script-failure';
 import type { DuplicateRowReport, HouseholdDuplicateReport } from '@service/transaction/enable-banking-duplicate-repair.service';
 
 export interface RepairDuplicatesArgs {
@@ -112,7 +113,7 @@ const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(pro
 
 if (executedAsScript) {
   main().catch((error: unknown) => {
-    console.error('repair-enable-banking-duplicates failed:', error instanceof Error ? error.message : error);
+    console.error(...scriptFailure(error, 'repair-enable-banking-duplicates failed:'));
     process.exitCode = 1;
   });
 }

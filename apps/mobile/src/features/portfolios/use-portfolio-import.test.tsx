@@ -68,7 +68,7 @@ describe('usePortfolioImport', () => {
     await act(async () => { await hook.result.current.retryPreview() })
     expect(hook.result.current.state).toMatchObject({ phase: 'columns', columns: Object.values(columnMapping) })
     expect(mockWrite.mock.calls[2][1].body).toEqual({})
-    await act(async () => { await hook.result.current.submitColumns(columnMapping) })
+    await act(async () => { await hook.result.current.submitColumns({ columnMapping }) })
     expect(mockWrite.mock.calls[3][1].body).toEqual({ columnMapping })
     expect(hook.result.current.state.phase).toBe('review')
     await act(async () => { await Promise.all([hook.result.current.confirm(), hook.result.current.confirm()]) })
@@ -128,8 +128,30 @@ describe('usePortfolioImport', () => {
     mockRead.mockResolvedValueOnce({ ...needsMapping, aiMappingAvailable: true }).mockResolvedValueOnce(readyPreview)
     await act(async () => { await hook.result.current.start(file) })
     await act(async () => { await hook.result.current.retryMatch() })
-    await act(async () => { await hook.result.current.submitColumns(columnMapping) })
+    await act(async () => { await hook.result.current.submitColumns({ columnMapping }) })
     expect(mockWrite.mock.calls[4][1].body).toEqual({ columnMapping, transformations: { decimalSeparator: ',' } })
+    expect(hook.result.current.state.phase).toBe('review')
+    await hook.unmount(); client.clear()
+  })
+
+  it('sends the chosen direction without the suggested sign rules, and keeps the choice when the mapping is refused', async () => {
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    // As an API that did not yet check the model's sign rule against the file answers.
+    const columnMapping = { transactionDate: 'Day', quantity: 'Units', totalAmount: 'Amount', ticker: 'Paper' }
+    const columns = Object.values(columnMapping)
+    mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce({ columns, mappingSource: 'llm', columnMapping: { columnMapping, transformations: { decimalSeparator: '.', quantitySignIndicatesDirection: true } } })
+      .mockRejectedValueOnce(new ApiError('http', 400))
+      .mockResolvedValueOnce(confirmMapping)
+    mockRead.mockResolvedValueOnce(needsMapping).mockResolvedValueOnce(readyPreview)
+    await act(async () => { await hook.result.current.start(file) })
+    const chosen = { columnMapping, derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } }
+    await act(async () => { await hook.result.current.submitColumns(chosen) })
+    expect(mockWrite.mock.calls[3][1].body).toEqual({ ...chosen, transformations: { decimalSeparator: '.' } })
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', columns, initial: chosen, invalid: true })
+    await act(async () => { await hook.result.current.submitColumns(chosen) })
+    expect(mockWrite.mock.calls[4][1].body).toEqual({ ...chosen, transformations: { decimalSeparator: '.' } })
     expect(hook.result.current.state.phase).toBe('review')
     await hook.unmount(); client.clear()
   })
@@ -260,6 +282,30 @@ describe('usePortfolioImport', () => {
 
     expect(hook.result.current.state).toEqual({ phase: 'succeeded', preview: partialPreview })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
+    await hook.unmount(); client.clear()
+  })
+
+  it('goes back to the review when the confirm never left the phone, and can be confirmed again', async () => {
+    mockWrite
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce(suggestion)
+      .mockResolvedValueOnce(confirmMapping)
+      .mockRejectedValueOnce(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+      .mockResolvedValueOnce(confirmImport)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead
+      .mockResolvedValueOnce(needsMapping)
+      .mockResolvedValueOnce(readyPreview)
+      .mockResolvedValueOnce(succeededPreview)
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+    await act(async () => { await hook.result.current.confirm() })
+    expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview, confirmUnsent: true })
+    await act(async () => { await hook.result.current.confirm() })
+    expect(hook.result.current.state.phase).toBe('succeeded')
     await hook.unmount(); client.clear()
   })
 

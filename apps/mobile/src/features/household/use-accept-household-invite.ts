@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { createAcceptHouseholdInviteEndpoint } from './household-contract'
+import { noteHouseholdJoined } from './household-joins'
 
 /**
  * The signed-in person's "Join" on an invite. On success they belong to another household, so
@@ -20,6 +21,7 @@ export function useAcceptHouseholdInvite() {
     mutationFn: (token: string) => runtime.apiClient.write(createAcceptHouseholdInviteEndpoint(token), {
       commit: (result) => {
         if (result?.joinScope) setJoinScope(result.joinScope)
+        noteHouseholdJoined()
         void queryClient.resetQueries()
       },
     }),

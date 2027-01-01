@@ -64,7 +64,9 @@ import {
   buildTransferEdit,
   isTransferType,
   type TransferDestination,
+  type TransferEdit,
   transferRefusalKey,
+  transferTypeFor,
 } from "@/lib/account/transaction-transfer";
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
@@ -96,6 +98,7 @@ import {
 import { invalidateTransactions } from "@/lib/utils/queryInvalidation";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
+import { useSavedValue } from "@/lib/utils/useSavedValue";
 
 import { Button } from "../ui/button";
 import {
@@ -141,13 +144,28 @@ type FormSchema = {
   transactionDate?: string;
 };
 
+/** What one request changes of the transaction itself. */
+type SavedRow = {
+  /** Null while it is not known what the account was charged. */
+  amount: number | null;
+  currency: string;
+  date: string | undefined;
+  destination: TransferDestination | null;
+  transfer: boolean;
+};
+
+const sameTags = (one: number[], other: number[]) =>
+  one.length === other.length && one.every((key) => other.includes(key));
+
 export function AccountTransactionEditSheet({
-  transaction,
+  transaction: current,
   categories,
   isOpen,
   onFundGoal,
   onOpenChange,
 }: Props) {
+  // The fields are about the transaction as it was opened, whatever becomes of it meanwhile.
+  const [transaction] = useState(current);
   const t = useTranslations();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const EditSheet = isDesktop ? Sheet : Drawer;
@@ -227,17 +245,19 @@ export function AccountTransactionEditSheet({
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
-  const splitTotalUnits = useMemo(() => {
-    const typed =
-      typeof watchedAmount === "string"
-        ? parseAmountInput(watchedAmount, locale, rowCurrency)
-        : Number(watchedAmount ?? rowAmount);
-    return amountToUnits(
-      typed !== null && Number.isFinite(typed) && typed !== 0
-        ? editedAmount(transaction, typed)
-        : rowAmount,
-    );
-  }, [locale, rowAmount, rowCurrency, transaction, watchedAmount]);
+  const typed =
+    typeof watchedAmount === "string"
+      ? parseAmountInput(watchedAmount, locale, rowCurrency)
+      : Number(watchedAmount ?? rowAmount);
+  const splitTotalUnits = useMemo(
+    () =>
+      amountToUnits(
+        typed !== null && Number.isFinite(typed) && typed !== 0
+          ? editedAmount(transaction, typed)
+          : rowAmount,
+      ),
+    [rowAmount, transaction, typed],
+  );
   const split = useSplitDraft(transaction, splitTotalUnits);
   const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
@@ -251,6 +271,8 @@ export function AccountTransactionEditSheet({
     [transaction.tags],
   );
   const [tagKeys, setTagKeys] = useState<number[]>(initialTagKeys);
+  const savedTags = useSavedValue(initialTagKeys);
+  const savedNotes = useSavedValue(transaction.notes?.trim() || null);
   const [creatingRule, setCreatingRule] = useState(false);
   const [applyingRule, setApplyingRule] = useState<Rule | null>(null);
   const closeApplyingRule = useCallback(() => setApplyingRule(null), []);
@@ -265,18 +287,37 @@ export function AccountTransactionEditSheet({
   const [isTransfer, setIsTransfer] = useState(initialTransfer);
   const [transferDestination, setTransferDestination] =
     useState<TransferDestination | null>(initialDestination);
+  const savedRow = useSavedValue<SavedRow>({
+    amount: awaitsCharge ? null : rowAmount,
+    currency: rowCurrency,
+    date: savedDate,
+    destination: initialDestination,
+    transfer: initialTransfer,
+  });
+  // What the transaction amounts to since an earlier save, which its split has to add up to.
+  const [settlement, setSettlement] = useState<{
+    amount: number;
+    currency: string;
+  } | null>(null);
   // The row's direction is its stored amount's sign. An amount edit keeps the direction from before
   // any edit, so it changes this one only on a row an earlier edit, or the bank, turned around.
-  const transferEdit = buildTransferEdit(
-    {
-      amount: rowAmount,
-      transactionType: transaction.transactionTypeKey?.name,
-      transferDestination: initialDestination,
-    },
-    { transfer: isTransfer, destination: transferDestination },
+  // No money is no transfer: the server ends one whose amount becomes 0, and there is none to mark.
+  const marksNothing = isTransfer && typed === 0 && !awaitsCharge;
+  const transferEdit: TransferEdit = Object.assign(
+    {},
+    ...(marksNothing ? [] : savedRow.known).map((known) =>
+      buildTransferEdit(
+        {
+          amount: rowAmount,
+          transactionType: transferTypeFor(rowAmount, known.transfer),
+          transferDestination: known.destination,
+        },
+        { transfer: isTransfer, destination: transferDestination },
+      ),
+    ),
   );
   const transferChanged = Object.keys(transferEdit).length > 0;
-  const paired = usePairedEntryChoice();
+  const paired = usePairedEntryChoice([transaction]);
   const accountTarget = transferEdit.transferDestination?.type === "account"
     ? transferEdit.transferDestination.key : undefined;
   const draftDate = useWatch({ control: form.control, name: "transactionDate" });
@@ -294,9 +335,7 @@ export function AccountTransactionEditSheet({
     preview.isPending || preview.isError ||
     (manual?.differentCurrency && addIncoming && (!Number.isFinite(amountReceived) || amountReceived <= 0))
   );
-  const tagsChanged =
-    tagKeys.length !== initialTagKeys.length ||
-    tagKeys.some((key) => !initialTagKeys.includes(key));
+  const tagsChanged = savedTags.known.some((known) => !sameTags(known, tagKeys));
 
   const notifyError = (error: unknown, ofTransaction: boolean) => {
     if (notifyIfRateLimited(error)) return;
@@ -359,18 +398,33 @@ export function AccountTransactionEditSheet({
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     if (incomingBlocked) return;
     setRefusal(null);
-    // Only what changed is sent: an unchanged amount or tag list is no request.
+    // Only what the person changed is sent (`useSavedValue`): an unchanged amount or tag list is no request.
     const charged = data.chargedAmount
       ? editedAmount(transaction, data.chargedAmount)
       : undefined;
-    const updatedAmount =
-      charged ?? editedAmount(transaction, data.updatedAmount);
-    const amountChanged = charged !== undefined || updatedAmount !== rowAmount;
-    let savedSettlement: { amount: number; currency: string } | null = null;
-    const dateChanged =
-      savedDate !== undefined && data.transactionDate !== savedDate;
+    const next: SavedRow = {
+      amount: awaitsCharge
+        ? (charged ?? null)
+        : editedAmount(transaction, data.updatedAmount),
+      currency: charged === undefined ? rowCurrency : accountCurrency,
+      date: savedDate === undefined ? undefined : data.transactionDate,
+      // Money in, and what is no transfer, went nowhere.
+      destination: isTransfer && rowAmount < 0 ? transferDestination : null,
+      transfer: isTransfer,
+    };
+    const updatedAmount = next.amount ?? undefined;
+    const amountChanged =
+      updatedAmount !== undefined &&
+      savedRow.known.some(
+        ({ amount, currency }) =>
+          amount !== updatedAmount || currency !== next.currency,
+      );
+    let savedSettlement = settlement;
+    const dateChanged = savedRow.known.some(({ date }) => date !== next.date);
     const notes = data.notes?.trim() || null;
-    const notesChanged = transaction.notes !== undefined && notes !== (transaction.notes?.trim() || null);
+    const notesChanged =
+      transaction.notes !== undefined &&
+      savedNotes.known.some((known) => known !== notes);
     // What went through, even when a later step fails: refreshed once, in `finally`.
     const saved: TransactionEditSaved = {
       amount: false,
@@ -391,31 +445,38 @@ export function AccountTransactionEditSheet({
         let deletedEntry = false;
         const response = await paired.run((pairedEntry, reply) => {
           deletedEntry = pairedEntry === "delete";
-          return editTransactionMutation.mutateAsync({
-            transactionKey: transaction.transactionKey,
-            ...(amountChanged && { updatedAmount }),
-            ...(amountChanged && foreign && {
-              settlementCurrency: charged === undefined ? rowCurrency : accountCurrency,
+          return savedRow.save(next, () =>
+            editTransactionMutation.mutateAsync({
+              transactionKey: transaction.transactionKey,
+              ...(amountChanged && { updatedAmount }),
+              ...(amountChanged && foreign && { settlementCurrency: next.currency }),
+              ...transferEdit,
+              ...(manual && addIncoming && {
+                transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
+              }),
+              ...(dateChanged && {
+                // The bank's own day is no date of the person's: the row follows the bank again.
+                transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
+              }),
+              ...(pairedEntry && { pairedEntry }),
+              ...reply,
             }),
-            ...transferEdit,
-            ...(manual && addIncoming && {
-              transferIncoming: manual.differentCurrency && receivedDraft !== null ? { amount: amountReceived } : {},
-            }),
-            ...(dateChanged && {
-              // The bank's own day is no date of the person's: the row follows the bank again.
-              transactionDate: data.transactionDate === bankDay ? null : data.transactionDate,
-            }),
-            ...(pairedEntry && { pairedEntry }),
-            ...reply,
-          });
+            (answer) => {
+              const type = answer?.data.transaction.transactionTypeKey?.name;
+              if (type === undefined || isTransferType(type)) return next;
+              return { ...next, destination: null, transfer: false };
+            },
+          );
         });
         if (response === null) return;
         const row = response?.data.transaction;
-        if (row && amountChanged) {
+        // A new date can change the amount too.
+        if (row) {
           savedSettlement = {
             amount: row.settlementAmount,
             currency: row.settlementCurrencyKey.code,
           };
+          setSettlement(savedSettlement);
         }
         saved.amount = amountChanged || Boolean(manual && addIncoming) || deletedEntry;
         saved.date = dateChanged;
@@ -425,14 +486,17 @@ export function AccountTransactionEditSheet({
       if (split.changed) {
         try {
           const lines = toSplitRequest(split.lines, split.summary);
-          await setTransactionSplitsMutation.mutateAsync({
-            transactionKey: transaction.transactionKey,
-            // The lines were typed in the row's currency; the amount may be in the account's now.
-            lines:
-              savedSettlement && savedSettlement.currency !== rowCurrency
-                ? rescaleSplitRequest(lines, savedSettlement.amount)
-                : lines,
-          });
+          await split.save(() =>
+            setTransactionSplitsMutation.mutateAsync({
+              transactionKey: transaction.transactionKey,
+              // The lines were typed for the amount shown, which may be another one now, or in the
+              // account's currency.
+              lines:
+                savedSettlement
+                  ? rescaleSplitRequest(lines, savedSettlement.amount)
+                  : lines,
+            }),
+          );
           saved.split = true;
         } catch (error) {
           const key = splitSaveErrorKey(error);
@@ -444,14 +508,18 @@ export function AccountTransactionEditSheet({
         }
       }
       if (tagsChanged) {
-        await setTransactionTagsMutation.mutateAsync({
-          transactionKey: transaction.transactionKey,
-          tagKeys,
-        });
+        await savedTags.save(tagKeys, () =>
+          setTransactionTagsMutation.mutateAsync({
+            transactionKey: transaction.transactionKey,
+            tagKeys,
+          }),
+        );
         saved.tags = true;
       }
       if (notesChanged) {
-        await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
+        await savedNotes.save(notes, () =>
+          editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes }),
+        );
         saved.notes = true;
       }
       done = true;

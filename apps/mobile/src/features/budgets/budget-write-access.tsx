@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isHouseholdViewer } from '@/features/expense-groups/expense-groups-view-model'
 import { useHousehold } from '@/features/household/use-household'
+import { refusedByApi } from '@/lib/api/errors'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetLoading } from './budgets-screen'
@@ -14,6 +15,7 @@ export function BudgetWriteGuard({ children }: { children: ReactNode }) {
   const palette = usePalette()
   const { t } = useTranslation()
   if (household.isPending) return <BudgetLoading label={t('budgets.loading')} palette={palette} />
-  if (household.isError || !household.data || isHouseholdViewer(household.data)) return <Redirect href="/budgets" />
+  // A refresh that failed must not close a form someone is filling in.
+  if (!household.data || refusedByApi(household.error) || isHouseholdViewer(household.data)) return <Redirect href="/budgets" />
   return children
 }

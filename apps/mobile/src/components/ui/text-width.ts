@@ -36,3 +36,27 @@ export function textWidth(text: string, variant: TextRole, fontScale = 1): numbe
 /** The width the longest word of a text needs, so it is never broken inside. */
 export const longestWordWidth = (text: string, variant: TextRole, fontScale = 1) =>
   Math.max(...text.split(BREAK).map((word) => textWidth(word, variant, fontScale)))
+
+/** How many lines a text takes in a width, or Infinity when one of its words is wider than that. */
+export function linesIn(text: string, variant: TextRole, width: number, fontScale = 1): number {
+  const space = textWidth(' ', variant, fontScale)
+  let lines = 1
+  let used = 0
+  for (const word of text.split(BREAK)) {
+    const needed = textWidth(word, variant, fontScale)
+    if (needed > width) return Infinity
+    const beside = used === 0 ? needed : used + space + needed
+    if (beside > width) lines += 1
+    used = beside > width ? needed : beside
+  }
+  return lines
+}
+
+export const STEP = 0.05
+
+/** The largest text scale, from the person's own down to the normal one, in which every word fits a width and the text these lines. */
+export function scaleThatFits(text: string, variant: TextRole, width: number, fontScale: number, lines = Number.MAX_VALUE): number {
+  let scale = fontScale
+  while (scale > 1 && linesIn(text, variant, width, scale) > lines) scale = Math.max(1, scale - STEP)
+  return scale
+}

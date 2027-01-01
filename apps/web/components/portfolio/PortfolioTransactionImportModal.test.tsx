@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps } from "react";
-import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, onTestFinished, test, vi } from "vitest";
 
 import messages from "../../messages/en/common.json";
 import PortfolioTransactionImportModal from "./PortfolioTransactionImportModal";
@@ -257,8 +257,6 @@ test("an unverified account can match again on the same upload, keeping the colu
   // The person gives "Cost each" to the quantity, which AI will want for "Units".
   await user.click(picker("portfolio-import-column-quantity"));
   await user.click(await screen.findByRole("option", { name: "Cost each" }));
-  // A field that is set moves to the folded list.
-  await user.click(await screen.findByRole("button", { name: /more fields/i }));
 
   const retry = () =>
     screen.getByRole("button", { name: messages.emailVerification.retryColumns });
@@ -270,6 +268,7 @@ test("an unverified account can match again on the same upload, keeping the colu
   await waitFor(() =>
     assert.equal(screen.queryByTestId("email-verification-notice"), null),
   );
+  await user.click(await screen.findByRole("button", { name: /more fields/i }));
   await waitFor(() =>
     assert.match(
       picker("portfolio-import-column-transaction-date").textContent ?? "",
@@ -288,16 +287,21 @@ const savedLayout = {
   transformations: { quantitySignIndicatesDirection: true },
 };
 
+/** Waits for the focus. It compares in place: an assertion on two elements prints the whole page. */
+const keyboardOn = (control: () => Element | null) =>
+  waitFor(() => assert.ok(document.activeElement === control(), `the focus is on ${document.activeElement?.tagName}`));
+
 const save = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: m["portfolio-import-column-mapping-save"] }));
 
 test("a saved layout fills in its fixed currency and direction, and saving sends them back", async () => {
   server.suggestions = [{ columnMapping: savedLayout }];
   const user = await toColumnStep();
-  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  // Neither is a column of the file, so both are in view without opening the folded fields.
   await waitFor(() =>
     assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/),
   );
+  assert.equal(screen.queryByText(m["portfolio-import-column-quantity"]), null);
   assert.equal(
     picker("portfolio-import-column-transaction-type").textContent,
     m["portfolio-import-column-use-fixed-sell"],
@@ -312,7 +316,7 @@ test("a saved layout fills in its fixed currency and direction, and saving sends
 test("a reopened import starts from the fixed currency and direction it was suggested, and a picked column replaces them", async () => {
   server.suggestion = savedLayout;
   const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
-  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
   assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/);
 
   await user.click(picker("portfolio-import-column-currency"));
@@ -327,6 +331,100 @@ test("a reopened import starts from the fixed currency and direction it was sugg
     fixedValues: { transactionType: "SELL" },
   });
   assert.equal(server.suggestionRequests.length, 0);
+});
+
+test("a refused direction is asked for at once, and trying again does not send it back", async () => {
+  server.suggestion = savedLayout;
+  server.refusals = { "/column-mapping": 400 };
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+  assert.equal(picker("portfolio-import-column-transaction-type").textContent, m["portfolio-import-column-use-fixed-sell"]);
+
+  // The API refuses the remembered direction and takes it out of its suggestion.
+  const click = save(user);
+  server.suggestion = { ...savedLayout, fixedValues: { currency: "USD" }, transformations: {} };
+  await click;
+
+  const retry = await screen.findByRole("button", { name: m["portfolio-import-column-mapping-error-retry"] });
+  await waitFor(() =>
+    assert.equal(picker("portfolio-import-column-transaction-type").textContent, m["portfolio-import-column-not-mapped"]),
+  );
+  assert.match(picker("portfolio-import-column-currency").textContent ?? "", /USD/);
+
+  // Nothing pressed yet: the notice names the field, and the keyboard is on it, which scrolls to it.
+  const missing = m["portfolio-import-column-validation-transaction-type-or-direction"];
+  const notice = retry.closest<HTMLElement>('[role="alert"]');
+  assert.ok(notice);
+  await within(notice).findByText(missing);
+  assert.equal(screen.queryByText(m["portfolio-import-column-mapping-error-description"]), null);
+  await keyboardOn(() => picker("portfolio-import-column-transaction-type"));
+
+  server.refusals = {};
+  await user.click(retry);
+  await keyboardOn(() => picker("portfolio-import-column-transaction-type"));
+  assert.equal(screen.getAllByText(missing).length, 1);
+  assert.equal(server.mapped.length, 0);
+
+  // Chosen with the keyboard alone, the control stays where it was and keeps the focus.
+  await user.keyboard("{Enter}");
+  await screen.findByRole("option", { name: m["portfolio-import-column-derive-from-signed-quantity"] });
+  await user.keyboard("signed quantity{Enter}");
+  await waitFor(() => assert.equal(screen.queryByRole("option"), null));
+  await keyboardOn(() => picker("portfolio-import-column-transaction-type"));
+  assert.equal(picker("portfolio-import-column-transaction-type").textContent, m["portfolio-import-column-derive-from-signed-quantity"]);
+  assert.equal(screen.queryByText(missing), null);
+  await user.click(retry);
+  await waitFor(() => assert.equal(server.mapped.length, 1));
+  assert.deepEqual(server.mapped[0], {
+    ...savedLayout,
+    derivedValues: { transactionType: "quantitySign" },
+    fixedValues: { currency: "USD" },
+    transformations: {},
+  });
+});
+
+test("a mapping refused with no field missing moves the keyboard to the notice", async () => {
+  server.suggestion = savedLayout;
+  server.refusals = { "/column-mapping": 503 };
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+
+  await save(user);
+
+  const notice = (await screen.findByText(m["portfolio-import-column-mapping-error-description"])).closest('[role="alert"]');
+  await keyboardOn(() => notice);
+});
+
+test.each([
+  ["a wide screen", true],
+  ["a phone, where the picker is a drawer", false],
+])("saving without a required field moves the keyboard to the first one: %s", async (_, matches) => {
+  const media = vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) => ({ matches, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+  );
+  onTestFinished(() => media.mockRestore());
+  server.suggestion = { ...savedLayout, columnMapping: { ticker: "Paper", transactionDate: "Booked on", unitPrice: "Cost each" }, fixedValues: {}, transformations: {} };
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+
+  await save(user);
+
+  await keyboardOn(() => picker("portfolio-import-column-quantity"));
+});
+
+test("a folded field that is unmapped keeps the keyboard where it goes", async () => {
+  server.suggestion = { ...savedLayout, columnMapping: { ...savedLayout.columnMapping, currency: "Paper" }, fixedValues: { transactionType: "SELL" } };
+  const user = renderModal({ resume: { format: "trades", id: 11, kind: "portfolio", until: "2027-01-31T00:00:00.000Z" } });
+  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+
+  picker("portfolio-import-column-currency").focus();
+  await user.keyboard("{Enter}");
+  await screen.findByRole("option", { name: m["portfolio-import-column-not-mapped"] });
+  await user.keyboard("not mapped{Enter}");
+
+  await waitFor(() => assert.equal(screen.queryByRole("option"), null));
+  await keyboardOn(() => picker("portfolio-import-column-currency"));
+  assert.equal(picker("portfolio-import-column-currency").textContent, m["portfolio-import-column-not-mapped"]);
 });
 
 test("a new try that AI could not answer says so and can be repeated", async () => {

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import {
   choicesFor,
+  everyoneHasMaximum,
   shareableMembers,
   type SharingChoice,
   type SharingState,
@@ -40,12 +41,14 @@ const ACCESS_LABEL = {
  * Who in the household sees the account and who can change it: one row per member, the
  * account owner first as "Owner", every other member Hidden, Can view or Can edit (a viewer
  * only the first two). Editable only for the account owner or the household owner
- * (`canManage`); anyone else sees the same list without the controls.
+ * (`canManage`); anyone else sees the same list without the controls. Once everyone has their
+ * maximum, a switch shares the account with people who join later too.
  */
 export function AccountSharingField({
   shares,
   isLoading,
   isError,
+  isOld,
   state,
   onChange,
   disabled,
@@ -53,9 +56,12 @@ export function AccountSharingField({
   shares: AccountSharesResponse | undefined;
   isLoading: boolean;
   isError: boolean;
+  /** The list was kept from an earlier visit and is being read again: the choice may still change. */
+  isOld: boolean;
   /** The control's state; null until `shares` has loaded. */
   state: SharingState | null;
-  onChange: (state: SharingState) => void;
+  /** What the person just changed: one member's choice, or whether the account is private. */
+  onChange: (edit: Partial<SharingState>) => void;
   disabled?: boolean;
 }) {
   const t = useTranslations();
@@ -100,7 +106,7 @@ export function AccountSharingField({
               id="account-private"
               checked={state.isPrivate}
               disabled={!editable}
-              onCheckedChange={(isPrivate) => onChange({ ...state, isPrivate })}
+              onCheckedChange={(isPrivate) => onChange({ isPrivate })}
             />
           </div>
           <p className="text-muted-foreground text-xs">
@@ -110,6 +116,10 @@ export function AccountSharingField({
       );
     }
 
+    const canShareWithHousehold = everyoneHasMaximum(
+      shares.members,
+      state.choices,
+    );
     const owners = shares.members.filter((member) => member.isAccountOwner);
 
     return (
@@ -153,9 +163,7 @@ export function AccountSharingField({
                     value={state.choices[member.appuserKey] ?? "hidden"}
                     onValueChange={(value) =>
                       onChange({
-                        ...state,
                         choices: {
-                          ...state.choices,
                           [member.appuserKey]: value as SharingChoice,
                         },
                       })
@@ -185,10 +193,34 @@ export function AccountSharingField({
             );
           })}
         </ul>
+        {shares.canManage && canShareWithHousehold ? (
+          <div className="border-border flex items-start justify-between gap-4 border-t pt-3">
+            <div className="space-y-1">
+              <Label htmlFor="account-whole-household">
+                {t("accountSharing.whole-household")}
+              </Label>
+              <p
+                className="text-muted-foreground text-xs"
+                id="account-whole-household-description"
+              >
+                {t("accountSharing.whole-household-description")}
+              </p>
+            </div>
+            <Switch
+              id="account-whole-household"
+              aria-describedby="account-whole-household-description"
+              checked={!state.isPrivate}
+              disabled={!editable || isOld}
+              onCheckedChange={(shared) => onChange({ isPrivate: !shared })}
+            />
+          </div>
+        ) : null}
         <p className="text-muted-foreground text-xs">
-          {shares.canManage
-            ? t("accountSharing.later-members")
-            : t("accountSharing.manager-only")}
+          {!shares.canManage
+            ? t("accountSharing.manager-only")
+            : canShareWithHousehold && !state.isPrivate
+              ? t("accountSharing.later-shared")
+              : t("accountSharing.later-private")}
         </p>
       </div>
     );

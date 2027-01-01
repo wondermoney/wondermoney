@@ -48,7 +48,10 @@ export type GoalsScreenProps = {
   onViewGoal: (goalId: number) => void
   onCreateGoal?: () => void
   onViewDebtStrategy: () => void
+  /** A goal got no answer and the list has not been read since: none can be created. */
   createBlocked: boolean
+  /** The list was read after a goal got no answer, and the person should look whether it is there. */
+  checkForLost?: boolean
   onRestoreGoal?: (goalId: number) => void
   restorePending: (goalId: number) => boolean
 }
@@ -59,7 +62,7 @@ export type GoalsScreenProps = {
  * strategy. Achieved and archived goals are hidden until the title row's filters ask for them.
  * Creating a goal is a title action.
  */
-export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
+export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, checkForLost = false, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [viewport] = useState(planningViewport)
@@ -111,7 +114,8 @@ export function GoalsScreen({ state, contribution, onRefresh, onLogout, onViewGo
               action={empty ? undefined : <IconButton accessibilityLabel={t('transactions.filtersTitle')} icon="filter" onPress={() => setFiltersOpen(true)} testID="goals-filters" />}
               title={t('goals.title')}
             />
-            {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} /> : null}
+            {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} />
+              : checkForLost ? <Notice title={t('goals.createUnknownTitle')} message={t('goals.createCheckMessage')} /> : null}
             {state.status === 'refresh-error' ? <Notice title={t('goals.stale')} /> : null}
             <GoalsLead goals={active} locale={locale} />
             <PlanningViewport.Provider value={viewport}>{contribution}</PlanningViewport.Provider>
@@ -316,7 +320,7 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
         <Text accessibilityRole="header" variant="title">{t('goals.emptyTitle')}</Text>
         <Text tone="muted" variant="meta">{t('goals.empty')}</Text>
       </View>
-      {onCreateGoal ? <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} /> : null}
+      {onCreateGoal ? <Button block disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} /> : null}
       <PreviewCard title={t('goals.title')}>
         {samples.map((goal) => (
           <View key={goal.name} style={styles.previewGoal}>

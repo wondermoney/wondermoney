@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite } from '@/lib/api/errors'
 
 import { createDeleteBudgetCategoryForMonthEndpoint, createRemoveBudgetCategoryEndpoint, isValidBudgetId, isValidBudgetPeriod } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
@@ -23,6 +23,7 @@ export function classifyBudgetCategoryDeleteFailure(error: unknown): BudgetCateg
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
+  if (isUnsentWrite(error)) return 'general'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'invalid-response') return 'invalid'

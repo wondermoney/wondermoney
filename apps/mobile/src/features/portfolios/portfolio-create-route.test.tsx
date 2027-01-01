@@ -17,7 +17,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }), u
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 1, apiClient: { read: mockRead } } }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: mockAccounts, currencyCode: mockCurrency } }) }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({ data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US dollar' }] } }) }))
-jest.mock('./use-create-portfolio', () => ({ useCreatePortfolio: () => ({ mutateAsync: mockCreate, isPending: false, unknownOutcome: null }) }))
+jest.mock('./use-create-portfolio', () => ({ useCreatePortfolio: () => ({ mutateAsync: mockCreate, isPending: false, unknownOutcome: null, getUnknown: () => null }) }))
 
 it.each([
   ['no visible accounts', []],

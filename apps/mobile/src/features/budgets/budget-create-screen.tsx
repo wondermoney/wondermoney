@@ -19,7 +19,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { BudgetCreateWrite, BudgetRecurrence, BudgetVisibility } from './budgets-contract'
-import { createBudgetPayload, invalidHouseholdFields, invalidIncomeFields, monthlyEquivalent, monthlyEquivalentTotal, type EditableIncome, type IncomeField } from './budget-create-model'
+import { createBudgetPayload, invalidHouseholdFields, invalidIncomeFields, monthlyEquivalent, monthlyEquivalentTotal, type BudgetDraft, type EditableIncome, type IncomeField } from './budget-create-model'
 import type { CreateBudgetFailure } from './use-create-budget'
 
 type Candidate = Readonly<{ id: number; name: string }>
@@ -27,6 +27,8 @@ type Candidate = Readonly<{ id: number; name: string }>
 export type BudgetCreateScreenProps = Readonly<{
   /** The currency the budget will be created in; `null` while it is not known, and no symbol shows. */
   currency: string | null
+  /** What was typed for a budget that got no answer, when the page opens on it again. */
+  draft?: BudgetDraft | null
   pending: boolean
   failure: CreateBudgetFailure | null
   candidates: readonly Candidate[] | null
@@ -34,25 +36,31 @@ export type BudgetCreateScreenProps = Readonly<{
   /** Something differs from what the form opened with. A budget that may already be saved has nothing to lose. */
   onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
-  onSubmit: (payload: BudgetCreateWrite) => Promise<void>
+  onSubmit: (payload: BudgetCreateWrite, draft: BudgetDraft) => Promise<void>
+  onCheckAgain: () => Promise<void>
+  /** Back to the form, which keeps what was typed. */
   onCreateAnother: () => void
 }>
 
 const recurrences: BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
 const newIncome = (id: number): EditableIncome => ({ id: String(id), name: '', amount: '', isRecurrent: true, recurrency: 'MONTHLY' })
 
-export function BudgetCreateScreen({ currency, pending, failure, candidates, reconciliationFailed, onDirtyChange, onBack, onSubmit, onCreateAnother }: BudgetCreateScreenProps) {
+export function BudgetCreateScreen({ currency, draft, pending, failure, candidates, reconciliationFailed, onDirtyChange, onBack, onSubmit, onCheckAgain, onCreateAnother }: BudgetCreateScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // Web's wizard steps: household, dependents, income, then the review before creating.
-  const [step, setStep] = useState(0)
-  const [household, setHousehold] = useState(1)
-  const [dependents, setDependents] = useState(0)
-  const [incomes, setIncomes] = useState<EditableIncome[]>([])
-  const [nextId, setNextId] = useState(1)
-  const [visibility, setVisibility] = useState<BudgetVisibility>('household')
+  const [step, setStep] = useState(draft ? LAST_STEP : 0)
+  const [household, setHousehold] = useState(draft?.household ?? 1)
+  const [dependents, setDependents] = useState(draft?.dependents ?? 0)
+  const [incomes, setIncomes] = useState<readonly EditableIncome[]>(draft?.incomes ?? [])
+  const [nextId, setNextId] = useState(() => Math.max(0, ...incomes.map(({ id }) => Number(id))) + 1)
+  const [visibility, setVisibility] = useState<BudgetVisibility>(draft?.visibility ?? 'household')
+  // Back in the form, the message answers a budget that is being changed.
+  const [edited, setEdited] = useState(false)
+  // The lost budget turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = failure === 'arrived' && !edited
   const maybeSaved = failure === 'unknown' || candidates !== null || reconciliationFailed
   useReportDirty(!maybeSaved && (household !== 1 || dependents !== 0 || incomes.length > 0 || visibility !== 'household'), onDirtyChange)
   useEffect(() => {
@@ -86,7 +94,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
         <FormNotice>{reconciliationFailed ? t('budgetCreate.unknown.refreshFailed') : t(`budgetCreate.unknown.count.${candidates?.length === 1 ? 'one' : candidates?.length ? 'many' : 'zero'}`, { count: candidates?.length ?? 0 })}</FormNotice>
         {candidates && candidates.length > 0 ? <View style={[styles.group, { borderColor: palette.border }]}>{candidates.map((candidate, index) => <View key={candidate.id} style={[styles.candidate, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}><UiText variant="bodyStrong">{candidate.name}</UiText><UiText tone="muted" variant="meta">{t('budgetCreate.unknown.candidate', { id: candidate.id })}</UiText></View>)}</View> : null}
         <UiText tone="muted" variant="meta">{t('budgetCreate.unknown.noInference')}</UiText>
-        <View style={styles.actions}><Button label={t('budgetCreate.createAnother')} onPress={onCreateAnother} variant="primary" /></View>
+        <View style={styles.actions}>{reconciliationFailed ? <Button label={t('common.retry')} onPress={onCheckAgain} /> : <Button label={t('budgetCreate.createAnother')} onPress={onCreateAnother} variant="primary" />}</View>
       </View></ScrollView>
     </SafeAreaView>
   }
@@ -98,7 +106,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
       closeDisabled={pending}
       closeLabel={t('common.close')}
       onClose={onBack}
-      onSave={last ? () => void onSubmit(payload) : forward}
+      onSave={arrived ? undefined : last ? () => { setEdited(false); void onSubmit(payload, { household, dependents, incomes, visibility }) } : forward}
       saveDisabled={locked || !stepValid}
       next={!last}
       saveLabel={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
@@ -112,6 +120,13 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
     </View>
     <FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>
     {failure ? <FormNotice tone="destructive">{t(`budgetCreate.failures.${failure}`)}</FormNotice> : null}
+    {arrived ? <View style={styles.step}>
+      <UiText tone="muted" variant="meta">{t('common.mayHaveTwice')}</UiText>
+      <View style={styles.actions}>
+        <Button label={t('budgetCreate.back')} onPress={onBack} />
+        <Button label={t('budgetCreate.edit')} onPress={() => setEdited(true)} variant="secondary" />
+      </View>
+    </View> : null}
     {step === 0 ? <View style={styles.step}>
       <StepHeading title={t('budgetCreate.household.question')} description={t('budgetCreate.household.description')} />
       <Counter label={t('budgetCreate.household.size')} value={household} minimum={1} maximum={10} disabled={pending} onChange={(value) => { setHousehold(value); if (dependents >= value) setDependents(value - 1) }} />
@@ -140,7 +155,7 @@ export function BudgetCreateScreen({ currency, pending, failure, candidates, rec
       <View style={styles.total}><UiText variant="bodyStrong">{t('budgetCreate.review.total')}</UiText><UiText accessibilityLabel={t('budgetCreate.review.totalAccessible', { amount: money(monthlyEquivalentTotal(wireIncomes)) })} variant="figure">{money(monthlyEquivalentTotal(wireIncomes))}</UiText></View>
       <UiText tone="muted" variant="meta">{t('budgetCreate.review.safety')}</UiText>
     </View> : null}
-    {step > 0 ? <View style={styles.actions}><Button disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /></View> : null}
+    {step > 0 && !arrived ? <View style={styles.actions}><Button disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /></View> : null}
   </View></FormScrollView>
   </SafeAreaView>
 }

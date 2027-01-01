@@ -11,8 +11,9 @@ export type SharingChoice = "hidden" | "read" | "write";
 export type SharingChoices = Record<number, SharingChoice>;
 
 /**
- * The control's state: one choice per other member, plus the plain "Private" toggle a
- * household with nobody else to share with falls back to.
+ * The control's state: one choice per other member, and whether the account is private. Not private
+ * shares it with the whole household, people who join later too; it is a choice once every member has
+ * their maximum, or with nobody else in the household.
  */
 export interface SharingState {
   choices: SharingChoices;
@@ -63,31 +64,36 @@ export function initialSharingState(
   return { choices, isPrivate: response.isPrivate };
 }
 
+/** Whether every other member has their maximum, so the account can be shared with the household. */
+export function everyoneHasMaximum(
+  members: readonly AccountShareMember[],
+  choices: SharingChoices,
+): boolean {
+  return shareableMembers(members).every(
+    (member) =>
+      (choices[member.appuserKey] ?? "hidden") === maximumChoice(member),
+  );
+}
+
 /**
  * The `PUT /v1/account/:accountId/shares` body for the control's state.
  *
- * Everyone at their maximum is the same as sharing with the household, which is also what
- * people who join later get. Anything less makes the account private, with a share for each
- * member who can view or edit it; Hidden members are left out. A household with nobody else in
- * it has only the toggle.
+ * Sharing with the household also lets people who join later see and edit the account, so it takes
+ * both: everyone at their maximum, and the account not private (`isPrivate`, the person's choice).
+ * Otherwise the account is private, with a share for each member who can view or edit it; Hidden
+ * members are left out. A household with nobody else in it has only the private switch.
  */
 export function sharesRequest(
   members: readonly AccountShareMember[],
   state: SharingState,
 ): UpdateAccountSharesRequest {
-  const others = shareableMembers(members);
-  if (others.length === 0) {
-    return { isPrivate: state.isPrivate, shares: [] };
-  }
-  const choiceOf = (member: AccountShareMember) =>
-    state.choices[member.appuserKey] ?? "hidden";
-  if (others.every((member) => choiceOf(member) === maximumChoice(member))) {
+  if (!state.isPrivate && everyoneHasMaximum(members, state.choices)) {
     return { isPrivate: false, shares: [] };
   }
   return {
     isPrivate: true,
-    shares: others.flatMap((member) => {
-      const choice = choiceOf(member);
+    shares: shareableMembers(members).flatMap((member) => {
+      const choice = state.choices[member.appuserKey] ?? "hidden";
       return choice === "hidden"
         ? []
         : [{ appuserKey: member.appuserKey, access: choice }];
@@ -101,9 +107,13 @@ export function sharingChanged(
   initial: SharingState,
   current: SharingState,
 ): boolean {
-  const others = shareableMembers(members);
-  if (others.length === 0) return initial.isPrivate !== current.isPrivate;
-  return others.some(
+  if (
+    everyoneHasMaximum(members, current.choices) &&
+    initial.isPrivate !== current.isPrivate
+  ) {
+    return true;
+  }
+  return shareableMembers(members).some(
     (member) =>
       (initial.choices[member.appuserKey] ?? "hidden") !==
       (current.choices[member.appuserKey] ?? "hidden"),

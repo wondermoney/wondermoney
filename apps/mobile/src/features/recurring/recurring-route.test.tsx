@@ -211,6 +211,18 @@ describe('RecurringRoute', () => {
     await act(async () => { await (mockScreenProps.onRefresh as () => Promise<void>)() })
     await waitFor(() => expect(mockScreenProps.scanNeedsRefresh).toBe(false))
   })
+  it('leaves every change open after a scan that never left the phone', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [] } })
+    mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+    const mutateAsync = jest.fn().mockRejectedValue(new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+    mockMutation.mockReturnValue({ isPending: false, variables: undefined, mutateAsync })
+    await render(<RecurringRoute />)
+    await act(async () => { await expect((mockScreenProps.onScan as () => Promise<string>)()).resolves.toBe('error') })
+    expect(mockScreenProps.scanNeedsRefresh).toBe(false)
+    await expect((mockScreenProps.onConfirm as (id: number) => Promise<string>)(7)).resolves.toBe('error')
+    expect(mutateAsync).toHaveBeenCalledTimes(2)
+  })
   it('treats an invalid scan response as ambiguous and blocks every write until both recurring refreshes succeed', async () => {
     const accountRefetch = jest.fn().mockResolvedValue({ isError: false })
     const itemRefetch = jest.fn().mockResolvedValue({ isError: false })

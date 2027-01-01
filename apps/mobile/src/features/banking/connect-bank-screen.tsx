@@ -27,6 +27,8 @@ export type ConnectBankScreenState =
   | { status: 'invalid-response' }
   /** Enable Banking refuses the household's application: not active, or not activated yet. */
   | { status: 'application-inactive' }
+  /** Enable Banking refuses the household's key. */
+  | { status: 'key-refused' }
   | { status: 'error' }
   | { status: 'loaded'; rows: readonly BankInstitutionRow[] }
 
@@ -157,13 +159,13 @@ export function ConnectBankScreen({ measureInactive = false, onboardingVersion, 
             </View>
           ) : null}
 
-          {listInactive ? (
-            <View onLayout={listNotice.onCardLayout} style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
+          {listInactive || state.status === 'key-refused' ? (
+            <View onLayout={listInactive ? listNotice.onCardLayout : undefined} style={[styles.notice, { borderColor: palette.border, backgroundColor: palette.muted }]}>
               <Text accessibilityRole="alert" allowFontScaling style={[styles.noticeTitle, { color: palette.foreground }]}>
-                {t('banking.connect.applicationInactive.title')}
+                {t(listInactive ? 'banking.connect.applicationInactive.title' : 'banking.connect.keyRefused.title')}
               </Text>
               <Text allowFontScaling style={[styles.noticeBody, { color: palette.mutedForeground }]}>
-                {t('banking.connect.applicationInactive.message')}
+                {t(listInactive ? 'banking.connect.applicationInactive.message' : 'banking.connect.keyRefused.message')}
               </Text>
             </View>
           ) : null}

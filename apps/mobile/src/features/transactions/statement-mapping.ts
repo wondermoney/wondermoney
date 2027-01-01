@@ -23,6 +23,15 @@ export function canImportPreview(preview: Pick<StatementPreviewDto, 'format' | '
   return preview.totalRows > 0 && (preview.source === 'bank' || isStatementMappingComplete(mapping))
 }
 
+/** Whether two mappings read a file the same way. */
+export function sameStatementMapping(one: StatementMapping | undefined, other: StatementMapping | undefined): boolean {
+  if (!one || !other) return one === other
+  const fields = Object.keys({ ...one.columns, ...other.columns }) as StatementColumnField[]
+  return fields.every((field) => one.columns[field] === other.columns[field])
+    && one.dateFormat === other.dateFormat && one.decimalSeparator === other.decimalSeparator
+    && one.headerRowIndex === other.headerRowIndex && one.invertAmounts === other.invertAmounts
+}
+
 /** `column: null` clears the field. A column holds one field: picking it takes it from wherever it was. */
 export function setStatementColumn(mapping: StatementMapping, field: StatementColumnField, column: number | null): StatementMapping {
   const columns: StatementColumns = Object.fromEntries(Object.entries(mapping.columns).filter(([other, index]) => other !== field && index !== column))

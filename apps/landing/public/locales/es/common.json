@@ -11330,7 +11330,7 @@
       "schemaName": "WonderMoney Autoalojamiento",
       "schemaDescription": "Software de finanzas personales de código abierto bajo la AGPL que se ejecuta en tu propio servidor con Docker Compose o Kubernetes, con inicio de sesión único y una API REST con tokens personales.",
       "whatTitle": "La misma app, en tu máquina",
-      "whatBody": "Tu propio servidor tiene la misma app que wonder.money: cuentas, sincronización bancaria, presupuestos, metas, préstamos, hogares y carteras. Los extras opcionales se activan cuando los configuras y permanecen ocultos si no lo haces.",
+      "whatBody": "Tu propio servidor tiene la misma app que wonder.money: cuentas, sincronización bancaria, presupuestos, metas, préstamos, hogares y carteras. Los precios de mercado necesitan tu propia clave de EODHD, o Stooq y CoinGecko activados. Los demás extras opcionales se activan cuando los configuras y permanecen ocultos si no lo haces.",
       "whatPoint1": "Un solo archivo de Docker Compose ejecuta Postgres, la API, un proceso en segundo plano y la app web",
       "whatPoint2": "Unos 2 GB de memoria libre: un VPS pequeño, un servidor doméstico o un NAS",
       "whatPoint3": "Funciones de IA con cualquier endpoint compatible con OpenAI, incluido un Ollama local",
@@ -11344,6 +11344,7 @@
       "step2Body": "El script de instalación configura los contenedores y genera los secretos. Añade un dominio y HTTPS para usarlo fuera de tu propia red.",
       "step3Title": "Empieza a usarlo",
       "step3Body": "Crea tu cuenta o restaura una exportación de wonder.money: una exportación se carga en un hogar vacío de otro servidor.",
+      "compareLine": "¿Aún estás eligiendo? Comparamos WonderMoney con otras apps que puedes alojar tú:",
       "apiTitle": "Una API para tus propios scripts",
       "apiBody": "Da acceso a tus finanzas a un script, una hoja de cálculo o un panel doméstico con un token personal de la API, en wonder.money o en tu propio servidor.",
       "apiPoint1": "Una API REST con una referencia pública",
@@ -11365,6 +11366,7 @@
     },
     "comparison": {
       "eyebrow": "Comparativa",
+      "disclosure": "Esta página la ha escrito WonderMoney. Lo que dice sobre {{name}} viene de sus propias páginas, enlazadas en Fuentes.",
       "tableTitle": "Frente a frente",
       "tableSubtitle": "Funciones, precio y plataformas, tal como cada producto los describía el {{date}}.",
       "featureLabel": "Función",
@@ -11400,6 +11402,10 @@
         "northAmericanBanks": {
           "label": "Sincronización con bancos de EE. UU. y Canadá",
           "wonderMoney": "SimpleFIN, en un servidor propio"
+        },
+        "bookkeeping": {
+          "label": "Contabilidad",
+          "wonderMoney": "Sin partida doble: las transacciones van a categorías, un pago se puede dividir, y una transferencia une dos de tus cuentas; sin plan de cuentas, diario ni facturas"
         },
         "budgeting": {
           "label": "Presupuesto",
@@ -11447,6 +11453,7 @@
       "howFree": "Quien mantiene el proyecto paga los servidores, y quien quiera puede contribuir. No hay anuncios ni plan de pago, y WonderMoney no vende tus datos. Si eso cambia algún día, usarlo en tu propio servidor seguirá siendo gratis.",
       "moreTitle": "Más comparativas",
       "roundup": "Todas las apps que hemos comparado, agrupadas por lo que cada una hace mejor:",
+      "selfHosted": "Apps que puedes ejecutar en tu propio servidor, una junto a otra:",
       "trademark": "{{name}} es una marca de su titular. WonderMoney no está afiliado a {{name}} ni cuenta con su respaldo.",
       "ctaHeadline": "Prueba WonderMoney con tus propias cuentas",
       "ctaBody": "Es gratis y de código abierto. Úsalo en wonder.money o instálalo en tu propio servidor."
@@ -11470,6 +11477,7 @@
         "reports": "Informes de flujo de caja, patrimonio neto y gasto, informes personalizados en tabla o gráfico, y tantos paneles como quieras",
         "investments": "Las cuentas fuera del presupuesto siguen saldos a lo largo del tiempo, sin posiciones ni cotizaciones",
         "multiCurrency": "No: un presupuesto funciona en una sola moneda; su documentación describe un apaño con reglas y un tipo de cambio que escribes a mano",
+        "household": "Varias personas pueden tener acceso, cada una a los presupuestos que elijas; hace falta un proveedor de identidad OpenID",
         "importExport": "Importa archivos CSV, QIF, OFX, QFX y CAMT y presupuestos de YNAB; exporta todos tus datos en un archivo zip, como copia de seguridad o para cambiar de servidor",
         "api": "Un paquete de Node.js con acceso completo a tus datos y una herramienta de línea de comandos; sin API HTTP"
       },
@@ -11494,11 +11502,13 @@
         "platforms": "Una app web; las apps móviles son proyectos de terceros, como Abacus y Waterfly III",
         "europeanBanks": "A través de Data Importer, una herramienta aparte, con Enable Banking (GoCardless solo para quien ya tiene cuenta), o desde archivos CSV y CAMT",
         "northAmericanBanks": "A través de Data Importer, con SimpleFIN, Sophtron o Lunch Flow",
+        "bookkeeping": "Partida doble: el dinero siempre pasa de una cuenta a otra, con divisiones, conciliación con el extracto y transacciones recurrentes; hecho para finanzas personales, no para la contabilidad de una empresa",
         "budgeting": "Un importe por presupuesto para un periodo de un día a un año, y huchas para objetivos de ahorro; a propósito no es de base cero",
         "rules": "Grupos de reglas con condiciones y acciones que fijan la categoría, el presupuesto o las etiquetas, vinculan una suscripción o una hucha y más, en transacciones nuevas o existentes; sin categorización por IA",
         "reports": "Informes financiero, de auditoría, de presupuesto, de categoría, de etiqueta y de gastos e ingresos, para cualquier periodo de un día a 20 años, con gráficos",
         "investments": "Las cuentas de activos siguen saldos, sin posiciones ni cotizaciones de mercado",
         "multiCurrency": "Cuentas en cualquier moneda, un importe en moneda extranjera en cada transacción y conversión opcional a tu moneda principal",
+        "household": "Varias personas pueden tener acceso, pero las finanzas de cada una quedan separadas y no se pueden compartir",
         "importExport": "Importa archivos CSV, CAMT.052 y CAMT.053 y datos bancarios a través de Data Importer; exporta todas las transacciones en CSV, que no puede volver a importar",
         "api": "Una API REST con OAuth2 y tokens de acceso personales, y webhooks"
       },
@@ -11648,6 +11658,7 @@
         "investments": "Inversiones y patrimonio neto"
       },
       "criteriaNote": "Las apps están agrupadas por lo que cada una hace mejor y, dentro de cada grupo, por orden alfabético, sin ranking.",
+      "selfHosted": "¿Quieres ejecutar la app en tu propio servidor?",
       "groupsTitle": "Cuál encaja contigo",
       "groups": {
         "budgetingMethod": "La mejor para seguir un método de presupuesto",
@@ -11689,10 +11700,25 @@
         "compareLunchMoney": {
           "bestFor": "Dinero en muchas divisas: más de 160, con cada transacción convertida al tipo de su fecha. La conexión bancaria viene incluida para algunos o la mayoría de los bancos de 17 países europeos, y puedes presupuestar por periodos distintos del mes.",
           "skipIf": "Prefieres no pagar una suscripción, quieres una app de código abierto que puedas instalar tú, o quieres que cada persona de tu hogar comparta solo las cuentas que elija: en Lunch Money todos ven todas las cuentas."
+        },
+        "compareGnucash": {
+          "bestFor": "Contabilidad por partida doble en tu ordenador, sin servidor y sin necesitar conexión, en más de cien monedas, con informes que puedes cambiar y guardar. Gratis con la GNU GPL, y desarrollado desde 1997.",
+          "skipIf": "Quieres una app web o para el móvil, varias personas usándola a la vez, o sincronizar una cuenta personal fuera de Alemania: GnuCash es un programa de ordenador para una persona cada vez."
+        },
+        "compareToshl": {
+          "bestFor": "Dinero en muchas divisas: unas 200, a tipos actualizados cada hora o a uno que fijas tú, con presupuestos para casi cualquier periodo. Su plan Medici conecta bancos de más de 30 países europeos sin nada que registrar.",
+          "skipIf": "Quieres más de dos cuentas o dos presupuestos, o conexión bancaria, sin suscripción, o un acceso propio para cada persona: en Toshl todos usan el mismo.",
+          "price": "Gratis para dos cuentas y dos presupuestos. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año, y Medici, que tiene la conexión bancaria, 4,99 USD o 39,99 USD. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes; los precios dependen del país"
+        },
+        "compareSpendee": {
+          "bestFor": "Carteras en monedas distintas con un solo total, tu propio tipo de cambio en una compra, y un presupuesto que muestra lo que te queda por gastar cada día. Premium conecta bancos de 31 países europeos sin nada que registrar antes.",
+          "skipIf": "Quieres conexión bancaria, más de una cartera o más de un presupuesto sin suscripción, o compartir una cuenta bancaria conectada o un presupuesto: Spendee solo comparte carteras de efectivo.",
+          "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, en los países del euro que hemos mirado, Plus cuesta 2,99 € al mes o 29,99 € al año, y Premium, que tiene la conexión bancaria, 6,99 € o 7,99 € al mes o 39,99 € al año; los precios dependen del país y de la tienda"
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money no está en esta lista: solo está disponible en Estados Unidos y Canadá."
+        "compareMonarch": "Monarch Money no está en esta lista: solo está disponible en Estados Unidos y Canadá.",
+        "compareGhostfolio": "Ghostfolio no está en esta lista: sigue inversiones y patrimonio neto, y sus páginas no mencionan presupuestos."
       },
       "tableTitle": "Lado a lado",
       "tableSubtitle": "Cada app tal como la describen sus propias páginas; la comprobación más antigua fue el {{date}}. Cuando las páginas de una app no aclaran una fila, la celda lo indica.",
@@ -11701,6 +11727,117 @@
       "checkedOn": "comprobado el {{date}}",
       "correctionNote": "Las correcciones de los equipos de estas apps también son bienvenidas.",
       "trademark": "{{names}} son marcas de sus titulares. WonderMoney no está afiliado a ninguna de las demás apps de esta página ni cuenta con su respaldo."
+    },
+    "selfHostedApps": {
+      "metaTitle": "Apps de finanzas autoalojadas, comparadas — WonderMoney",
+      "metaDescription": "Seis apps de finanzas self-hosted, frente a frente: instalación, bancos europeos, presupuestos, inversiones y móvil. Página de WonderMoney, una de ellas.",
+      "heroTitle": "Apps de finanzas personales autoalojadas, comparadas",
+      "heroSubtitle": "Seis apps de código abierto que puedes ejecutar en tu servidor (self-hosted): qué hace cada una, qué necesita y a quién le conviene. Están en orden alfabético, sin ranking.",
+      "disclosure": "Esta página la ha escrito WonderMoney, que es una de las apps que aparecen en ella. Cada dato sobre las demás apps se leyó en el sitio, la documentación o el repositorio de la propia app; los enlaces y las fechas están en Fuentes.",
+      "answerTitle": "La respuesta corta",
+      "tableSubtitle": "Cada app tal como la describen sus propias páginas, leídas el {{date}}. Cuando las páginas de una app no aclaran una fila, la celda lo indica.",
+      "rows": {
+        "install": "Cómo se instala",
+        "update": "Cómo se actualiza",
+        "needs": "Qué necesita",
+        "bankSync": "Sincronización con bancos en Europa y su coste",
+        "languages": "Idiomas"
+      },
+      "textsTitle": "A quién le conviene cada app",
+      "chooseOther": "Mejor que WonderMoney si",
+      "chooseUs": "Una buena opción si",
+      "apps": {
+        "actualBudget": {
+          "answer": "Un presupuesto por sobres que funciona sin conexión, con o sin servidor",
+          "chooseIf": "Quieres un presupuesto por sobres que funcione sin conexión, o en un solo ordenador sin ningún servidor, con informes que creas tú. En un servidor es un único contenedor.",
+          "skipIf": "Quieres seguir acciones y fondos a precios de mercado, tener varias monedas en un solo presupuesto o instalar una app móvil ya terminada: las de iOS y Android siguen en pruebas.",
+          "rows": {
+            "install": "Con Docker o la herramienta de línea de comandos del servidor; o una app de escritorio para Windows, macOS o Linux, sin servidor",
+            "update": "Descargas la nueva imagen y vuelves a iniciar el contenedor",
+            "needs": "Un contenedor y una carpeta para sus datos, o solo un ordenador, con la app de escritorio; su documentación no indica cuánta memoria necesita",
+            "bankSync": "Enable Banking con credenciales que registras tú, en un servidor con HTTPS; solo sincroniza mientras Actual está abierto. Su documentación no dice cuánto cuesta Enable Banking",
+            "languages": "Lo traducen voluntarios; un idioma se incluye cuando al menos la mitad está traducida"
+          }
+        },
+        "fava": {
+          "answer": "Contabilidad por partida doble en un archivo de texto que escribes tú",
+          "chooseIf": "Quieres tus cuentas en un archivo de texto plano que abres en cualquier editor, con partida doble y sin base de datos. Beancount guarda las cuentas y Fava las muestra en el navegador.",
+          "skipIf": "Quieres sincronización bancaria, o una app que puedas usar sin escribir tú los asientos y los scripts de importación.",
+          "rows": {
+            "openSource": "Sí: Fava con licencia MIT, Beancount con GPL-2.0",
+            "install": "Un comando con pip o uv, de Python; su repositorio incluye también una configuración de Docker hecha por colaboradores",
+            "update": "Actualizas el paquete de Python",
+            "needs": "Python 3.11 o posterior y un archivo de texto; sin base de datos",
+            "bankSync": "Ninguna; escribes en Python los importadores para los archivos que te da tu banco",
+            "budgeting": "Un importe por cuenta para un día, semana, mes, trimestre o año, comparado con lo que has gastado",
+            "investments": "Posiciones por lote con su coste; un comando aparte obtiene los precios",
+            "platforms": "Una app web, servida en tu propio ordenador si no la configuras de otra forma; sus páginas no mencionan una app móvil",
+            "languages": "17, entre ellos inglés, portugués, español, francés y alemán, pero no italiano",
+            "importExport": "Tus datos ya son un archivo de texto; importa con importadores que escribes tú y exporta resultados de consultas en CSV"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Contabilidad por partida doble en una app web, con reglas detalladas",
+          "chooseIf": "Quieres contabilidad por partida doble en una app web, presupuestos para periodos de un día a un año, que en WonderMoney son mensuales, y una API que llega a casi todo en la app.",
+          "skipIf": "Quieres compartir cuentas con alguien, seguir acciones y fondos a precios de mercado o usar una app móvil del mismo equipo: las de Firefly III las hacen otros.",
+          "rows": {
+            "install": "Con Docker Compose, dos archivos de configuración y una tarea programada; o en tu propio servidor web con PHP",
+            "update": "Haces una copia de seguridad, descargas las nuevas imágenes y vuelves a iniciarlas",
+            "needs": "La app y una base de datos, MariaDB por defecto. Data Importer es una segunda instalación, necesaria solo para la sincronización bancaria y para importar archivos. Su documentación no indica cuánta memoria necesita",
+            "bankSync": "Enable Banking a través de Data Importer, una herramienta aparte, gratis para tus propias cuentas; GoCardless solo para quien ya tiene cuenta",
+            "languages": "Más de 30, entre ellos inglés, portugués (de Portugal y de Brasil), español, francés, alemán e italiano"
+          }
+        },
+        "ghostfolio": {
+          "answer": "Inversiones y patrimonio neto, sin presupuestos",
+          "chooseIf": "Solo quieres seguir inversiones y patrimonio neto, con un aviso si tienes demasiado en una sola cuenta o moneda. El nivel de riesgo de WonderMoney no mira eso.",
+          "skipIf": "Quieres presupuestos o sincronización bancaria, que sus páginas no mencionan, o una app de las tiendas para tu propio servidor.",
+          "rows": {
+            "install": "Con Docker Compose, a partir de una copia de su repositorio y un archivo de configuración",
+            "update": "Descargas la nueva imagen y vuelves a iniciarla; la base de datos se actualiza al arrancar",
+            "needs": "La app, PostgreSQL y Redis, en una máquina x86 o ARM; su documentación no indica cuánta memoria necesita",
+            "languages": "11: inglés, chino, neerlandés, francés, alemán, italiano, coreano, polaco, portugués, español y turco"
+          }
+        },
+        "sure": {
+          "answer": "Cuentas de bancos y brókeres sincronizadas en una sola app",
+          "chooseIf": "Quieres que las operaciones y las posiciones se sincronicen desde brókeres como Trading 212 y Trade Republic, algo que WonderMoney no hace.",
+          "skipIf": "Quieres apps móviles de la App Store y Google Play: las de Sure siguen siendo versiones de prueba.",
+          "rows": {
+            "install": "Con Docker Compose, después de generar una clave secreta",
+            "update": "Haces una copia de seguridad, descargas las nuevas imágenes y vuelves a iniciarlas; no se actualiza solo",
+            "needs": "Cuatro contenedores: app web, proceso en segundo plano, PostgreSQL y Redis. Su documentación dice que Sure funciona en máquinas o contenedores limitados a 512 MB de memoria, o al menos 1 GB con las funciones de IA, pero no da un total con PostgreSQL y Redis",
+            "bankSync": "Enable Banking con tu propia aplicación, gratis, con acceso de hasta 180 días cada vez; también conexiones directas, como Wise y Trade Republic, y Lunch Flow, un servicio de pago",
+            "languages": "20, entre ellos inglés, portugués (de Portugal y de Brasil), español, francés, alemán e italiano"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Presupuestos, inversiones y cuentas compartidas en una sola app, con apps móviles en las tiendas",
+          "chooseIf": "Quieres presupuestos, inversiones y varias monedas en una sola app, apps de iOS y Android que se conectan a tu propio servidor y un hogar donde cada persona comparte solo las cuentas que elige.",
+          "skipIf": "Alguno de los límites que verás más abajo es importante para ti.",
+          "rows": {
+            "install": "Con un script de instalación o Docker Compose; también un Helm chart para Kubernetes y un único contenedor para Unraid",
+            "update": "Si usaste el script de instalación, lo ejecutas otra vez; si no, descargas las nuevas imágenes y vuelves a iniciarlas. Incluye un servicio de copias de seguridad que puedes activar",
+            "needs": "Cuatro contenedores: app web, API, proceso en segundo plano y PostgreSQL, con unos 2 GB de memoria libre. Importar archivos también requiere almacenamiento de archivos: el incluido o tu propio S3. Los precios de mercado necesitan tu propia clave de EODHD, o Stooq y CoinGecko activados. Leer extractos en PDF necesita tu propio proveedor de IA, con un modelo que lea imágenes",
+            "languages": "Seis: inglés, portugués (de Portugal), español, francés, alemán e italiano"
+          }
+        }
+      },
+      "leftOut": "GnuCash no está en la tabla porque es un programa para un solo ordenador, sin servidor que ejecutar. Si solo necesitas contabilidad por partida doble en Linux, Windows o macOS, míralo primero:",
+      "missingTitle": "Qué no hace WonderMoney",
+      "missing": {
+        "offline": "No funciona sin conexión: la app web y las apps móviles necesitan conectarse a tu servidor.",
+        "brokers": "No sincroniza con brókeres: añades las posiciones a mano o las importas de un archivo.",
+        "prices": "En tu propio servidor no muestra precios de mercado hasta que configuras una fuente: tu propia clave de EODHD, o Stooq y CoinGecko, que cubren menos mercados.",
+        "bankSetup": "La sincronización bancaria no viene lista para usar: necesita una clave gratuita de Enable Banking, que registras una vez.",
+        "method": "No tiene contabilidad por partida doble ni un presupuesto de base cero estricto.",
+        "reports": "No puedes crear y guardar tus propios informes.",
+        "memory": "No cabe en los servidores más pequeños: necesita unos 2 GB de memoria libre."
+      },
+      "installTitle": "Ejecuta WonderMoney en tu servidor",
+      "installBody": "La guía explica la instalación, el HTTPS, las actualizaciones, las copias de seguridad y la sincronización bancaria.",
+      "installLink": "Lee la guía de autoalojamiento",
+      "sourcesNote": "Todo lo que esta página dice sobre las demás apps se leyó en sus propias páginas, enlazadas aquí con la fecha. Las funciones y los precios cambian, así que compruébalos allí antes de decidir."
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: cuál elegir — WonderMoney",
@@ -11761,6 +11898,127 @@
       "chooseUs2": "Quieres tus inversiones como posiciones valoradas cada día junto al presupuesto, y un hogar en el que cada persona comparte solo las cuentas que elige",
       "chooseUs3": "Quieres código que puedes leer y ejecutar tú mismo, con apps oficiales que también se conectan a tu propio servidor",
       "verdict": "Lunch Money va por delante en varias cosas que cuentan cuando tu dinero está en más de un país: convierte más de 160 monedas al tipo de la fecha de cada transacción, sincroniza bancos de Estados Unidos, Canadá y 17 países europeos sin nada que configurar, te deja hacer el presupuesto por periodos que no son el mes, guarda informes personalizados y tiene más herramientas hechas sobre su API. Existe desde 2019. WonderMoney es gratis y de código abierto, funciona en tu propio servidor si quieres, sigue las posiciones de tus inversiones y deja que cada persona de un hogar guarde algunas cuentas para sí. Si vives entre muchas monedas y la suscripción te compensa, Lunch Money es hoy la opción más cercana a lo que necesitas; si tu dinero está en euros, libras, dólares o las demás monedas que WonderMoney convierte, y prefieres no pagar, prueba WonderMoney."
+    },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Ghostfolio sigue inversiones y patrimonio neto; WonderMoney añade presupuestos, bancos y cuentas compartidas. Comparados según sus propias páginas.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Ambos son de código abierto, con licencia AGPL, y puedes usar cualquiera como servicio alojado o en tu propio servidor. Ghostfolio sigue inversiones y patrimonio neto, y analiza las inversiones con más detalle. WonderMoney pone la cartera junto a tu presupuesto y tus cuentas bancarias sincronizadas.",
+      "rows": {
+        "price": "Gratis en tu propio servidor. En su nube, el plan Basic es gratis; Premium, que allí añade, entre otras cosas, el resumen con patrimonio neto, efectivo y pasivos, distribución, índices de referencia, la revisión de riesgos, los gráficos de evolución y de dividendos y la calculadora FIRE, cuesta 48 USD al año, y Max, para hasta cinco cuentas de usuario, 149 USD al año. Premium no se renueva solo",
+        "openSource": "Sí, con licencia AGPL-3.0",
+        "since": "Código abierto desde 2021, iniciado por un desarrollador; unos 340 colaboradores en GitHub, y versiones nuevas casi todas las semanas",
+        "hosting": "En tu propio servidor con Docker Compose, PostgreSQL y Redis, o en su propia nube",
+        "platforms": "Una app web que puedes instalar en el móvil; su app de Android es solo para la versión en la nube",
+        "europeanBanks": "Ninguna indicada; añades las operaciones a mano o las importas de un archivo",
+        "northAmericanBanks": "Ninguna indicada",
+        "budgeting": "Ninguno indicado",
+        "reports": "La rentabilidad de tu cartera, su evolución, y las inversiones y los dividendos a lo largo del tiempo, y una calculadora FIRE para la jubilación anticipada; patrimonio neto, con efectivo y pasivos; no menciona informes de ingresos ni de gastos",
+        "investments": "Acciones, ETF, bonos, criptomonedas y materias primas, con rentabilidad, distribución, índices de referencia, dividendos y una revisión de riesgos; precios de Yahoo Finance, CoinGecko o su propio servicio de datos de pago",
+        "multiCurrency": "Inversiones en varias monedas, con los totales en la que elijas, por defecto a los tipos de cambio de Yahoo Finance; muestra el efecto del cambio en tu rentabilidad. En tu propio servidor puede que tengas que cargar una vez los tipos pasados",
+        "household": "Sin hogar compartido; puedes dejar que otra persona vea tu cartera (editarla es experimental), o compartir un enlace público",
+        "importExport": "Importa operaciones de inversión de archivos CSV o JSON, y las exporta",
+        "api": "Una API REST que importa y exporta tu cartera, y un servidor MCP para asistentes de IA, aún experimental y desactivado por defecto en tu propio servidor"
+      },
+      "chooseThem1": "Solo quieres seguir inversiones, y con detalle: distribución por cuenta, moneda, país, sector y por los valores dentro de tus ETF, y una revisión por si tienes demasiado en una sola cuenta, moneda o región",
+      "chooseThem2": "Tienes tu propio servidor y quieres precios de mercado sin configurar una fuente: Ghostfolio usa Yahoo Finance y CoinGecko desde el principio, mientras que WonderMoney necesita tu propia clave de EODHD, o Stooq y CoinGecko activados",
+      "chooseThem3": "Quieres una calculadora de jubilación anticipada junto a tu cartera, o una app en chino, neerlandés, coreano, polaco o turco",
+      "chooseUs1": "Quieres tus gastos en el mismo sitio: presupuestos mensuales, cuentas sincronizadas de bancos europeos y reglas que ordenan tus transacciones",
+      "chooseUs2": "Quieres apps para iOS y Android que se conectan a tu propio servidor",
+      "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige",
+      "verdict": "Solo para inversiones, Ghostfolio va más lejos: desglosa la cartera de más formas, revisa si está demasiado concentrada, calcula cuánto cambió tu rentabilidad por el tipo de cambio, y es de código abierto desde 2021, con muchos más colaboradores. WonderMoney compara tus carteras con un índice de referencia y una distribución objetivo y muestra su volatilidad y su mayor caída, pero su nivel de riesgo no mira la concentración. Ninguno de los dos menciona una sincronización con brókeres. WonderMoney encaja con quien quiere las inversiones junto a un presupuesto, las cuentas bancarias y un hogar compartido, con apps para iOS y Android. En tu propio servidor necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareGnucash": {
+      "metaTitle": "GnuCash vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "GnuCash es contabilidad por partida doble en tu ordenador; WonderMoney es una app web y móvil con conexión a bancos. Ambos son gratis. Comparados.",
+      "heroTitle": "WonderMoney vs GnuCash",
+      "heroSubtitle": "Ambos son gratis y de código abierto. GnuCash es un programa de contabilidad por partida doble que guarda los datos en tu ordenador. WonderMoney es una app web y móvil para presupuestos, cuentas bancarias e inversiones, en wonder.money o en tu propio servidor.",
+      "rows": {
+        "price": "Gratis; acepta donaciones",
+        "openSource": "Sí, con licencia GNU GPL, versión 2 o 3",
+        "since": "En desarrollo desde 1997, con la primera versión estable en 1998; hecho por voluntarios, con una versión nueva cada tres meses más o menos",
+        "hosting": "En tu ordenador, sin servidor: tus datos son un archivo que guardas tú. También puede usar una base de datos SQLite, MySQL o PostgreSQL, que su sitio describe como experimental",
+        "platforms": "Un programa para Linux, Windows y macOS, con menús en 61 idiomas; sin app web ni móvil, y sus preguntas frecuentes dicen que solo puede compilarse para ordenadores",
+        "offline": "Sí: el programa y tus datos están en tu ordenador; se conecta para obtener precios o movimientos bancarios",
+        "bookkeeping": "Partida doble: cada transacción cuadra entre cuentas, con divisiones, conciliación con el extracto y transacciones programadas; también clientes, proveedores y facturas para un pequeño negocio",
+        "europeanBanks": "FinTS, para bancos alemanes: saldos, movimientos, transferencias y adeudos directos. EBICS en Austria, Francia, Alemania y Suiza, normalmente para clientes empresariales; su documentación aún busca quien lo pruebe. También PayPal. Para otros bancos importas un archivo",
+        "northAmericanBanks": "OFX Direct Connect, que según su wiki la mayoría de los bancos que lo ofrecían ya habían dejado en 2024; si no, importas los archivos de tu banco",
+        "budgeting": "Un importe previsto para cada cuenta y periodo, como doce meses, comparado con lo que pasó en sus informes de presupuesto; puede estimar los importes a partir de transacciones pasadas. Los sobres requieren cuentas adicionales que llevas a mano",
+        "rules": "Ninguna que escribas tú: al importar, sugiere una cuenta según tus importaciones anteriores, y puedes editar lo que ha aprendido",
+        "reports": "Balance, pérdidas y ganancias, flujo de caja, patrimonio neto, transacciones, presupuestos, cartera e informes de negocio; puedes cambiar sus opciones y guardar tus propias versiones",
+        "investments": "Acciones, bonos y fondos, con dividendos, desdoblamientos y plusvalías, y la rentabilidad de cada posición a coste medio, FIFO o LIFO; precios escritos a mano, u obtenidos de fuentes como Yahoo Finance una vez instalado el módulo Finance::Quote",
+        "multiCurrency": "Más de cien monedas; con las cuentas comerciales activadas, registra por ti las ganancias y pérdidas entre ellas. Tipos escritos a mano, u obtenidos por defecto de Alpha Vantage con una clave gratuita; otras fuentes, como el Banco Central Europeo, no necesitan clave, pero requieren un ajuste fuera del programa",
+        "household": "Una persona cada vez: puedes compartir el archivo, pero solo una puede tenerlo abierto para editar. No tiene accesos propios",
+        "importExport": "Importa archivos CSV, QIF, OFX, QFX, MT940 y MT942, y otros formatos bancarios como CAMT.052; exporta cuentas y transacciones en CSV",
+        "api": "Ninguna API web indicada; enlaces para Python, que sus paquetes para Windows, macOS y Flatpak no incluyen, y una herramienta de línea de comandos que obtiene precios y genera informes"
+      },
+      "chooseThem1": "Quieres contabilidad de verdad: partida doble, conciliación con tus extractos y facturas para un pequeño negocio. WonderMoney no tiene partida doble",
+      "chooseThem2": "Quieres todo en un solo ordenador, que funcione sin conexión, sin servidor que mantener ni cuenta que crear",
+      "chooseThem3": "Quieres informes que puedas cambiar y guardar, o enviar transferencias desde el programa a través de un banco alemán",
+      "chooseUs1": "Quieres ver tu dinero en el móvil o en cualquier navegador, no solo en el ordenador donde está instalado un programa",
+      "chooseUs2": "Quieres sincronizar cuentas de bancos de Europa, más allá de Alemania, mediante Open Banking, o presupuestos por sobres con traspaso ya incluido",
+      "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso, a la vez, y comparte solo las cuentas que elige",
+      "verdict": "Para contabilidad, GnuCash va por delante: tiene partida doble, conciliación con extractos, facturas, informes que puedes cambiar y guardar, más monedas y uso sin conexión, en un programa desarrollado desde 1997. WonderMoney no tiene herramientas de partida doble, informes personalizados guardados ni uso sin conexión. WonderMoney encaja con quien prefiere seguir gastos, presupuestos e inversiones antes que llevar una contabilidad, en el móvil o en el navegador, con sincronización con bancos europeos y un hogar que lo usa en conjunto. En tu propio servidor necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareToshl": {
+      "metaTitle": "Toshl vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Toshl es una app de presupuestos con plan gratis, planes de pago y unas 200 monedas; WonderMoney es gratis y de código abierto. Precio y bancos.",
+      "heroTitle": "WonderMoney vs Toshl",
+      "heroSubtitle": "Toshl es una app de presupuestos para el móvil y la web, que existe desde 2010. Su plan gratis llega a dos cuentas, y la conexión bancaria viene con el plan más caro. WonderMoney es gratis y de código abierto, con tus inversiones junto al presupuesto. Cuántas monedas usas, y cuánto pagarías por una conexión bancaria sin nada que registrar, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para dos cuentas y dos presupuestos, con movimientos añadidos a mano o desde un archivo. En EE. UU., Pro cuesta 2,99 USD al mes o 19,99 USD al año y añade cuentas y presupuestos ilimitados, movimientos repetidos, gráficos de planificación, fotos de recibos y exportación a PDF y Excel. Medici cuesta 4,99 USD al mes o 39,99 USD al año y añade la conexión bancaria. En la App Store portuguesa cuestan 2,99 € y 4,99 € al mes. Los precios dependen del país. Los dos planes empiezan con un periodo de prueba gratis de 30 días, que pide tus datos de pago",
+        "openSource": "No",
+        "since": "Desde abril de 2010, creado por un equipo de Eslovenia; lo hace Toshl Inc., una empresa de EE. UU. cuya filial eslovena presta las conexiones bancarias en la Unión Europea",
+        "hosting": "Solo en el servicio de Toshl",
+        "platforms": "Android, iPhone y una app web; para iPad y otras tabletas, sus preguntas frecuentes remiten a la app web",
+        "europeanBanks": "Incluida en el plan Medici, sin nada que registrar, a través de Salt Edge o Plaid; su lista de bancos abarca más de 30 países europeos, Suiza y Reino Unido incluidos",
+        "northAmericanBanks": "Incluida en el plan Medici, sobre todo a través de Plaid, para bancos de EE. UU. y Canadá",
+        "budgeting": "Presupuestos para todos tus gastos, o para las categorías, etiquetas o cuentas que elijas, por día, semana, mes, año o un periodo que fijas tú, en cualquier moneda, con traspaso opcional del saldo; el importe puede seguir a tus ingresos. El plan gratis tiene dos",
+        "rules": "Pone sola una categoría y etiquetas a las transacciones de los bancos conectados, y aprende de las que corriges; no indica reglas que escribas tú",
+        "reports": "Un gráfico de cómo se mueve tu dinero, un resumen mensual y gráficos por categoría y etiqueta; informes semanales, mensuales y anuales por correo. Los gráficos de planificación, con el patrimonio neto y estimaciones de los meses siguientes, y los informes en PDF necesitan Pro o Medici",
+        "investments": "No indica posiciones ni carteras; Medici también conecta algunos brókeres, como Charles Schwab, y plataformas de criptomonedas, como Coinbase y Bitstamp, e importa sus saldos y transacciones",
+        "multiCurrency": "Unas 200 monedas, para cualquier transacción, cuenta o presupuesto, a tipos de cambio actualizados cada hora o a un tipo que fijas tú; para la mayoría de las monedas, los tipos pasados llegan hasta 1999. Los totales están en tu moneda principal",
+        "household": "Un solo acceso para todos: varias personas pueden usar la misma cuenta a la vez, y comparten todos sus datos",
+        "importExport": "Importa archivos CSV, TSV, Excel, OFX, QFX y QIF en la app web; exporta CSV en todos los planes, y PDF y Excel con Pro o Medici",
+        "api": "Una API REST para tu propia cuenta, con un token que creas tú"
+      },
+      "chooseThem1": "Usas monedas más allá de las 30 que publica el Banco Central Europeo: Toshl convierte unas 200, y puedes fijar el tipo tú",
+      "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en Europa, EE. UU. o Canadá, y el plan Medici te compensa",
+      "chooseThem3": "Haces el presupuesto por día, por semana o por un periodo propio, o para una sola etiqueta, o quieres la app en esloveno, ruso o chino",
+      "chooseUs1": "Prefieres no pagar por la conexión bancaria, ni por más de dos cuentas y dos presupuestos: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "chooseUs3": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige",
+      "verdict": "Toshl va por delante si tu dinero está en muchas monedas, o si quieres conexión bancaria sin nada que registrar: convierte unas 200 monedas a tipos actualizados cada hora, conecta bancos de Europa, EE. UU. y Canadá en su plan Medici y te deja hacer el presupuesto para casi cualquier periodo. Existe desde 2010. Su plan gratis se queda en dos cuentas y dos presupuestos, y deja fuera la conexión bancaria, los movimientos repetidos, los gráficos de planificación y la exportación a PDF y Excel. WonderMoney hace el presupuesto por mes y convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, un acceso para cada persona de tu hogar y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
+    },
+    "compareSpendee": {
+      "metaTitle": "Spendee vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Spendee es una app de presupuestos que vende la conexión bancaria en planes de pago; WonderMoney es gratis y de código abierto. Precio, bancos y más.",
+      "heroTitle": "WonderMoney vs Spendee",
+      "heroSubtitle": "Spendee es una app de presupuestos de una empresa de Praga, que existe desde 2013. Su plan gratis tiene una cartera de efectivo, y la conexión bancaria viene con el plan Premium. WonderMoney es gratis y de código abierto, con tus inversiones junto al presupuesto, y puedes instalarlo en tu propio servidor. Cuánto quieres pagar, y si compartes algo más que una cartera de efectivo, deciden casi toda esta comparación.",
+      "rows": {
+        "price": "Gratis para una cartera de efectivo y un presupuesto. En la página de precios de Spendee, Plus cuesta 2,49 USD al mes o 27,99 USD al año en EE. UU., y 2,99 € o 29,99 € en los países del euro que hemos mirado; añade carteras y presupuestos ilimitados, y carteras compartidas. Premium cuesta 6,99 USD al mes o 35,99 USD al año, y 6,99 € o 7,99 € al mes, según el país, o 39,99 € al año; añade la conexión bancaria y las categorías automáticas. Los precios dependen del país y de la tienda. A veces, la app ofrece Premium en un pago único",
+        "openSource": "No",
+        "since": "Desde 2013, por SPENDEE a.s., una empresa de Praga",
+        "hosting": "Solo en el servicio de Spendee, en Google Cloud",
+        "platforms": "Android, iPhone, iPad, Apple Watch y una app web",
+        "europeanBanks": "Incluida en Premium, sin nada que registrar antes, a través de Salt Edge o Plaid; su lista de bancos abarca 31 países europeos. Spendee dice que necesita la nacionalidad, la identificación personal y la dirección permanente de sus usuarios, por la ley contra el blanqueo de capitales",
+        "northAmericanBanks": "Incluida en Premium, a través de Salt Edge o Plaid; su lista de bancos abarca EE. UU. y Canadá",
+        "budgeting": "Un presupuesto total, semanal o mensual desde el día que elijas, con lo que te queda por gastar cada día. El plan gratis tiene un presupuesto, que en su lugar puede ser personalizado. Plus y Premium añaden presupuestos por categoría y presupuestos personalizados ilimitados, para las categorías, cuentas o etiquetas que elijas; no indica traspaso del saldo",
+        "rules": "Premium pone sola una categoría a los pagos del banco, y aprende cuando cambias uno; no indica reglas que escribas tú",
+        "reports": "Un resumen con gráficos de ingresos y gastos, por categoría y a lo largo del tiempo, para una semana, un mes, un año o el periodo que elijas, filtrados por cartera o categoría; no indica informes que puedas guardar",
+        "investments": "No indica posiciones ni carteras de inversión; Premium también conecta monederos de criptomonedas, como Coinbase, y monederos electrónicos",
+        "multiCurrency": "Cada cartera tiene su moneda, y puedes añadir una transacción en cualquier moneda a un tipo que fijas tú. En tu moneda principal, los saldos usan el tipo de hoy, mientras que el resumen y los presupuestos mantienen el valor que tenía la transacción cuando se registró; los totales pasados aún pueden variar un poco si tu moneda principal no es el dólar estadounidense. El plan gratis tiene una sola cartera, así que tener carteras en varias monedas necesita Plus o Premium",
+        "household": "Carteras compartidas: cada persona tiene su propio acceso, y solo el dueño necesita Plus o Premium. Funcionan con carteras de efectivo que rellenas a mano; las cuentas bancarias conectadas aún no se pueden compartir, y los presupuestos son personales",
+        "importExport": "Importa archivos CSV, Excel, TSV y ODS a una cartera de efectivo, en la app web, en todos los planes. Exporta CSV de los últimos 30, 90 o 365 días en el plan gratis; Excel y el historial completo necesitan Plus o Premium",
+        "api": "Ninguna indicada"
+      },
+      "chooseThem1": "Quieres un presupuesto sencillo que te diga cuánto puedes gastar todavía hoy, con pagos con Apple Pay (en iOS 27) y Google Wallet que se registran solos, y te va bien anotar el resto a mano",
+      "chooseThem2": "Quieres conexión bancaria sin registrar nada antes, en EE. UU., Canadá o uno de 31 países europeos, y Premium te compensa",
+      "chooseThem3": "Quieres añadir gastos desde un Apple Watch, o usar la app en uno de los 21 idiomas que tiene y WonderMoney no, como polaco, checo o neerlandés",
+      "chooseUs1": "Prefieres no pagar por la conexión bancaria, ni por más de una cartera o de un presupuesto: WonderMoney es gratis en wonder.money y en tu propio servidor, sin plan de pago",
+      "chooseUs2": "Compartes tus finanzas: cada persona tiene su propio acceso y comparte solo las cuentas que elige, también las cuentas bancarias conectadas, y podéis llevar un presupuesto en común",
+      "chooseUs3": "Tienes inversiones: WonderMoney valora cada día las posiciones que añades o importas, y las suma a tu patrimonio neto",
+      "verdict": "Spendee va por delante si quieres conexión bancaria sin nada que registrar, o tu propio tipo de cambio en una compra: su plan Premium conecta bancos de 31 países europeos, EE. UU. y Canadá, y la app acepta transacciones en cualquier moneda. Existe desde 2013, tiene una app para Apple Watch y está en 27 idiomas. Su plan gratis se queda en una cartera de efectivo y un presupuesto, y deja fuera la conexión bancaria, compartir una cartera tuya y la exportación del historial completo. WonderMoney convierte 30 monedas, y para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking; los bancos de EE. UU. y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, es gratis y de código abierto, con inversiones, cuentas bancarias y presupuestos compartidos, y reglas que escribes tú, y puedes instalarlo en tu propio servidor. Ahí necesita una fuente de precios que configures tú para mostrar precios de mercado, y un proveedor de IA tuyo para leer extractos en PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",

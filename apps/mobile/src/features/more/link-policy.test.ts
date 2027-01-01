@@ -1,3 +1,5 @@
+import { APP_ENVIRONMENTS } from '@/lib/env/env'
+
 import {
   buildFeedbackMailDestination,
   buildSupportMailDestination,
@@ -6,6 +8,8 @@ import {
   isApprovedExternalDestination,
   selfHostingDocs,
   selfHostingDocsUrl,
+  whatsNewDocs,
+  whatsNewUrl,
 } from './link-policy'
 
 describe('More exact destination policy', () => {
@@ -37,7 +41,16 @@ describe('More exact destination policy', () => {
     )
     expect(destination).not.toMatch(/token|account|device|api|supabase|user/i)
     expect(buildSupportMailDestination({ version: 'bad value', environment: 'staging' })).toBeNull()
-    expect(buildSupportMailDestination({ version: '1.0.0', environment: 'production' as never })).toBeNull()
+    expect(buildSupportMailDestination({ version: '1.0.0', environment: 'preview' as never })).toBeNull()
+  })
+
+  // Store builds are `production`; without it, neither action can open the mail app (#980, #2728).
+  it.each(APP_ENVIRONMENTS)('gives a support and a feedback address in the %s environment', (environment) => {
+    const info = { version: '1.0.0', environment }
+    for (const destination of [buildSupportMailDestination(info), buildFeedbackMailDestination(info, { category: 'bug', message: 'x' })]) {
+      expect(destination).toMatch(/^mailto:support@wonder\.money\?/)
+      expect(destination).toContain(encodeURIComponent(`Environment: ${environment}`))
+    }
   })
 
   it('builds feedback mail with the category and message, alongside the approved version/environment', () => {
@@ -65,7 +78,7 @@ describe('More exact destination policy', () => {
 
   it('rejects an unapproved version or environment, same as support mail', () => {
     expect(buildFeedbackMailDestination({ version: 'bad value', environment: 'staging' }, { category: 'bug', message: 'x' })).toBeNull()
-    expect(buildFeedbackMailDestination({ version: '1.0.0', environment: 'production' as never }, { category: 'bug', message: 'x' })).toBeNull()
+    expect(buildFeedbackMailDestination({ version: '1.0.0', environment: 'preview' as never }, { category: 'bug', message: 'x' })).toBeNull()
   })
 })
 
@@ -88,6 +101,25 @@ describe('Help destination', () => {
   it('only approves exact docs destinations', () => {
     expect(isApprovedExternalDestination('https://docs.wonder.money/fr')).toBe(false)
     expect(isApprovedExternalDestination('https://docs.wonder.money/it?next=evil')).toBe(false)
+  })
+})
+
+describe("What's new destination", () => {
+  it.each([
+    ['en', 'en'],
+    ['pt-PT', 'pt'],
+    ['es', 'es'],
+    ['it', 'it'],
+    ['de', 'en'],
+    ['fr', 'en'],
+  ])('sends %s to the release pages in the %s docs', (locale, expected) => {
+    expect(whatsNewUrl(locale)).toBe(`https://docs.wonder.money/${expected}/docs/whats-new`)
+  })
+
+  it('approves those pages and nothing near them', () => {
+    for (const url of Object.values(whatsNewDocs)) expect(isApprovedExternalDestination(url)).toBe(true)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/fr/docs/whats-new')).toBe(false)
+    expect(isApprovedExternalDestination('https://docs.wonder.money/en/docs/whats-new/v1-48-0')).toBe(false)
   })
 })
 

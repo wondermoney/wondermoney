@@ -69,6 +69,7 @@ native-navigation:
   sources:
     - apps/mobile/src/features/navigation
     - apps/mobile/src/features/more
+    - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/app/(app)/(tabs)/index.tsx
 return-review:
   title: Pick up one transaction review on Home

@@ -1,13 +1,14 @@
 import type { Href } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateBlock } from '@/components/ui/date-block'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
 import { LeadProgress } from '@/components/ui/lead-progress'
@@ -113,7 +114,7 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <View style={styles.headerBlock}>
             {back}
@@ -129,14 +130,14 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
             />
           </View>
 
-          {deleteFailure ? <Notice message={t(`installments.failures.${deleteFailure}`)} testID="installment-plan-delete-failure" tone="destructive" /> : null}
+          {deleteFailure ? <Notice scrollIntoView message={t(`installments.failures.${deleteFailure}`)} testID="installment-plan-delete-failure" tone="destructive" /> : null}
           {state.stale ? (
             <Notice action={<Button disabled={deleting || linking?.pending} label={t('common.retry')} loading={state.refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('installments.detail.stale')} />
           ) : null}
           {onRetryAccess ? (
             <Notice action={<Button label={t('common.retry')} onPress={onRetryAccess} size="sm" variant="outline" />} message={t('installments.detail.accessUnavailable')} />
           ) : null}
-          {linking?.failure && linkTarget === null ? <Notice message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
+          {linking?.failure && linkTarget === null ? <Notice scrollIntoView message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
 
           <View style={styles.lead}>
             <HeadlineFigure
@@ -184,7 +185,7 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
             <Text tone="muted" variant="label">{t('installments.projectionNote')}</Text>
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
       {linking ? (
         <OptionSheet
           mode="menu"
@@ -303,7 +304,7 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
           />
         </View>
         <Text tone="muted" variant="meta">{t('installments.link.positiveHelp')}</Text>
-        {linking.failure ? <Notice message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
+        {linking.failure ? <Notice scrollIntoView message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
       </View>
     </Sheet>
   )

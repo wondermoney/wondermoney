@@ -1,0 +1,28 @@
+---
+// One app's card on a roundup page: its name, who it suits and who it doesn't, and the link to its
+// comparison page when it has one.
+interface Props {
+  name: string;
+  /** The level of the app's name: one below the heading the cards sit under. */
+  heading: "h3" | "h4";
+  points: ReadonlyArray<Readonly<{ label: string; text: string }>>;
+  link?: Readonly<{ href: string; label: string }> | null;
+}
+
+const { name, heading: Heading, points, link } = Astro.props;
+---
+
+<article class="flex flex-col rounded-card border border-border bg-background p-6">
+  <Heading class="text-lg font-semibold text-foreground">{name}</Heading>
+  <dl class="mt-3 space-y-3 text-base leading-7">
+    {points.map((point) => (
+      <div>
+        <dt class="text-sm font-semibold text-foreground">{point.label}</dt>
+        <dd class="text-ink-2">{point.text}</dd>
+      </div>
+    ))}
+  </dl>
+  {link && (
+    <a href={link.href} class="mt-4 text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">{link.label}</a>
+  )}
+</article>

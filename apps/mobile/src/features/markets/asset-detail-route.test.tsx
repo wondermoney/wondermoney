@@ -55,9 +55,11 @@ let mockAddState: { isPending: boolean } = { isPending: false }
 let mockRemoveState: { isPending: boolean } = { isPending: false }
 let mockCompanyInfoState: { data?: { companyInformation: unknown } } = { data: undefined }
 let mockHistoricalPriceState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; refetch?: () => void } = { data: undefined, isPending: true, isAccessTransition: false }
-let mockFundamentalsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
-let mockFinancialsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockFundamentalsState: { data?: unknown; error?: unknown; isPending: boolean; isAccessTransition: boolean; refetch?: () => void } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockFinancialsState: { data?: unknown; error?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
 let mockEarningsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
+
+const mockHistoricalPrice = jest.fn((_symbol: string | null, _period: string) => mockHistoricalPriceState)
 
 jest.mock('./use-quote', () => ({
   useQuote: (_symbol: string | null) => mockQuoteState,
@@ -68,7 +70,7 @@ jest.mock('./use-company-info', () => ({
 }))
 
 jest.mock('./use-historical-price', () => ({
-  useHistoricalPrice: (_symbol: string | null, _period: string) => mockHistoricalPriceState,
+  useHistoricalPrice: (symbol: string | null, period: string) => mockHistoricalPrice(symbol, period),
 }))
 
 jest.mock('./use-ticker-fundamentals', () => ({
@@ -95,9 +97,10 @@ jest.mock('./use-watchlist-mutations', () => ({
 type CapturedState = { status: string; data?: { name: string | null; currency: string | null } }
 let capturedState: CapturedState | null = null
 let capturedPriceChart: { state: { status: string }; period: string } | null = null
-let capturedFundamentals: { status: string } | null = null
+let capturedFundamentals: { status: string; data?: unknown; onRetry?: () => void } | null = null
 let capturedFinancials: { status: string } | null = null
 let capturedEarnings: { status: string } | null = null
+let capturedCompany: unknown = null
 
 jest.mock('./asset-detail-screen', () => ({
   AssetDetailScreen: (props: {
@@ -108,9 +111,10 @@ jest.mock('./asset-detail-screen', () => ({
     onToggleWatchlist: () => void
     isTogglingWatchlist: boolean
     priceChart: { state: { status: string }; period: string; onRetry?: () => void }
-    fundamentals: { status: string }
+    fundamentals: { status: string; data?: unknown; onRetry?: () => void }
     financials: { status: string }
     earnings: { status: string }
+    company: unknown
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     capturedState = props.state
@@ -118,6 +122,7 @@ jest.mock('./asset-detail-screen', () => ({
     capturedFundamentals = props.fundamentals
     capturedFinancials = props.financials
     capturedEarnings = props.earnings
+    capturedCompany = props.company
     return (
       <>
         <Native.Text testID="state">{props.state.status}</Native.Text>
@@ -357,6 +362,53 @@ describe('AssetDetailRoute', () => {
       mockFundamentalsState = { data: undefined, isPending: false, isAccessTransition: false }
       await render(<AssetDetailRoute />)
       expect(capturedFundamentals?.status).toBe('error')
+    })
+
+    it('asks again for key figures that failed', async () => {
+      const refetch = jest.fn()
+      mockFundamentalsState = { error: new ApiError('http', 502), isPending: false, isAccessTransition: false, refetch }
+      await render(<AssetDetailRoute />)
+      capturedFundamentals?.onRetry?.()
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows what a year of prices says for a ticker without key figures', async () => {
+      const day = (date: string, close: number) => ({ adjClose: null, close, date, high: null, low: null, open: null, volume: null })
+      mockFundamentalsState = { error: new ApiError('http', 404), isPending: false, isAccessTransition: false }
+      mockHistoricalPriceState = { data: { prices: [day('2026-07-01', 100), day('2026-07-02', 110)] }, isPending: false, isAccessTransition: false }
+      await render(<AssetDetailRoute />)
+      expect(capturedFundamentals).toMatchObject({ status: 'prices', data: { lastClose: 110, yearLow: 100, sessions: 2 } })
+      expect(mockHistoricalPrice).toHaveBeenLastCalledWith('AAPL', '1Y')
+    })
+
+    it.each([
+      ['waits for the prices', { isPending: true, isAccessTransition: false }, 'loading'],
+      ['says so when there are none either', { data: { prices: [] }, isPending: false, isAccessTransition: false }, 'not-covered'],
+      ['says so when they failed', { isPending: false, isAccessTransition: false }, 'not-covered'],
+    ])('without key figures, %s', async (_name, prices, status) => {
+      mockFundamentalsState = { error: new ApiError('http', 404), isPending: false, isAccessTransition: false }
+      mockHistoricalPriceState = prices
+      await render(<AssetDetailRoute />)
+      expect(capturedFundamentals?.status).toBe(status)
+    })
+
+    it('never asks for those prices while the ticker may have key figures', async () => {
+      mockHistoricalPrice.mockClear()
+      await render(<AssetDetailRoute />)
+      expect(mockHistoricalPrice).toHaveBeenLastCalledWith(null, '1Y')
+    })
+
+    it('tells a section the server does not have from one that failed', async () => {
+      mockFinancialsState = { error: new ApiError('http', 404), isPending: false, isAccessTransition: false }
+      await render(<AssetDetailRoute />)
+      expect(capturedFinancials).toEqual({ status: 'not-covered' })
+    })
+
+    it('passes on the facts about the company', async () => {
+      const companyInformation = { currency: 'USD', name: 'Example Inc', sector: 'Technology' }
+      mockCompanyInfoState = { data: { companyInformation } }
+      await render(<AssetDetailRoute />)
+      expect(capturedCompany).toBe(companyInformation)
     })
 
     it('reports loading during an access transition rather than a bare error', async () => {

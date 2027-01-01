@@ -125,6 +125,11 @@ describe('NotificationsScreen', () => {
     expect(view.getByText(/could not be confirmed/i)).toBeOnTheScreen()
   })
 
+  it('says that a change which never left the phone was not saved', async () => {
+    const { view } = await renderScreen({ saveFailure: 'unsent' })
+    expect(view.getByRole('alert')).toHaveTextContent("Your change wasn't saved. You can try again.")
+  })
+
   it('renders a retryable failure state on initial load error', async () => {
     const { view, props } = await renderScreen({ state: { status: 'error' } })
     expect(view.getByRole('header', { name: 'Email preferences could not be loaded' })).toBeOnTheScreen()

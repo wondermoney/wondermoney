@@ -54,7 +54,14 @@ test('pull requests test rebundling without a shared key and the cache stores ci
   assert.match(caches[0].if, /enabled == 'true'/)
   assert.match(caches[1].if, /seal.outcome == 'success'/)
   assert.equal(smoke.steps.find((step) => step.id === 'probe').if, "github.event_name == 'pull_request'")
-  assert(!smoke.steps.some((step) => step.uses?.startsWith('actions/upload-artifact')))
+  // The only artifact holds journey names and fixed failure categories, never the evidence.
+  const uploads = smoke.steps.filter((step) => step.uses?.startsWith('actions/upload-artifact'))
+  const results = '${{ runner.temp }}/native-results-${{ matrix.platform }}.json'
+  assert.deepEqual(
+    uploads.map((step) => step.with.path),
+    [results],
+  )
+  assert.equal(smoke.steps.find((step) => step.env?.WM_QA_RESULTS).env.WM_QA_RESULTS, results)
 })
 
 test('a failed SDK query disables both cache reads and writes without blocking a clean build', (t) => {

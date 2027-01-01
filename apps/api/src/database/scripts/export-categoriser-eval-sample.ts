@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { MikroORM } from '@mikro-orm/core';
 import { z } from 'zod';
 
+import { scriptFailure } from '@app/database/utils/script-failure';
+
 /**
  * Stratified sample for a blind precision re-measurement of the transaction-enrichment
  * categoriser. Pulls already-enriched transactions, bucketed by the
@@ -130,6 +132,6 @@ async function assertSafeOutputPath(outputPath: string): Promise<void> {
 
 const executedAsScript = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false;
 if (executedAsScript) void main().catch((error: unknown) => {
-  console.error(error);
+  console.error(...scriptFailure(error, 'export-categoriser-eval-sample failed:'));
   process.exitCode = 1;
 });

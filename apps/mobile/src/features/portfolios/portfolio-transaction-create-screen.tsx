@@ -24,7 +24,7 @@ import { useChangedSinceOpening, useChangedSinceSent, useReportDirty } from '@/l
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
+import { isPricedFromZero, isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
 import type { PortfolioPalette } from './portfolio-form-parts'
 import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import type { CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
@@ -38,6 +38,7 @@ const localToday = () => {
 type TransactionField = 'type' | 'asset' | 'quantity' | 'unitPrice' | 'date' | 'currency'
 
 const QUANTITY_PATTERN = /^(?:\d+(?:\.\d*)?|\.\d+)$/
+const PRICE_PATTERN = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/
 
 function invalidFields(draft: {
   assetSymbol: string
@@ -51,7 +52,8 @@ function invalidFields(draft: {
   if (draft.financialTransactionTypeId === null) fields.add('type')
   if (draft.assetSymbol.trim().length === 0) fields.add('asset')
   if (!(QUANTITY_PATTERN.test(draft.quantity.trim()) && Number(draft.quantity.trim()) > 0)) fields.add('quantity')
-  if (!(QUANTITY_PATTERN.test(draft.unitPrice.trim()) && Number(draft.unitPrice.trim()) > 0)) fields.add('unitPrice')
+  // Zero and below too, as on web: free shares, or a withdrawal.
+  if (!PRICE_PATTERN.test(draft.unitPrice.trim())) fields.add('unitPrice')
   const date = draft.transactionDate.trim()
   if (!parseIsoDate(date) || date > localToday()) fields.add('date')
   if (draft.settlementCurrencyId === null) fields.add('currency')
@@ -198,6 +200,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
               error={unitPriceError}
               locale={locale}
               onChangeText={setUnitPrice}
+              signed={!isPricedFromZero(transactionTypes.find((type) => type.financialTransactionTypeKey === financialTransactionTypeId)?.name)}
               value={unitPrice}
             />
           )}
@@ -241,7 +244,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('portfolioTransactionCreate.transactionDate')} maximumDate={localToday()} onChange={(value) => setTransactionDate(value ?? '')} value={transactionDate || null} />
             <FormTextRow key="notes" accessibilityLabel={t('portfolioTransactionCreate.notesOptional')} editable={!locked} label={t('transactionCreate.note')} maxLength={1000} multiline onChangeText={setNotes} placeholder={t('transactionCreate.optional')} value={notes} />
           </FormGroup>
-          {outcome ? <Notice message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>

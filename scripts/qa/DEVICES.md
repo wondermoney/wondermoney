@@ -35,8 +35,12 @@ disabled in a disposable copy. It starts the real API on loopback port 3001 and
 uses a new synthetic database. Android runs on Linux with KVM and Docker. The iOS
 simulator runs on macOS with [native PostgreSQL](README.md#choosing-a-database).
 The Actions log shows the current stage. Both the log and job summary report
-verified screen counts and any failed stage. Screenshots, accessibility trees
-and raw capture logs stay on the runner. These checks do not publish or refresh
+verified screen counts and any failed stage. When a step fails, they also name
+the known screen that showed instead and how long the step took. On the first
+step that time includes starting the app. `scripts/qa/native-screen.mjs` holds
+the fixed names. Text from the device is never printed. Screenshots, accessibility trees
+and raw capture logs stay on the runner. Only the journey names and these fixed reasons
+leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
 On iOS, a driver startup timeout or connection failure gets one more probe

@@ -13,7 +13,7 @@ const metadata: { portfolio: PortfolioResponseDto['portfolio'] } = { portfolio: 
 const mockRead = jest.fn(); const mockReplace = jest.fn(); const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn()); const mockBlockAccess = jest.fn(); const mockSignOut = jest.fn()
 const mockWrite = jest.fn().mockResolvedValue(undefined)
 const mockMembers = { readOnly: false }
-const mockCreate = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: typeof createPayload } }
+const mockCreate = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: typeof createPayload }, getUnknown: () => null, checkPortfolios: jest.fn(async () => undefined) }
 const mockCurrencies = { data: { currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] }, isPending: false, isAccessTransition: false, isInvalidResponse: false, refetch: jest.fn() }
 const mockDetail = { data: metadata, error: null, isAccessTransition: false, isInvalidId: false, isInvalidResponse: false, isNotFound: false, refetch: jest.fn() }
 const mockSettings = { isPending: false, mutateAsync: jest.fn(), unknownOutcome: null as null | { payload: { name?: string; description?: string | null } }, acknowledgeReconciliation: jest.fn() }
@@ -51,7 +51,7 @@ describe('portfolio write routes', () => {
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Retry portfolio detail test' })) }); await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/portfolio/[portfolioId]', params: { portfolioId: '7' } })); expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(1); expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual(['/v1/portfolio/7', '/v1/portfolio/7']); client.clear()
   })
   it('keeps an unknown create blocked and refreshes the list without reposting or name matching', async () => {
-    mockCreate.unknownOutcome = { payload: createPayload }; mockRead.mockResolvedValue({ portfolios: [] }); const { client, view } = await renderRoute(<PortfolioCreateRoute />); await waitFor(() => expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/portfolio' }))); await fireEvent.press(view.getByRole('button', { name: 'Submit portfolio test' })); expect(mockCreate.mutateAsync).not.toHaveBeenCalled(); expect(view.getByText('blocked:none:idle')).toBeOnTheScreen(); client.clear()
+    mockCreate.unknownOutcome = { payload: createPayload }; const { client, view } = await renderRoute(<PortfolioCreateRoute />); await waitFor(() => expect(mockCreate.checkPortfolios).toHaveBeenCalledTimes(1)); await fireEvent.press(view.getByRole('button', { name: 'Submit portfolio test' })); expect(mockCreate.mutateAsync).not.toHaveBeenCalled(); expect(view.getByText('blocked:none:idle')).toBeOnTheScreen(); client.clear()
   })
   it('clears retained settings only when every field matches authoritative detail', async () => {
     mockSettings.unknownOutcome = { payload: { description: null } }; const { client } = await renderRoute(<PortfolioSettingsRoute />); await waitFor(() => expect(mockDetail.refetch).toHaveBeenCalledTimes(1)); expect(mockSettings.acknowledgeReconciliation).toHaveBeenCalledWith('applied'); expect(mockSettings.mutateAsync).not.toHaveBeenCalled(); client.clear()

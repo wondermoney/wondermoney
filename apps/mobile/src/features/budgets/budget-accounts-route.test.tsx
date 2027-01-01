@@ -13,7 +13,7 @@ const mockMutation = { isPending: false, mutateAsync: jest.fn() }
 
 let mockReadOnly = false
 jest.mock('@/features/household/use-household-members', () => ({
-  useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: mockReadOnly }),
+  useHouseholdMembers: () => ({ roleKnown: true, refetch: jest.fn(), readOnly: mockReadOnly }),
 }))
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }), usePreventRemove: () => jest.fn() }))
 jest.mock('./use-budget-accounts', () => ({ useBudgetAccounts: (...args: unknown[]) => mockUseBudgetAccounts(...args) }))
@@ -87,6 +87,12 @@ describe('BudgetAccountsRoute', () => {
     mockUseBudgetDetail.mockReturnValue({ data: undefined, isAccessTransition: false, isLoading: false, isError: true, refetch: jest.fn() })
     const view = await render(<BudgetAccountsRoute />)
     expect(view.getByText(/^error:/)).toBeOnTheScreen()
+  })
+
+  it.each([[new ApiError('network'), 'ready'], [new ApiError('http', 503), 'ready'], [new ApiError('http', 403), 'error']])('after a refresh that failed with %s the form is %s', async (error, status) => {
+    mockUseAccounts.mockReturnValue({ ...mockUseAccounts(), isError: true, error })
+    const view = await render(<BudgetAccountsRoute />)
+    expect(view.getByText(new RegExp(`^${status}:`))).toBeOnTheScreen()
   })
 
   it('retries the budget settings after the settings request fails', async () => {

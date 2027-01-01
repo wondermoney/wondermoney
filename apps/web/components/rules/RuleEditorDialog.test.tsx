@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -119,10 +119,13 @@ function renderEditor({
   conditions = [description],
   actions = [{ type: "mark_reviewed" }, setMerchant],
   locale = "en",
+  name = "Bread and cakes",
 }: {
   conditions?: RuleCondition[];
   actions?: RuleAction[];
   locale?: "en" | "pt";
+  /** What the name is changed to, so that there is something to save. */
+  name?: string;
 } = {}) {
   const rule: Rule = {
     ruleKey: 7,
@@ -145,6 +148,9 @@ function renderEditor({
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
+  fireEvent.change(screen.getByRole("textbox", { name: /^(Name|Nome)$/ }), {
+    target: { value: name },
+  });
   return { client, onOpenChange, user: userEvent.setup() };
 }
 
@@ -391,7 +397,7 @@ it("says what to do when the rule was deleted while it was being edited, refresh
   });
   const { client, onOpenChange, user } = renderEditor();
   const name = screen.getByLabelText<HTMLInputElement>("Name");
-  await user.type(name, " and cakes");
+  await user.type(name, " and pies");
 
   await user.click(save());
 
@@ -403,7 +409,7 @@ it("says what to do when the rule was deleted while it was being edited, refresh
   );
   expect(client.getQueryState(rulesKey)?.isInvalidated).toBe(true);
   expect(onOpenChange).not.toHaveBeenCalled();
-  expect(name.value).toBe("Bread and cakes");
+  expect(name.value).toBe("Bread and cakes and pies");
 });
 
 it("replaces a tag that was not found with the one chosen next", async () => {
@@ -507,4 +513,28 @@ it("shows only its own words when an older server sends no code for it", async (
     }),
   );
   expect(document.body.textContent).not.toContain("Validation error");
+});
+
+it("sends only what was changed, and after an unanswered save what was put back", async () => {
+  api.post.mockResolvedValue(preview);
+  api.patch.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { rule: {} } });
+  const { user } = renderEditor();
+  await user.click(save());
+  await waitFor(() => expect(save()).toHaveProperty("disabled", false));
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Bread" } });
+  await user.click(screen.getByRole("switch", { name: "Active" }));
+  await user.click(save());
+  await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
+  expect(api.patch.mock.calls).toEqual([
+    ["/v1/rule/7", { name: "Bread and cakes" }],
+    ["/v1/rule/7", { name: "Bread", active: false }],
+  ]);
+});
+
+it("closes without a request when nothing was changed", async () => {
+  api.post.mockResolvedValue(preview);
+  const { onOpenChange, user } = renderEditor({ name: "Bread" });
+  await user.click(save());
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  expect(api.patch).not.toHaveBeenCalled();
 });

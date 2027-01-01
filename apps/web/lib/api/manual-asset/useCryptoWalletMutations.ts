@@ -38,10 +38,11 @@ export function useCreateCryptoWallet() {
   const queryClient = useQueryClient();
   return useAdditiveMutation({
     lists: [["manual-assets"]],
-    mutationFn: async (payload: CreateCryptoWalletRequest) => {
+    mutationFn: async (payload: CreateCryptoWalletRequest, keyed) => {
       const { data } = await api.post<CreateCryptoWalletResponse>(
         "/v1/manual-assets/crypto-wallets",
         payload,
+        keyed,
       );
       return data;
     },

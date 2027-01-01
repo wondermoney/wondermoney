@@ -2,12 +2,17 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterEach, test } from "vitest";
 
 import type { LegacyPortfolioHistoryStatus } from "@/lib/api/portfolio/usePortfolioHistoryStatus";
 
+import de from "../../messages/de/common.json";
 import messages from "../../messages/en/common.json";
+import es from "../../messages/es/common.json";
+import fr from "../../messages/fr/common.json";
+import it from "../../messages/it/common.json";
+import pt from "../../messages/pt/common.json";
 import PortfolioHistoryStatusBanner from "./PortfolioHistoryStatusBanner";
 import PortfolioUnclassifiedHoldingsBanner from "./PortfolioUnclassifiedHoldingsBanner";
 
@@ -53,4 +58,22 @@ test("history and classification warnings clear independently as data arrives", 
   assert.ok(screen.getByRole("alert"));
   view.rerender(notices("ready", false));
   assert.equal(screen.queryByRole("alert"), null);
+});
+
+test.each([
+  ["en", messages, "1 asset", "3 assets"],
+  ["pt", pt, "1 ativo", "3 ativos"],
+  ["es", es, "1 activo", "3 activos"],
+  ["it", it, "1 titolo", "3 titoli"],
+  ["fr", fr, "1 actif", "3 actifs"],
+  ["de", de, "1 Wertpapier", "3 Wertpapiere"],
+])("counts the assets still being processed in %s", (locale, texts, one, three) => {
+  const t = createTranslator({ locale, messages: texts as typeof messages });
+  for (const key of [
+    "portfolio-history-processing-description",
+    "portfolio-history-processing-compact",
+  ] as const) {
+    assert.match(t(key, { assetsPending: 1 }), new RegExp(`${one}(?!\\p{L})`, "u"));
+    assert.match(t(key, { assetsPending: 3 }), new RegExp(`${three}(?!\\p{L})`, "u"));
+  }
 });

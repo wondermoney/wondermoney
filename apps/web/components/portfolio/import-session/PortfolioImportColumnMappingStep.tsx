@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 
@@ -33,9 +33,13 @@ import {
   parsePortfolioImportColumnSourceToken,
   PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE,
   PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS,
+  PORTFOLIO_IMPORT_DIRECTION_LABELS,
+  PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS,
   type PortfolioImportColumnMappingValidationIssue,
   validatePortfolioImportColumnMapping,
 } from "@/lib/portfolio/import-session-column-mapping";
+
+import { PortfolioImportMissingFields } from "./PortfolioImportStepRecoveryAlert";
 
 type MappingField = keyof PortfolioColumnMapping;
 type FieldKind = "csv" | "currency" | "transactionType";
@@ -57,7 +61,15 @@ interface PortfolioImportColumnMappingStepProps {
   matchNotice?: ReactNode;
   matchAction?: ReactNode;
   onChooseAnotherFile?: () => void;
-  recovery?: ReactNode;
+  /**
+   * The notice of a mapping that was not saved. It names what the pickers still miss, and `submit`
+   * saves what they hold by then. `onSubmit` resolves once the notice can take the focus.
+   */
+  recovery?: (notice: {
+    missingMessageKeys: string[];
+    ref: Ref<HTMLDivElement>;
+    submit: () => void;
+  }) => ReactNode;
   onSubmit: (input: {
     asOfDate?: string;
     columnMapping: PortfolioColumnMapping;
@@ -267,28 +279,18 @@ function buildCurrencyOptions(t: ReturnType<typeof useTranslations>) {
 }
 
 function buildTransactionTypeOptions(t: ReturnType<typeof useTranslations>) {
-  return [
-    {
-      label: t("portfolio-import-column-derive-from-signed-quantity"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.derivedTransactionType("quantitySign"),
-      keywords: ["quantitySign", t("portfolio-import-column-derive-from-signed-quantity")],
-    },
-    {
-      label: t("portfolio-import-column-derive-from-signed-amount"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.derivedTransactionType("totalAmountSign"),
-      keywords: ["totalAmountSign", t("portfolio-import-column-derive-from-signed-amount")],
-    },
-    {
-      label: t("portfolio-import-column-use-fixed-buy"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.fixedTransactionType("BUY"),
-      keywords: ["BUY", t("portfolio-import-column-use-fixed-buy")],
-    },
-    {
-      label: t("portfolio-import-column-use-fixed-sell"),
-      value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.fixedTransactionType("SELL"),
-      keywords: ["SELL", t("portfolio-import-column-use-fixed-sell")],
-    },
-  ];
+  const { derivedTransactionType, fixedTransactionType } = PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS;
+  return (["quantitySign", "totalAmountSign", "BUY", "SELL"] as const).map((direction) => {
+    const label = t(PORTFOLIO_IMPORT_DIRECTION_LABELS[direction]);
+    return {
+      label,
+      value:
+        direction === "BUY" || direction === "SELL"
+          ? fixedTransactionType(direction)
+          : derivedTransactionType(direction),
+      keywords: [direction, label],
+    };
+  });
 }
 
 function buildFieldOptions(input: {
@@ -391,12 +393,14 @@ function MappingFieldRow({
   disabled,
   fieldConfig,
   needsAttention,
+  onPick,
 }: {
   availableColumns: string[];
   control: Control<PortfolioImportColumnMappingFormValues>;
   disabled: boolean;
   fieldConfig: MappingFieldConfig;
   needsAttention: boolean;
+  onPick: (fieldKey: MappingField) => void;
 }) {
   const t = useTranslations();
   const options = useMemo(
@@ -434,6 +438,7 @@ function MappingFieldRow({
               .join(" ")}
           >
             <ComboBoxForm
+              ref={field.ref}
               field={field}
               options={options}
               placeholder={t("portfolio-import-column-not-mapped")}
@@ -450,6 +455,7 @@ function MappingFieldRow({
                 field.onChange(
                   option?.value ?? PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE,
                 );
+                onPick(fieldConfig.fieldKey);
               }}
             />
 
@@ -500,6 +506,12 @@ export function PortfolioImportColumnMappingStep({
   const [validationMessageKeys, setValidationMessageKeys] = useState<
     PortfolioImportColumnMappingValidationIssue["messageKey"][]
   >([]);
+  // Fields picked in the visible list: they stay there, so the control in use does not go away.
+  const [pickedInView, setPickedInView] = useState<ReadonlySet<MappingField>>(new Set<MappingField>());
+  // Where the focus goes next: a field, or what an unsaved mapping leaves to fix.
+  const [focusRequest, setFocusRequest] = useState<{ field?: MappingField }>();
+  const handledFocusRef = useRef<typeof focusRequest>(undefined);
+  const [notice, setNotice] = useState<HTMLDivElement | null>(null);
   const [asOfDate, setAsOfDate] = useState<string>(
     () => initialAsOfDate ?? dayString(new Date()),
   );
@@ -551,15 +563,46 @@ export function PortfolioImportColumnMappingStep({
     [importType, initialTransformations, mappingFields, splitWatchedValues],
   );
 
-  const attentionFields = mappingFields.filter((field) =>
-    fieldsNeedingAttention.has(field.fieldKey),
-  );
-  const matchedFields = mappingFields.filter(
-    (field) => !fieldsNeedingAttention.has(field.fieldKey),
-  );
+  // A value the mapping starts with that is in no column of the file, such as a currency remembered
+  // from an earlier one, stays in view: the folded list would hide it.
+  const isInView = ({ fieldKey }: MappingFieldConfig) =>
+    fieldsNeedingAttention.has(fieldKey) ||
+    pickedInView.has(fieldKey) ||
+    Boolean(parsePortfolioImportColumnSourceToken(defaultValues.columnMapping[fieldKey]));
+  const fieldsInView = mappingFields.filter(isInView);
+  const foldedFields = mappingFields.filter((field) => !isInView(field));
+
+  const missingMessageKeys = validatePortfolioImportColumnMapping({
+    asOfDate: positions ? asOfDate : undefined,
+    columnMapping: splitWatchedValues.columnMapping,
+    fixedValues: splitWatchedValues.fixedValues,
+    derivedValues: splitWatchedValues.derivedValues,
+    importType,
+    transformations: initialTransformations,
+  }).missingIssues.map((issue) => issue.messageKey);
+  const firstMissingField = mappingFields.find(
+    ({ fieldKey }) =>
+      fieldsNeedingAttention.has(fieldKey) &&
+      !PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS.includes(fieldKey),
+  )?.fieldKey;
+
+  const startedFromRef = useRef(defaultValues);
+
+  // Once the controls can be used again. The browser scrolls to what takes the focus, at once and
+  // without an animation. This comes before the reset below: with a new preview it waits for the
+  // render that shows what the reset filled in.
+  useEffect(() => {
+    if (!focusRequest || handledFocusRef.current === focusRequest) return;
+    if (isSubmitting || startedFromRef.current !== defaultValues) return;
+    // Without a notice there is nothing to fix.
+    if (!focusRequest.field && !notice) return;
+    handledFocusRef.current = focusRequest;
+    const field = focusRequest.field ?? firstMissingField;
+    if (field) form.setFocus(`columnMapping.${field}`);
+    else notice?.focus();
+  }, [defaultValues, firstMissingField, focusRequest, form, isSubmitting, notice, watchedColumnMapping]);
 
   // A suggestion can arrive while the person is picking columns: it fills in the rest.
-  const startedFromRef = useRef(defaultValues);
   useEffect(() => {
     form.reset({
       columnMapping: keepPickedPortfolioImportColumns(
@@ -606,6 +649,7 @@ export function PortfolioImportColumnMappingStep({
       setValidationMessageKeys(
         validation.missingIssues.map((issue) => issue.messageKey),
       );
+      setFocusRequest({});
       return;
     }
 
@@ -625,11 +669,17 @@ export function PortfolioImportColumnMappingStep({
       layout: initialLayout,
       transformations: initialTransformations,
     });
+    // A saved mapping has left this step by now.
+    setFocusRequest({});
   });
 
   return (
     <section className="flex flex-col gap-3">
-      {recovery}
+      {recovery?.({
+        missingMessageKeys: isSubmitting ? [] : missingMessageKeys,
+        ref: setNotice,
+        submit: () => void handleSubmit(),
+      })}
 
       <div className="space-y-1">
         <h3
@@ -679,15 +729,11 @@ export function PortfolioImportColumnMappingStep({
 
       {matchAction}
 
-      {validationMessageKeys.length > 0 ? (
-        <Alert variant="destructive">
+      {validationMessageKeys.length > 0 && !recovery ? (
+        <Alert ref={setNotice} className="-outline-offset-2" tabIndex={-1} variant="destructive">
           <AlertTitle>{t("portfolio-import-column-validation-title")}</AlertTitle>
           <AlertDescription>
-            <ul className="flex list-disc flex-col gap-1 pl-4 text-sm leading-6">
-              {validationMessageKeys.map((messageKey) => (
-                <li key={messageKey}>{t(messageKey)}</li>
-              ))}
-            </ul>
+            <PortfolioImportMissingFields messageKeys={validationMessageKeys} />
           </AlertDescription>
         </Alert>
       ) : null}
@@ -701,7 +747,13 @@ export function PortfolioImportColumnMappingStep({
         </Alert>
       ) : null}
 
-      {attentionFields.length > 0 ? (
+      {fieldsNeedingAttention.size === 0 ? (
+        <p className="text-muted-foreground text-sm leading-6">
+          {t("portfolio-import-column-all-matched")}
+        </p>
+      ) : null}
+
+      {fieldsInView.length > 0 ? (
         <div>
           <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b sm:grid pb-2 text-xs font-medium text-muted-foreground">
             <div>{t("portfolio-import-column-source")}</div>
@@ -710,7 +762,7 @@ export function PortfolioImportColumnMappingStep({
           </div>
 
           <div className="divide-y divide-border/60">
-            {attentionFields.map((fieldConfig) => (
+            {fieldsInView.map((fieldConfig) => (
               <MappingFieldRow
                 key={fieldConfig.fieldKey}
                 availableColumns={Array.from(
@@ -719,31 +771,30 @@ export function PortfolioImportColumnMappingStep({
                 control={form.control}
                 disabled={isSubmitting}
                 fieldConfig={fieldConfig}
-                needsAttention
+                needsAttention={fieldsNeedingAttention.has(fieldConfig.fieldKey)}
+                onPick={(fieldKey) => setPickedInView((picked) => new Set(picked).add(fieldKey))}
               />
             ))}
           </div>
         </div>
-      ) : (
-        <p className="text-muted-foreground text-sm leading-6">
-          {t("portfolio-import-column-all-matched")}
-        </p>
-      )}
+      ) : null}
 
-      {matchedFields.length > 0 ? (
+      {foldedFields.length > 0 ? (
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="matched-fields" className="border-t pt-1">
             <AccordionTrigger className="min-h-11 py-2 text-sm font-medium hover:no-underline">
-              {t.rich("portfolio-import-column-more-fields", {
-                count: matchedFields.length,
-                number: (chunks) => (
-                  <span className="font-mono tabular-nums">{chunks}</span>
-                ),
-              })}
+              <span>
+                {t.rich("portfolio-import-column-more-fields", {
+                  count: foldedFields.length,
+                  number: (chunks) => (
+                    <span className="font-mono tabular-nums">{chunks}</span>
+                  ),
+                })}
+              </span>
             </AccordionTrigger>
             <AccordionContent>
               <div className="divide-y divide-border/60">
-                {matchedFields.map((fieldConfig) => (
+                {foldedFields.map((fieldConfig) => (
                   <MappingFieldRow
                     key={fieldConfig.fieldKey}
                     availableColumns={Array.from(
@@ -752,7 +803,9 @@ export function PortfolioImportColumnMappingStep({
                     control={form.control}
                     disabled={isSubmitting}
                     fieldConfig={fieldConfig}
-                    needsAttention={fieldsNeedingAttention.has(fieldConfig.fieldKey)}
+                    needsAttention={false}
+                    // Left empty, a field moves to the visible list.
+                    onPick={(field) => setFocusRequest({ field })}
                   />
                 ))}
               </div>

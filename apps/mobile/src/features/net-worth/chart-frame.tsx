@@ -41,10 +41,13 @@ export function plotScale({ min, max, ticks }: ChartScale) {
  * at each, and the row of dates beneath. The labels are React Native text beside the canvas, so
  * they use the app's type scale without loading a Skia font.
  */
-export function ChartFrame({ scale, currency, locale, accessibilityLabel, xAxis, testID, children }: {
+export function ChartFrame({ scale, currency, locale, tickLabels, accessibilityLabel, xAxis, testID, children }: {
   scale: ChartScale
-  currency: string
+  /** `null` when it isn't known: the ticks are plain numbers. */
+  currency: string | null
   locale: string
+  /** The ticks written out, for a chart whose values don't read well as compact money, such as a price. */
+  tickLabels?: readonly string[]
   accessibilityLabel: string
   /** The dates under the plot, laid out over its width. */
   xAxis: React.ReactNode
@@ -55,7 +58,7 @@ export function ChartFrame({ scale, currency, locale, accessibilityLabel, xAxis,
   // Privacy mode keeps the chart's shape and masks every tick value.
   const hideMoney = useHideMoneyText()
   const { fontScale } = useWindowDimensions()
-  const labels = scale.ticks.map((tick) => hideMoney(formatCompactMoney(tick, currency, locale), locale, currency))
+  const labels = scale.ticks.map((tick, index) => hideMoney(tickLabels?.[index] ?? formatCompactMoney(tick, currency, locale), locale, currency))
   // "€104K" is half as long as "1,02 Mio. €", so the column is as wide as this chart's labels need.
   const labelWidth = Math.max(...labels.map((label) => label.length)) * CHARACTER_WIDTH
   const growth = Math.min(Math.max(fontScale, 1), Y_AXIS_MAX_GROWTH)

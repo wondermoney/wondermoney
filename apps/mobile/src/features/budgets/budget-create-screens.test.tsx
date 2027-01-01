@@ -14,7 +14,7 @@ const renderI18n = async (node: React.ReactElement, language = 'en') => {
 describe('budget creation screens', () => {
   it('enforces household bounds and reviews adults, dependents, and monthly total before submit', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCreateAnother={jest.fn()} />)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     expect(view.getByLabelText('Household size: 1')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: '− Household size' }).props.accessibilityState.disabled).toBe(true)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
@@ -31,13 +31,13 @@ describe('budget creation screens', () => {
     expect(view.getByText('No income rows will be submitted')).toBeOnTheScreen()
     expect(view.getByLabelText(/Total monthly-equivalent income/)).toBeOnTheScreen()
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Create budget' })) })
-    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [], visibility: 'household' })
+    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [], visibility: 'household' }, expect.anything())
   })
 
   it('asks who sees the budget on the review, household by default, and creates a personal one when chosen', async () => {
     const i18n = await initMobileI18n('en')
     const submit = jest.fn().mockResolvedValue(undefined)
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCreateAnother={jest.fn()} />)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     for (let step = 0; step < 3; step += 1) await act(async () => { fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCreate.continue') })) })
     const household = view.getByRole('tab', { name: i18n.t('budgetCreate.visibility.household') })
     const personal = view.getByRole('tab', { name: i18n.t('budgetCreate.visibility.personal') })
@@ -52,18 +52,18 @@ describe('budget creation screens', () => {
     expect(view.getByText(i18n.t('budgetCreate.visibility.personalDescription'))).toBeOnTheScreen()
     expect(view.queryByText(i18n.t('budgetCreate.visibility.householdDescription'))).not.toBeOnTheScreen()
     await act(async () => { fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCreate.create') })) })
-    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [], visibility: 'personal' })
+    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [], visibility: 'personal' }, expect.anything())
   })
 
   it('shows which step this is', async () => {
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     expect(view.getByText('Step 1 of 4')).toBeVisible()
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
     expect(view.getByText('Step 2 of 4')).toBeVisible()
   })
 
   it('keeps Continue disabled while an income row is invalid and shows the error under its field', async () => {
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Add income' })) })
@@ -86,7 +86,7 @@ describe('budget creation screens', () => {
   ])('reads an income amount in %s: %s is %s', async (language, typed, expected) => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const i18n = await initMobileI18n(language)
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCreateAnother={jest.fn()} />, language)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />, language)
     const next = () => view.getByRole('button', { name: i18n.t('budgetCreate.continue') })
     await act(async () => { fireEvent.press(next()) })
     await act(async () => { fireEvent.press(next()) })
@@ -96,11 +96,11 @@ describe('budget creation screens', () => {
     expect(next()).toBeEnabled()
     await act(async () => { fireEvent.press(next()) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: i18n.t('budgetCreate.create') })) })
-    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [{ name: 'Salary', amount: expected, isRecurrent: true, recurrency: 'MONTHLY' }], visibility: 'household' })
+    expect(submit).toHaveBeenCalledWith({ houseHoldSize: 1, dependentsNum: 0, incomes: [{ name: 'Salary', amount: expected, isRecurrent: true, recurrency: 'MONTHLY' }], visibility: 'household' }, expect.anything())
   })
 
   it('keeps Continue disabled for an income amount it cannot read', async () => {
-    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
+    const view = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Add income' })) })
@@ -110,12 +110,12 @@ describe('budget creation screens', () => {
   })
 
   it('locks navigation and submit while pending and offers no retry on unknown outcomes', async () => {
-    const pending = await renderI18n(<BudgetCreateScreen currency="EUR" pending failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />)
+    const pending = await renderI18n(<BudgetCreateScreen currency="EUR" pending failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />)
     expect(pending.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)
     pending.unmount()
     const createAnother = jest.fn()
-    const unknown = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure="unknown" candidates={[{ id: 9, name: 'Budget' }]} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={createAnother} />)
-    expect(unknown.getByRole('alert')).toHaveTextContent(/One new budget candidate/)
+    const unknown = await renderI18n(<BudgetCreateScreen currency="EUR" pending={false} failure="unknown" candidates={[{ id: 9, name: 'Budget' }]} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={createAnother} />)
+    expect(unknown.getByRole('alert')).toHaveTextContent(/One new budget was found/)
     expect(unknown.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()
     await act(async () => { fireEvent.press(unknown.getByRole('button', { name: 'Create another budget' })) })
     expect(createAnother).toHaveBeenCalled()
@@ -126,7 +126,7 @@ describe('budget creation screens', () => {
       const React = jest.requireActual<typeof import('react')>('react')
       const Native = jest.requireActual<typeof import('react-native')>('react-native')
       const [unknown, setUnknown] = React.useState(false)
-      return <><BudgetCreateScreen currency="EUR" pending={false} failure={unknown ? 'unknown' : null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Set unknown" onPress={() => setUnknown(true)} /></>
+      return <><BudgetCreateScreen currency="EUR" pending={false} failure={unknown ? 'unknown' : null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Set unknown" onPress={() => setUnknown(true)} /></>
     }
     const view = await renderI18n(<Harness />)
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Continue' })) })
@@ -147,7 +147,7 @@ describe('budget creation screens', () => {
 describe('the currency of the incomes', () => {
   const reviewOf = async (currency: string | null, amount: string, language = 'en') => {
     const i18n = await initMobileI18n(language)
-    const view = await renderI18n(<BudgetCreateScreen currency={currency} pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} />, language)
+    const view = await renderI18n(<BudgetCreateScreen currency={currency} pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} />, language)
     const press = (key: string) => act(async () => { fireEvent.press(view.getByRole('button', { name: i18n.t(key) })) })
     await press('budgetCreate.continue')
     await press('budgetCreate.continue')
@@ -259,7 +259,7 @@ describe('existing category add screen', () => {
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Review category' })) })
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Add category' })) })
     const alert = view.getByRole('alert')
-    expect(alert).toHaveTextContent('The category state could not be confirmed. Refresh the current month again before starting any new attempt')
+    expect(alert).toHaveTextContent("It isn't known whether the category is in the budget. Refresh the month before you try again")
     expect(alert.props.accessibilityLiveRegion).toBe('assertive')
     expect(view.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Start a new attempt' })).not.toBeOnTheScreen()
@@ -285,7 +285,7 @@ describe('existing category add screen', () => {
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Review category' })) })
     await waitFor(() => expect(view.getByRole('button', { name: 'Add category' })).toBeOnTheScreen())
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Add category' })) })
-    expect(view.getByRole('alert')).toHaveTextContent(/absent/)
+    expect(view.getByRole('alert')).toHaveTextContent(/is not in this month's budget/)
     expect(view.queryByRole('button', { name: 'Add category' })).not.toBeOnTheScreen()
     await act(async () => { fireEvent.press(view.getByRole('button', { name: 'Start a new attempt' })) })
     await waitFor(() => expect(view.getByText('€80.00')).toBeOnTheScreen())
@@ -295,13 +295,13 @@ describe('existing category add screen', () => {
 
   it('keeps a failed category refresh locked with no new-attempt action', async () => {
     const view = await renderI18n(<BudgetAddCategoryScreen status="ready" categories={[]} currency="EUR" year={2026} pending={false} failure="unknown" reconciliation="refresh-failed" onBack={jest.fn()} onRefresh={jest.fn()} onSubmit={jest.fn()} onNewAttempt={jest.fn()} />)
-    await waitFor(() => expect(view.getByRole('alert')).toHaveTextContent(/result remains unknown/))
+    await waitFor(() => expect(view.getByRole('alert')).toHaveTextContent(/isn't known whether the category was added/))
     expect(view.queryByRole('button', { name: 'Start a new attempt' })).not.toBeOnTheScreen()
   })
 })
 
 describe('what the budget form reports as changed', () => {
-  const screen = (props: Partial<React.ComponentProps<typeof BudgetCreateScreen>>) => <BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCreateAnother={jest.fn()} {...props} />
+  const screen = (props: Partial<React.ComponentProps<typeof BudgetCreateScreen>>) => <BudgetCreateScreen currency="EUR" pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={jest.fn()} onCheckAgain={jest.fn()} onCreateAnother={jest.fn()} {...props} />
 
   it('is nothing for a walk through its steps, and a changed count or income', async () => {
     const onDirtyChange = jest.fn()

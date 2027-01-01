@@ -22,17 +22,25 @@ export function isBankApplicationInactiveError(error: unknown): boolean {
   );
 }
 
+/** Whether Enable Banking refused them because of the key itself (`enable_banking_credential_refused`). */
+export function isBankKeyRefusedError(error: unknown): boolean {
+  return getApiErrorCode(error) === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED;
+}
+
 /**
  * Says why no bank can be connected: Enable Banking does not accept the
- * application. Links to the bank provider settings, where a new key is added,
+ * application, or its key (`keyRefused`, which the inactive-application nudge
+ * event leaves out). Links to the bank provider settings, where a new key is added,
  * and to the setup guide. Onboarding leaves the settings link out: Settings is
  * guarded there and would send the person back to the first step.
  */
 export default function BankApplicationInactiveNotice({
   visible,
+  keyRefused = false,
   settingsLink = true,
 }: {
   visible: boolean;
+  keyRefused?: boolean;
   settingsLink?: boolean;
 }) {
   const t = useTranslations("bankProviderApplicationInactive");
@@ -42,7 +50,7 @@ export default function BankApplicationInactiveNotice({
   );
   const profile = useProfile({ fetch: false });
   // Only an eligible writer has this local membership scope. Never include it in events.
-  const scope = visible && provider && profile.isSuccess && profile.data.demo === false
+  const scope = visible && !keyRefused && provider && profile.isSuccess && profile.data.demo === false
     ? profile.data.reviewScope : undefined;
   const shown = useRef<string | undefined>(undefined);
   const onShown = useCallback(() => { shown.current = scope; }, [scope]);
@@ -60,7 +68,7 @@ export default function BankApplicationInactiveNotice({
       role="alert"
       className="border-border flex flex-col items-start gap-2 rounded-lg border p-4 text-sm"
     >
-      <p className="text-foreground">{t("body")}</p>
+      <p className="text-foreground">{t(keyRefused ? "bodyKeyRefused" : "body")}</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {settingsLink ? (
           <Link

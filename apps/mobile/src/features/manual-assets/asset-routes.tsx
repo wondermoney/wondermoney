@@ -50,7 +50,8 @@ export function AssetsRoute() {
   const query = useManualAssets()
   const router = useRouter()
   const walletChains = useCryptoWalletChains()
-  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   let state: AssetsViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
@@ -59,7 +60,7 @@ export function AssetsRoute() {
   else state = { status: 'error' }
   return <AssetsScreen
     state={state}
-    onRefresh={async () => { await query.refetch() }}
+    onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     onOpenAsset={(assetId) => router.push(detailHref(assetId))}
     onCreateAsset={canWrite ? () => router.push('/assets/create' as Href) : undefined}
     // Only on a server that reads at least one chain.
@@ -72,7 +73,8 @@ export function AssetDetailRoute() {
   const assetId = parseManualAssetId(params.assetId)
   const query = useManualAsset(assetId)
   const router = useRouter()
-  const canWrite = useHouseholdWriteAccess().access === 'allowed'
+  const { access, refetch: refetchAccess } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const openValue = (params: Record<string, string>) => router.push({ pathname: '/assets/[assetId]/value', params } as Href)
   const valuationActions = useValuationActions(assetId, (id, valuationId) => openValue({ assetId: String(id), valuationId: String(valuationId) }))
   const wallet = useCryptoWalletActions(assetId, () => router.replace('/assets' as Href))
@@ -92,7 +94,7 @@ export function AssetDetailRoute() {
   return <AssetDetailScreen
     state={state}
     onBack={() => router.replace('/assets' as Href)}
-    onRefresh={async () => { await query.refetch() }}
+    onRefresh={async () => { await Promise.all([query.refetch(), refetchAccess()]) }}
     // A household viewer and the demo are offered nothing the API refuses.
     onUpdateValue={canWrite && assetId !== null ? () => openValue({ assetId: String(assetId) }) : undefined}
     wallet={canWrite ? wallet : undefined}

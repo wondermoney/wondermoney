@@ -120,6 +120,19 @@ export class ProviderForbiddenError extends BankProviderError {
 }
 
 /**
+ * The aggregator refused the key the call was signed with: a key other than the one registered on
+ * the application, or an application it does not know. Only the household can fix it, by adding a
+ * key the aggregator accepts, and it says nothing about the bank's consent. The sync records it as
+ * `authentication`, and logs it instead of sending it to Sentry. `status` is 403: never a 400 or
+ * 401 rejection, so the worker does not ask whether the consent ended.
+ */
+export class ProviderCredentialRefusedError extends BankProviderError {
+  constructor(message = 'The bank data provider refused the key') {
+    super(message, 'authentication', 403);
+  }
+}
+
+/**
  * The aggregator refuses every call made with the household's own application, because the
  * application is no longer active there (Enable Banking's 403 "Application is not active", or
  * `NO_ACCOUNTS_ADDED`). Not an outage, and not the bank's consent: waiting or reconnecting the bank
