@@ -2786,6 +2786,7 @@
     "householdMember": "Foyer",
     "outsideHousehold": "Hors du foyer",
     "addPerson": "Ajouter une personne",
+    "personAdded": "{{name}} fait maintenant partie du groupe.",
     "create": {
       "title": "Nouveau groupe",
       "save": "Créer",

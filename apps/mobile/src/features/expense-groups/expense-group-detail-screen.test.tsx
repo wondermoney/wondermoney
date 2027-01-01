@@ -30,7 +30,7 @@ const loaded: ExpenseGroupDetailState = {
   refreshing: false,
 }
 
-async function renderScreen(canWrite: boolean, state = loaded, language = 'en') {
+async function renderScreen(canWrite: boolean, state = loaded, language = 'en', candidates: readonly { appuserKey: number; name: string }[] = []) {
   const i18n = await initMobileI18n(language)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onLeave = jest.fn()
@@ -39,7 +39,7 @@ async function renderScreen(canWrite: boolean, state = loaded, language = 'en') 
       <I18nextProvider i18n={i18n}>
         <ExpenseGroupDetailScreen
           canWrite={canWrite}
-          candidates={[]}
+          candidates={candidates}
           currencies={serverCurrencies}
           onBack={jest.fn()}
           onLeave={onLeave}
@@ -377,5 +377,28 @@ it.each([
   await open(view)
   await fireEvent.changeText(view.getByLabelText('Name'), 'Somebody else')
   await expectAskedBeforeClosing(leave, isOpen)
+  client.clear()
+})
+
+it('keeps a typed name when a household member is added beside it, and says who was added', async () => {
+  const { view, client } = await renderScreen(true, loaded, 'en', [{ appuserKey: 9, name: 'Ines' }, { appuserKey: 10, name: 'Tom' }])
+  const leave = () => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+  const isOpen = () => view.queryByRole('header', { name: 'Add person' }) !== null
+  await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
+  await fireEvent.changeText(view.getByLabelText('Name'), 'Somebody else')
+  await fireEvent.press(view.getByRole('button', { name: 'Ines' }))
+  expect(await view.findByText('Ines is now in the group.')).toBeOnTheScreen()
+  expect(written()).toEqual([expect.objectContaining({ method: 'POST' })])
+  expect(view.getByLabelText('Name').props.value).toBe('Somebody else')
+  expect(view.queryByRole('button', { name: 'Ines' })).toBeNull()
+  await expectAskedBeforeClosing(leave, isOpen)
+  client.clear()
+})
+
+it('closes once a household member is added with nothing typed', async () => {
+  const { view, client } = await renderScreen(true, loaded, 'en', [{ appuserKey: 9, name: 'Ines' }])
+  await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
+  await fireEvent.press(view.getByRole('button', { name: 'Ines' }))
+  await waitFor(() => expect(view.queryByRole('header', { name: 'Add person' })).toBeNull())
   client.clear()
 })

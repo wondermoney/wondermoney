@@ -224,6 +224,22 @@ describe('Crypto wallet page', () => {
     await expectAskedBeforeClosing(leave, isOpen)
   })
 
+  it('opens on the first network when they load after the page, and closes untouched without asking', async () => {
+    const i18n = await initMobileI18n('en')
+    const page = (wallet: CryptoWalletActions) => <I18nextProvider i18n={i18n}>{detail(wallet)}</I18nextProvider>
+    const view = await render(page(actions({ chains: [] })))
+    const wallet = actions()
+    await view.rerender(page(wallet))
+    const open = () => fireEvent.press(view.getByRole('button', { name: 'Add address' }))
+    await open()
+    await expectClosedAtOnce(() => fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!), () => view.queryByTestId('wallet-add-address') !== null)
+    await open()
+    const sheet = within(view.getByTestId('wallet-add-address'))
+    await fireEvent.changeText(sheet.getByLabelText('Address'), BTC_ADDRESS)
+    await fireEvent.press(sheet.getByRole('button', { name: 'Add address' }))
+    await waitFor(() => expect(wallet.onAddAddress).toHaveBeenCalledWith({ chain: 'bitcoin', address: BTC_ADDRESS }))
+  })
+
   it('edits an address label', async () => {
     const wallet = actions()
     const view = await renderScreen(detail(wallet))
