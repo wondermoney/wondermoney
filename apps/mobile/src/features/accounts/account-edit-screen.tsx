@@ -169,8 +169,12 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const privateToggle = privateOverride ?? shares?.isPrivate ?? false
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
+  // As it was when the editor opened, whatever is read again after a save without an answer.
+  const [openedShares, setOpenedShares] = useState(shares)
+  if (shares && !openedShares) setOpenedShares(shares)
+  const staysPrivate = Boolean(openedShares?.isPrivate && unanswered.has('sharing') && !shareChoicesDiffer(openedShares, initialShareChoices(openedShares), choices))
   const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate || unanswered.has('sharing'))
-    ? buildAccountSharesWrite(shares, choices, privateToggle)
+    ? buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate)
     : null
   const [saved, setSaved] = useState(model)
   const [name, setName] = useState(model.name)

@@ -1008,7 +1008,7 @@
         "cancelled": "L’enregistrement a été annulé, car votre session a changé.",
         "not-found": "Ce compte n’existe plus.",
         "invalid": "Quelqu’un a rejoint ou quitté le foyer depuis le chargement de cette liste. Actualisez et réessayez.",
-        "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+        "network-ambiguous": "On ne sait pas si le partage a été enregistré. Vous pouvez enregistrer à nouveau sans risque.",
         "general": "Le partage n’a pas pu être enregistré."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "Vous n’avez plus l’accès nécessaire pour modifier ce compte.",
       "cancelled": "L’enregistrement a été annulé, car votre session a changé. Vérifiez le formulaire avant de réessayer.",
       "not-found": "Ce compte n’existe plus. Votre formulaire n’a pas été effacé.",
-      "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+      "network-ambiguous": "On ne sait pas si vos modifications ont été enregistrées. Vous pouvez enregistrer à nouveau sans risque.",
       "invalid": "Saisissez un nom de compte et vérifiez les valeurs envoyées.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },

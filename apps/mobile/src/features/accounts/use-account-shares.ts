@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import {
   accountSharesWriteSchema,
@@ -24,10 +24,10 @@ export function classifyAccountSharingFailure(error: unknown): AccountSharingFai
   if (error.code === 'account-share-manager-required') return 'manager-required'
   if (error.code === 'mfa-required' || error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return 'cancelled'
-  if (error.code === 'network') return 'network-ambiguous'
+  if (mayHaveBeenSaved(error)) return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   // 400: a member left or was removed since the list loaded.
-  if (error.code === 'invalid-response' || (error.code === 'http' && error.status === 400)) return 'invalid'
+  if (error.code === 'http' && error.status === 400) return 'invalid'
   return 'general'
 }
 

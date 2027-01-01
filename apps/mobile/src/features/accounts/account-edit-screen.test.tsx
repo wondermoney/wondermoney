@@ -66,18 +66,18 @@ describe('account metadata editor', () => {
     expect(view.queryByRole('switch', { name: 'Private account' })).not.toBeOnTheScreen()
   })
 
-  it('preserves input and explains ambiguous network failure without retrying it', async () => {
-    const save = jest.fn().mockRejectedValue(new ApiError('network'))
+  it.each([new ApiError('network'), new ApiError('http', 502)])('keeps what was typed after a save without an answer, and says that it may be saved again', async (error) => {
+    const save = jest.fn().mockRejectedValue(error)
     const { view } = await renderEditor({ onSaveAccount: save })
     await fireEvent.changeText(view.getByLabelText('Name'), 'Still here')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
+    expect(await view.findByRole('alert')).toHaveTextContent("It isn't known whether your changes were saved. You can safely save again.")
     expect(view.getByLabelText('Name').props.value).toBe('Still here')
     expect(classifyAccountWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyAccountWriteFailure(new ApiError('auth-session'))).toBe('access')
     expect(classifyAccountWriteFailure(new ApiError('cancelled'))).toBe('cancelled')
     expect(classifyAccountWriteFailure(new ApiError('http', 404))).toBe('not-found')
-    expect(classifyAccountWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyAccountWriteFailure(new ApiError('http', 429))).toBe('general')
   })
 
   it('reports unsaved changes and locks the whole form while pending', async () => {
@@ -297,6 +297,21 @@ describe('after a save without an answer', () => {
     expect(onSaveSharing).toHaveBeenCalledTimes(2)
     expect(onSaveSharing).toHaveBeenLastCalledWith(sent)
     expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a private account private when its sharing is taken back, though every member has all they can get', async () => {
+    const onSaveSharing = noAnswer()
+    const sharedByName = (ruiShare: 'read' | 'write') => loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: ruiShare, access: ruiShare }, { ...eva, share: 'read', access: 'read' }] })
+    const { props, view } = await renderEditor({ sharing: sharedByName('write'), onSaveSharing })
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    await save(view)
+    // Read again meanwhile: the save had arrived after all.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={sharedByName('read')} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    await save(view)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] })
   })
 
   it('sends a name that was taken back, though nothing else changed', async () => {
