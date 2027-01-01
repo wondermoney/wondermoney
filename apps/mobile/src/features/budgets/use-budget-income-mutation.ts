@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import { budgetIncomeWriteSchema, createAddBudgetIncomeEndpoint, createBudgetIncomeEndpoint, type BudgetIncomeWrite } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
@@ -11,6 +11,7 @@ export type BudgetIncomeFailure = 'demo' | 'read-only' | 'access' | 'not-found' 
 
 /** `unknown`: the change may or may not have been made, so it is checked before trying again. */
 export function classifyBudgetIncomeFailure(error: unknown): BudgetIncomeFailure {
+  if (isUnsentWrite(error)) return 'general'
   const failure = classifyBudgetCategoryWriteFailure(error)
   // An income has no adjustment, so the API never answers these here.
   if (failure === 'adjustment-over-left' || failure === 'adjustment-left-unknown') return 'general'
@@ -28,25 +29,26 @@ export function useBudgetIncomeMutation() {
   if (!runtime) throw new Error('useBudgetIncomeMutation requires an authenticated runtime')
   const queryClient = useQueryClient()
 
+  const refresh = () => {
+    void queryClient.invalidateQueries({
+      predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
+    })
+  }
   return useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: async (change: BudgetIncomeChange) => {
-      const commit = () => {
-        void queryClient.invalidateQueries({
-          predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
-        })
-      }
       if (change.income === null) {
-        await runtime.apiClient.write(createBudgetIncomeEndpoint('DELETE', change.budgetId, change.incomeId), { commit })
+        await runtime.apiClient.write(createBudgetIncomeEndpoint('DELETE', change.budgetId, change.incomeId), { commit: refresh })
         return
       }
       const income = budgetIncomeWriteSchema.parse(change.income)
-      if (change.incomeId === null) await runtime.apiClient.write(createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit })
-      else await runtime.apiClient.write(createBudgetIncomeEndpoint('PATCH', change.budgetId, change.incomeId), { body: income, commit })
+      if (change.incomeId === null) await runtime.apiClient.write(createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit: refresh })
+      else await runtime.apiClient.write(createBudgetIncomeEndpoint('PATCH', change.budgetId, change.incomeId), { body: income, commit: refresh })
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+      if (mayHaveBeenSaved(error)) refresh()
     },
   })
 }

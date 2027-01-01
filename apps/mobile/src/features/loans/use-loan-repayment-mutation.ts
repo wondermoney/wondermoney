@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
+import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
 import { onDeviceCalendar } from '@/lib/dates/transaction-date'
 
 import { type FrozenRepaymentWrite, freezeRepaymentWrite } from './loan-repayment-allocation'
@@ -21,6 +21,7 @@ export function classifyRepaymentWriteFailure(error: unknown): RepaymentWriteFai
   if (error.code === 'household-read-only') return 'read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
+  if (isUnsentWrite(error)) return 'cancelled'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   if (error.code === 'http' && error.status === 409) return error.serverCode === 'loan_closed' ? 'closed' : 'conflict'

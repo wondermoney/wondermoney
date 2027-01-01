@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
-import { ApiError } from '@/lib/api/errors'
+import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
 
 import {
   createAddGroupMemberEndpoint,
@@ -134,9 +134,6 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
   })
 }
 
-/** The API may have saved a write it never answered, or answered with something this build can't read. */
-const mayBeSaved = (error: unknown) => error instanceof ApiError && (error.code === 'network' || error.code === 'invalid-response')
-
 /**
  * One mutation shape for every group write, one at a time. A `share` write (an expense shared, a
  * settlement, or either removed) also changes what the household spent or earned. A `person` write
@@ -161,7 +158,7 @@ function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' |
       try {
         return await run(runtime, input, () => refresh(runtime.epochId))
       } catch (error) {
-        if (mayBeSaved(error)) refresh(runtime.epochId)
+        if (mayHaveBeenSaved(error)) refresh(runtime.epochId)
         throw error
       } finally {
         inFlight.current = false
@@ -171,6 +168,37 @@ function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'person' |
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
+}
+
+/**
+ * What the server has now, for a write that adds something and was never answered: sent again, it
+ * would add another. Each says whether what was sent is there.
+ */
+export function useSavedInGroups() {
+  const { runtime } = useRuntime('useSavedInGroups')
+  const queryClient = useQueryClient()
+  const found = (saved: boolean) => {
+    if (saved) refreshAfterTransactionChange(queryClient, runtime.epochId, 'group-share')
+    return saved
+  }
+  return {
+    group: async ({ name }: CreateGroupDraft) => {
+      const { groups } = await runtime.apiClient.read(expenseGroupsEndpoint)
+      return found(groups.some((group) => group.name.trim() === name.trim()))
+    },
+    member: async (groupId: number, member: MemberPayload) => {
+      const { group } = await runtime.apiClient.read(createExpenseGroupDetailEndpoint(groupId))
+      return found(group.members.some((item) => (
+        member.householdMemberId === undefined ? item.name.trim() === member.name.trim() : item.appuserKey === member.householdMemberId
+      )))
+    },
+    settlement: async (groupId: number, draft: RecordSettlementDraft) => {
+      const sent = freezeRecordSettlement(draft)
+      const { settlements } = await runtime.apiClient.read(createGroupSettlementsEndpoint(groupId))
+      return found(settlements.some((item) => item.fromMemberKey === sent.fromMemberId && item.toMemberKey === sent.toMemberId
+        && item.amount === sent.amount && item.currencyCode === sent.currencyCode && item.settledOn === sent.settledOn))
+    },
+  }
 }
 
 export function useCreateExpenseGroup() {

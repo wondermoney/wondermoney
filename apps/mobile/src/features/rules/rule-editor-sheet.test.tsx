@@ -169,7 +169,7 @@ describe('RuleEditorSheet', () => {
     ['the connection was lost', new ApiError('network')],
     ['the answer could not be read', new ApiError('invalid-response')],
     ['the server failed', new ApiError('http', 502)],
-  ])('says that a new rule may have been saved, and reads the rules again, when %s', async (_name, error) => {
+  ])('says that a new rule may have been saved, and adds no second one before the rules were read, when %s', async (_name, error) => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 0, changeCount: 0, transactions: [] }
       throw error
@@ -177,9 +177,17 @@ describe('RuleEditorSheet', () => {
     const { view, client } = await renderSheet({ seed: ruleToEditorForm(savedRule, 'en') })
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     await fireEvent.press(view.getByTestId('rule-editor-save'))
-    expect(await view.findByText('The answer from the server was lost, so the rule may have been saved. Check your rules before saving it again.')).toBeOnTheScreen()
+    expect(await view.findByText("We couldn't confirm the save")).toBeOnTheScreen()
     expect(view.queryByText(/could not be saved/)).toBeNull()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['rules', 'read', 4], exact: true })
+    const saves = () => mockWrite.mock.calls.filter(([endpoint]) => endpoint.path === '/v1/rule')
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(saves()).toHaveLength(1)
+    mockRead.mockResolvedValueOnce({ rules: [] })
+    await fireEvent.press(view.getByRole('button', { name: 'Check now' }))
+    expect(await view.findByText("We didn't find it")).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    expect(saves()).toHaveLength(2)
   })
 
   it('offers to load the categories again when they could not be loaded', async () => {

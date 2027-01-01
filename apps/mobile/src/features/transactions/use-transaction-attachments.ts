@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { File, UploadType } from 'expo-file-system'
+import { UploadType } from 'expo-file-system'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { uploadFile } from '@/lib/api/file-upload'
 
 import {
   confirmTransactionAttachmentEndpoint,
@@ -74,7 +75,7 @@ export function useUploadTransactionAttachment(transactionId: number, currentCou
         commit: () => undefined,
       })
 
-      await new File(picked.uri).upload(upload.presignedUrl, {
+      await uploadFile(picked.uri, upload.presignedUrl, {
         headers: upload.uploadHeaders,
         httpMethod: 'PUT',
         mimeType: picked.mimeType,
