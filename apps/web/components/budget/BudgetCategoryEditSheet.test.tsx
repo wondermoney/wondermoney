@@ -161,7 +161,7 @@ test("a comma-decimal amount is saved as the number the user meant, then the pag
     budgetKey: 3,
     categoryKey: 7,
     month: 5,
-    recurrency: undefined,
+    recurrency: "MONTHLY",
     removeAdjustments: undefined,
     rolloverEnabled: undefined,
     year: 2026,
@@ -382,6 +382,48 @@ test("keeping the adjustment leaves the form open and saves nothing more", async
   assert.equal(mocks.mutateAsync.mock.calls.length, 1);
   assert.equal(mocks.onOpenChange.mock.calls.length, 0);
 });
+
+const adjustment = () => screen.getByRole("textbox", { name: texts.label });
+const typeAmount = async (value: string) => {
+  const input = screen.getByRole("textbox", { name: enMessages.amount });
+  await userEvent.clear(input);
+  await userEvent.type(input, value);
+};
+const pickQuarterly = async () => {
+  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(await screen.findByRole("option", { name: enMessages.recurrency_quarterly }));
+};
+
+// The API test "gives the following months the same plan" sends the whole plan and reads every month.
+for (const [changed, change, forward, oneMonth] of [
+  ["amount", () => typeAmount("120"), { amount: 120, recurrency: "ANNUALLY" }, { amount: 120 }],
+  ["recurrence", pickQuarterly, { amount: 100, recurrency: "QUARTERLY" }, { recurrency: "QUARTERLY" }],
+  ["adjustment", () => userEvent.type(adjustment(), "5"), { adjustment: 5 }, { adjustment: 5 }],
+  ["rollover", () => userEvent.click(rolloverSwitch()), { rolloverEnabled: false }, { rolloverEnabled: false }],
+] as const) {
+  for (const [scope, applyToFollowingMonths, expected] of [
+    ["the following months", true, forward],
+    ["this month only", false, oneMonth],
+  ] as const) {
+    test(`changing only the ${changed} for ${scope} sends ${Object.keys(expected).join(" and ")}`, async () => {
+      renderSheet({ recurrency: 1, rolloverEnabled: true });
+      await change();
+      if (!applyToFollowingMonths)
+        await userEvent.click(screen.getByRole("checkbox", { name: enMessages["apply-change-months"] }));
+      await save();
+
+      await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
+      assert.deepEqual(JSON.parse(JSON.stringify(sentTo())), {
+        ...expected,
+        applyToFollowingMonths,
+        budgetKey: 3,
+        categoryKey: 7,
+        month: 5,
+        year: 2026,
+      });
+    });
+  }
+}
 
 /** The sheet as it opened, then the same sheet once a refresh brought in what someone else saved. */
 function renderThenRefresh(opened: Overrides, refreshed: Overrides) {
