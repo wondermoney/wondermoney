@@ -6,7 +6,8 @@ import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
-import { LostCreateArrivedError, useLostCreate } from '@/lib/api/use-lost-create'
+import { LostCreateArrivedError } from '@/lib/api/lost-create'
+import { useLostCreate } from '@/lib/api/use-lost-create'
 
 import { archivedGoalsEndpoint, createGoalEndpoint, goalCreateWriteSchema, type GoalCreateWrite, type goalsResponseSchema } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalCreateUnknownKey, goalsKey } from './query-keys'
@@ -54,7 +55,7 @@ export function useLostGoal() {
       void queryClient.invalidateQueries({ queryKey: goalsKey(epochId), exact: true })
       return goals
     },
-    items: ({ goals }) => goals.map(({ goalKey, name }) => ({ id: goalKey, name })),
+    entries: ({ goals }) => goals.map(({ goalKey, name }) => ({ id: goalKey, name })),
   })
 }
 
@@ -87,10 +88,10 @@ export function useCreateGoal() {
               void queryClient.invalidateQueries({ predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId) })
             },
           })
-          lost.created(created.goalId)
+          lost.answered(created.goalId)
           return created
         } catch (error) {
-          if (classifyGoalCreateFailure(error) === 'unknown') lost.lose(payload)
+          if (classifyGoalCreateFailure(error) === 'unknown') lost.block(payload)
           throw error
         }
       } finally {

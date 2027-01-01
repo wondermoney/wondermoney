@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { createQueryClient } from '@/lib/query/query-client'
 
 import { ApiError, isUnsentWrite } from './errors'
-import { LostCreateArrivedError, useLostCreate } from './use-lost-create'
+import { LostCreateArrivedError } from './lost-create'
+import { useLostCreate } from './use-lost-create'
 
 type Item = { id: number; name: string }
 const list = (...names: string[]): Item[] => names.map((name, index) => ({ id: index + 1, name }))
@@ -15,9 +16,9 @@ let opened: QueryClient | null = null
 async function setup(client: QueryClient = new QueryClient()) {
   opened = client
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const mount = () => renderHook(() => useLostCreate<{ name: string }, Item[]>({ blockedKey: ['lost', 1], listKey: ['list', 1], read, items: (items) => items }), { wrapper })
+  const mount = () => renderHook(() => useLostCreate<{ name: string }, Item[]>({ blockedKey: ['lost', 1], listKey: ['list', 1], read, entries: (items) => items }), { wrapper })
   const view = await mount()
-  const lose = (name: string) => act(async () => { view.result.current.lose({ name }) })
+  const lose = (name: string) => act(async () => { view.result.current.block({ name }) })
   const check = () => act(async () => { await view.result.current.checkList() })
   return { check, client, lose, mount, view }
 }
@@ -78,7 +79,7 @@ describe('a create whose answer was lost', () => {
     await lose('Food')
     await check()
     await view.result.current.beforeCreate()
-    view.result.current.created(2)
+    view.result.current.answered(2)
     read.mockResolvedValue(list('Food', 'Food'))
     await expect(view.result.current.beforeCreate()).resolves.toBeUndefined()
   })
@@ -94,6 +95,20 @@ describe('a create whose answer was lost', () => {
     await expect(view.result.current.beforeCreate()).rejects.toBeInstanceOf(LostCreateArrivedError)
     read.mockResolvedValue(list('Food', 'Travel', 'Hotels'))
     await expect(view.result.current.beforeCreate()).rejects.toBeInstanceOf(LostCreateArrivedError)
+  })
+
+  it('is lifted by the page of the list too, which waits for a connection', async () => {
+    const { lose, view } = await setup(createQueryClient())
+    await lose('Travel')
+    onlineManager.setOnline(false)
+    try {
+      const reviewed = view.result.current.reviewList()
+      await act(async () => { await Promise.resolve() })
+      expect(read).not.toHaveBeenCalled()
+      expect(view.result.current.isBlocked()).toBe(true)
+      await act(async () => { onlineManager.setOnline(true); await reviewed })
+      expect(view.result.current.isBlocked()).toBe(false)
+    } finally { onlineManager.setOnline(true) }
   })
 
   it('says that nothing was sent when the list cannot be read before a create', async () => {
@@ -128,7 +143,7 @@ describe('a create whose answer was lost', () => {
       const later = await mount()
       read.mockResolvedValue(list('Food', 'Travel'))
       await expect(later.result.current.beforeCreate()).rejects.toBeInstanceOf(LostCreateArrivedError)
-      await act(async () => { later.result.current.lose({ name: 'Hotels' }) })
+      await act(async () => { later.result.current.block({ name: 'Hotels' }) })
       await later.unmount()
       await act(async () => { await jest.advanceTimersByTimeAsync(60 * 60_000) })
       expect((await mount()).result.current.isBlocked()).toBe(true)

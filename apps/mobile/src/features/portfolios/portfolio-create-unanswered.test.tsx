@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { useEffect } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -19,7 +20,8 @@ const mockWrite = jest.fn()
 const mockReplace = jest.fn()
 let refreshPage: () => Promise<void> = async () => undefined
 
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: jest.fn(), replace: mockReplace }) }))
+const mockUseEffect = useEffect
+jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: jest.fn(), replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => {
   const read = async ({ path }: { path: string }) => {
     if (path !== '/v1/portfolio') throw new (jest.requireActual<typeof import('@/lib/api/errors')>('@/lib/api/errors').ApiError)('network')

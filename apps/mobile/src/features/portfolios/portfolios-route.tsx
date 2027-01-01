@@ -1,5 +1,5 @@
-import { type Href, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { type Href, useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
@@ -42,13 +42,15 @@ export function PortfoliosRoute() {
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const member = memberKeysParam(memberFilter)
   const query = usePortfolios(period, member)
-  const { blocked, checkList } = useLostPortfolio()
-  useEffect(() => {
-    // A portfolio got no answer: once this list has been read again, another can be created.
+  const { blocked, reviewList } = useLostPortfolio()
+  // Once this page has read its list after a portfolio without an answer, another can be created. When it
+  // can't, the page shows the failed refresh, and the next one tries again.
+  const review = async () => { await reviewList().catch(() => undefined) }
+  useFocusEffect(useCallback(() => {
+    if (blocked) void review()
     // Again whenever the list was read some other way: that read can have been asked for before the portfolio was sent.
-    if (blocked) void checkList().catch(() => query.refetch())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked, query.listUpdatedAt])
+  }, [blocked, query.listUpdatedAt]))
   const { signOut } = useProductRuntime()
   const router = useRouter()
   const canWrite = useHouseholdWriteAccess().access === 'allowed'
@@ -90,7 +92,8 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
-    await Promise.all([blocked ? checkList().catch(() => undefined) : undefined, query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
+    if (blocked) await review()
+    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
   }
 
   return (

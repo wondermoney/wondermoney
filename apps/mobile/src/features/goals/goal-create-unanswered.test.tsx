@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { useEffect } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -17,7 +18,8 @@ const mockWrite = jest.fn()
 const mockPush = jest.fn()
 const mockReplace = jest.fn()
 
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
+const mockUseEffect = useEffect
+jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), usePreventRemove: () => jest.fn(), useRouter: () => ({ push: mockPush, replace: mockReplace }) }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ roleConfirmed: true, readOnly: false }) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { currencyCode: 'EUR' }, refetch: jest.fn() }) }))
 jest.mock('./goal-contribution', () => ({ GoalContribution: () => null }))
@@ -77,7 +79,7 @@ describe('creating a goal after one without an answer', () => {
     expect(form.queryByLabelText('Goal name')).not.toBeOnTheScreen()
     await form.unmount()
     const page = await show('list')
-    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(3))
     expect(page.getByRole('button', { name: 'Create goal' })).toBeDisabled()
     expect(page.getByText(/After that you can create another one$/)).toBeOnTheScreen()
     client.clear()

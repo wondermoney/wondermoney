@@ -1,99 +1,46 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, mayHaveBeenSaved } from './errors'
-
-/** A create that was sent and never answered: until the list has been read, nobody knows whether it was made. */
-export type LostCreate<Payload> = Readonly<{ payload: Readonly<Payload> }>
-
-/** By name, a create whose answer was lost, with the ids that don't count as its arrival: those the person was shown, and those made since. */
-type AwaitedCreate = Readonly<{ name: string; known: readonly number[] }>
-
-/** What a create without an answer sent, or one with the same name, has appeared since the list was last read. Nothing was sent. */
-export class LostCreateArrivedError extends Error {
-  constructor() {
-    super('The create whose answer was lost has arrived.')
-    this.name = 'LostCreateArrivedError'
-  }
-}
+import { checkLostCreate, type NamedEntry, noteAnsweredCreate, readAnew, readNow, rememberLostCreate } from './lost-create'
 
 type Options<List> = Readonly<{
-  /** Where the lost create is kept for the session. It holds `null` once the list was read. */
-  blockedKey: readonly unknown[]
-  /** The list the person looks at, which a read here fills. */
-  listKey: readonly unknown[]
-  /** Asks the server for that list. */
+  /** Under the epoch, where the create without an answer is kept: `null` once the list was read. */
+  blockedKey: QueryKey
+  /** The list the person looks at. */
+  listKey: QueryKey
   read: () => Promise<List>
-  items: (list: List) => readonly Readonly<{ id: number; name: string }>[]
+  entries: (list: List) => readonly NamedEntry[]
 }>
 
-/**
- * Keeps a lost answer from making two of the same thing, for a form that adds to a list by name.
- * The API can't tell a repeated create from a second one, so:
- *
- * 1. after a create without an answer nothing can be created until the list has been read
- *    (`checkList`), where the person sees whether it is there;
- * 2. its request can still arrive after that, so the next create reads the list once more before it
- *    is sent (`beforeCreate`) and stops when one with that name has appeared.
- *
- * Reads go straight to the server: a cached list, one asked for before the create was lost, or one
- * that waits for a connection would say nothing about it.
- */
-export function useLostCreate<Payload extends Readonly<{ name: string }>, List>({ blockedKey, items, listKey, read }: Options<List>) {
+/** For a form that only creates: blocks it after a create without an answer, as `lost-create.ts` describes. */
+export function useLostCreate<Payload extends Readonly<{ name: string }>, List>({ blockedKey, entries, listKey, read }: Options<List>) {
   const queryClient = useQueryClient()
-  const blocked = useQuery<LostCreate<Payload> | null>({ queryKey: blockedKey, queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
-  const awaitedKey = [...blockedKey, 'awaited']
+  const { data } = useQuery<Readonly<{ payload: Payload }> | null>({ queryKey: blockedKey, queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
+  const lostKey = [...blockedKey, 'lost']
+  const list = { queryKey: listKey, queryFn: read }
+  const getBlocked = () => queryClient.getQueryData<Readonly<{ payload: Payload }> | null>(blockedKey) ?? null
 
-  const getBlocked = () => queryClient.getQueryData<LostCreate<Payload> | null>(blockedKey) ?? null
-  const getAwaited = () => queryClient.getQueryData<readonly AwaitedCreate[]>(awaitedKey) ?? []
-  const readList = async () => {
-    const list = await read()
-    await queryClient.cancelQueries({ queryKey: listKey, exact: true })
-    queryClient.setQueryData(listKey, list)
-    return items(list)
-  }
-  /** Nothing observes these, so they would be forgotten after the cache's usual minutes. */
-  const keep = (key: readonly unknown[], value: unknown) => {
-    queryClient.setQueryDefaults(key, { gcTime: Infinity })
-    queryClient.setQueryData(key, value)
+  const release = async (reading: () => Promise<List>) => {
+    const blocked = getBlocked()
+    const answer = await reading()
+    // Another page can have read the list, and another create can have been lost, while this was on its way.
+    if (blocked !== null && getBlocked() === blocked) {
+      rememberLostCreate(queryClient, lostKey, blocked.payload.name, entries(answer))
+      queryClient.setQueryData(blockedKey, null)
+    }
+    return answer
   }
 
   return {
     /** Nothing can be created while this is set. */
-    blocked: blocked.data ?? null,
+    blocked: data ?? null,
     isBlocked: () => getBlocked() !== null,
     /** The create got no answer. */
-    lose: (payload: Readonly<Payload>) => keep(blockedKey, Object.freeze({ payload })),
-    /** Reads the list for the person to look at, and lifts the block. It stays when the list can't be read. */
-    checkList: async () => {
-      const lost = getBlocked()
-      const known = (await readList()).map(({ id }) => id)
-      // Another create can have been lost, or another page can have read the list, while this was on its way.
-      if (lost === null || getBlocked() !== lost) return
-      keep(awaitedKey, [...getAwaited(), { name: lost.payload.name, known }])
-      keep(blockedKey, null)
-    },
-    /** Throws when nothing may be sent: the lost one has appeared, or the list can't be read. */
-    beforeCreate: async () => {
-      const awaited = getAwaited()
-      if (awaited.length === 0) return
-      let list
-      try {
-        list = await readList()
-      } catch (error) {
-        // Only the reading failed: nothing has been sent.
-        throw mayHaveBeenSaved(error) ? new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' }) : error
-      }
-      const arrived = (lost: AwaitedCreate) => list.some(({ id, name }) => name === lost.name && !lost.known.includes(id))
-      if (!awaited.some(arrived)) return
-      // The person is told and can look: from here on only a further one counts.
-      const known = list.map(({ id }) => id)
-      keep(awaitedKey, awaited.map(({ name }) => ({ name, known })))
-      throw new LostCreateArrivedError()
-    },
-    /** A create was answered, so this one is not the lost one. */
-    created: (id: number) => {
-      const awaited = getAwaited()
-      if (awaited.length > 0) keep(awaitedKey, awaited.map(({ name, known }) => ({ name, known: [...known, id] })))
-    },
+    block: (payload: Payload) => { queryClient.setQueryData(blockedKey, Object.freeze({ payload })) },
+    /** For the form: lifts the block once the list was read. Rejects, and leaves the block, when it can't be read. */
+    checkList: () => release(() => readNow(queryClient, list)),
+    /** The same for the page of the list, which shows that it is being read and waits for a connection. */
+    reviewList: () => release(() => readAnew(queryClient, list)),
+    beforeCreate: () => checkLostCreate(queryClient, lostKey, async () => entries(await readNow(queryClient, list))),
+    answered: (id: number) => noteAnsweredCreate(queryClient, lostKey, id),
   }
 }

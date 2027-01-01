@@ -1,3 +1,5 @@
+import type { NamedEntry } from '@/lib/api/lost-create'
+
 import { type CategoriesResponse, type CategoryCreateWrite, type CategoryDto, type CategoryEditWrite, isIncomeCategory } from './categories-contract'
 
 /**
@@ -17,13 +19,9 @@ export function findVisibleCategory(response: CategoriesResponse, categoryId: nu
   return flattenCategories(response).find(({ categoryKey }) => categoryKey === categoryId) ?? null
 }
 
-export function categoryIds(response: CategoriesResponse): number[] {
-  return flattenCategories(response).map(({ categoryKey }) => categoryKey)
-}
-
-/** Whether there is a category with this name that is not one of `known`. */
-export function hasNewCategoryNamed(response: CategoriesResponse, name: string, known: readonly number[]): boolean {
-  return flattenCategories(response).some((category) => category.name === name && !known.includes(category.categoryKey))
+/** Every category, subcategories included, by id and name. */
+export function categoryEntries(response: CategoriesResponse): NamedEntry[] {
+  return flattenCategories(response).map(({ categoryKey, name }) => ({ id: categoryKey, name }))
 }
 
 export function isVisibleRoot(response: CategoriesResponse, categoryId: number): boolean {

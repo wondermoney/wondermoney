@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
-import { LostCreateArrivedError, useLostCreate } from '@/lib/api/use-lost-create'
+import { LostCreateArrivedError } from '@/lib/api/lost-create'
+import { useLostCreate } from '@/lib/api/use-lost-create'
 
 import { createPortfolioWriteEndpoint, portfolioCreateWriteSchema, portfoliosEndpoint, type PortfolioCreateWrite, type PortfoliosResponseDto } from './portfolios-contract'
 import { aggregatePortfolioDashboardPrefix, portfolioCreateUnknownKey, portfoliosKey } from './query-keys'
@@ -45,7 +46,7 @@ export function useLostPortfolio() {
     blockedKey: portfolioCreateUnknownKey(epochId),
     listKey: portfoliosKey(epochId),
     read: () => apiClient.read(portfoliosEndpoint),
-    items: ({ portfolios }) => portfolios.map(({ name, portfolioKey }) => ({ id: portfolioKey, name })),
+    entries: ({ portfolios }) => portfolios.map(({ name, portfolioKey }) => ({ id: portfolioKey, name })),
   })
 }
 
@@ -74,10 +75,10 @@ export function useCreatePortfolio() {
               queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
             ]) },
           })
-          lost.created(created.portfolioId)
+          lost.answered(created.portfolioId)
           return created
         } catch (error) {
-          if (classifyPortfolioCreateFailure(error) === 'unknown') lost.lose(payload)
+          if (classifyPortfolioCreateFailure(error) === 'unknown') lost.block(payload)
           throw error
         }
       } finally { locks.delete(runtime.epochId) }
