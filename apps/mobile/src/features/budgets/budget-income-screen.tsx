@@ -40,7 +40,8 @@ type Props = Readonly<{
   onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
   onRetry: () => void | Promise<void>
-  onSave: (income: BudgetIncomeWrite) => Promise<void>
+  /** `changes`: what the person changed of an income the budget has; nothing for a new one. */
+  onSave: (income: BudgetIncomeWrite, changes?: Partial<BudgetIncomeWrite>) => Promise<void>
   /** Whether the budget has this income now, read from the server. */
   isSaved: (income: BudgetIncomeWrite) => Promise<boolean>
   onDelete: () => Promise<void>
@@ -85,11 +86,15 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
 
   const payment = parseNumberInput(amount, locale)
   const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }
-  const parsed = budgetIncomeWriteSchema.safeParse({
-    name,
+  const typed = {
+    name: name.trim(),
     amount: payment === null ? null : monthlyIncomeAmount(payment, cadence === ONE_TIME ? 1 : occurrencesPerYear[cadence], currency),
     ...recurring,
-  })
+  }
+  const parsed = budgetIncomeWriteSchema.safeParse(typed)
+  // What the server may hold, as far as the form knows: what it opened with, and any save that ended
+  // without an answer, which may have arrived. So a value put back after such a save is sent.
+  const [known, setKnown] = useState([typed])
   const amountError = amount !== '' && !parsed.success && parsed.error.issues.some(({ path }) => path[0] === 'amount') ? t('budgetIncome.amountError') : null
 
   const attempt = async (write: () => Promise<void>) => {
@@ -103,7 +108,10 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
   }
   // Changing an income sets what it is, so it can be sent again; a new one would be added twice.
   const save = async (value: BudgetIncomeWrite) => {
-    if (income) return attempt(() => onSave(value))
+    if (income) return attempt(() => onSave(value, changesOf(known, value)).catch((error: unknown) => {
+      if (mayHaveBeenSaved(error)) setKnown((before) => [...before, typed])
+      throw error
+    }))
     if (pending) return
     setFailure(null)
     try {
@@ -152,6 +160,17 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
       </FormScrollView>
     </SafeAreaView>
   )
+}
+
+/**
+ * Only what the person changed: a save puts back nothing that someone else changed since. The
+ * amount and the frequency go together, as the monthly amount is worked out of both.
+ */
+function changesOf(known: readonly Readonly<{ name: string; amount: number | null; isRecurrent: boolean; recurrency?: string }>[], { name, ...pay }: BudgetIncomeWrite): Partial<BudgetIncomeWrite> {
+  return {
+    ...(known.every((saved) => saved.name === name) ? {} : { name }),
+    ...(known.every((saved) => saved.amount === pay.amount && saved.isRecurrent === pay.isRecurrent && saved.recurrency === pay.recurrency) ? {} : pay),
+  }
 }
 
 const styles = StyleSheet.create({

@@ -426,6 +426,24 @@ describe('changing and deleting a budget\'s income', () => {
     expect((forecast.body as { months: { income: number }[] }).months.map((month) => month.income)).toEqual([1750, 1750, 1750]);
   });
 
+  it.each([
+    ['name', { name: 'Net salary' }, { name: 'Net salary' }],
+    ['amount', { amount: 1750 }, { amount: 1750 }],
+    ['frequency', { isRecurrent: true, recurrency: 'ANNUALLY' }, { recurrency: Recurrency.ANNUALLY }],
+    ['frequency alone', { recurrency: 'ANNUALLY' }, { recurrency: Recurrency.ANNUALLY }],
+    ['amount and frequency', { amount: 1750, isRecurrent: true, recurrency: 'ANNUALLY' }, { amount: 1750, recurrency: Recurrency.ANNUALLY }],
+    ['frequency to once', { isRecurrent: false }, { recurrency: Recurrency.MONTHLY }],
+  ])('changes only the %s when nothing else is sent', async (_case, body, changed) => {
+    const home = await seedHousehold(db.em());
+    const { budget, income, path } = await budgetWithSalary(home);
+    await db.em().nativeUpdate(BudgetTemplateIncome, { budgetTemplateIncomeKey: income.budgetTemplateIncomeKey }, { recurrency: Recurrency.QUARTERLY }, { filters: false });
+
+    const response = await http.as(home.appuser).patch(path).send(body);
+
+    expect(response.status).toBe(200);
+    await expect(stored(budget)).resolves.toEqual([{ amount: 5000, name: 'Salary', recurrency: Recurrency.QUARTERLY, ...changed }]);
+  });
+
   it('keeps the incomes in order on the month and year after one is changed', async () => {
     const home = await seedHousehold(db.em());
     const { budget, path } = await budgetWithSalary(home);
@@ -459,6 +477,7 @@ describe('changing and deleting a budget\'s income', () => {
     for (const { budget, income } of others) {
       const path = `/v1/budget/${ours.budget.budgetKey}/incomes/${income.budgetTemplateIncomeKey}`;
       expect((await http.as(home.appuser).patch(path).send(corrected)).status).toBe(404);
+      expect((await http.as(home.appuser).patch(path).send({ name: 'Net salary' })).status).toBe(404);
       expect((await http.as(home.appuser).delete(path)).status).toBe(404);
       await expect(stored(budget)).resolves.toEqual(untouched);
     }
@@ -474,6 +493,7 @@ describe('changing and deleting a budget\'s income', () => {
 
     for (const { budget, path } of [theirs, personal]) {
       expect((await http.as(home.appuser).patch(path).send(corrected)).status).toBe(404);
+      expect((await http.as(home.appuser).patch(path).send({ amount: 1750 })).status).toBe(404);
       expect((await http.as(home.appuser).delete(path)).status).toBe(404);
       await expect(stored(budget)).resolves.toEqual(untouched);
     }
@@ -485,6 +505,7 @@ describe('changing and deleting a budget\'s income', () => {
     const { budget, path } = await budgetWithSalary(home);
 
     expect((await http.as(viewer).patch(path).send(corrected)).status).toBe(403);
+    expect((await http.as(viewer).patch(path).send({ name: 'Net salary' })).status).toBe(403);
     expect((await http.as(viewer).delete(path)).status).toBe(403);
     await expect(stored(budget)).resolves.toEqual(untouched);
   });
@@ -494,6 +515,12 @@ describe('changing and deleting a budget\'s income', () => {
     ['an amount finer than the budget keeps', { ...corrected, amount: 1750.005 }],
     ['an empty name', { ...corrected, name: ' ' }],
     ['a recurring income without a frequency', { amount: 10, isRecurrent: true, name: 'Salary' }],
+    ['only a zero amount', { amount: 0 }],
+    ['only an amount finer than the budget keeps', { amount: 1750.005 }],
+    ['only that it recurs, without a frequency', { isRecurrent: true }],
+    ['only a frequency there is not', { recurrency: 'WEEKLY' }],
+    ['nothing to change', {}],
+    ['only a field an income does not have', { currency: 'USD' }],
   ])('answers 400 for %s and changes nothing', async (_case, body) => {
     const home = await seedHousehold(db.em());
     const { budget, path } = await budgetWithSalary(home);
@@ -532,5 +559,38 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('adding an income while the bud
     await expect(adding).resolves.toBeNull();
     const rows = await db.em().find(BudgetTemplateIncome, { budgetKey: { budgetKey: budget.budgetKey } }, { filters: false });
     expect(rows).toEqual([]);
+  });
+});
+
+/*
+ * Two people change different things about one income at the same moment. Both saves wait for the
+ * budget's lock, and each then changes only what it was sent, so both changes stay.
+ */
+describe.runIf(process.env['TEST_POSTGRES_URL'])('two people changing one income at once', () => {
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
+  const http = tenantHttp('/v1/budget', budgetRoutes);
+
+  it('keeps the new name of one and the new amount of the other', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const partner = await addPartner(em, home);
+    const { budget } = await addBudget(em, home, { lines: [], name: 'Home' });
+    const income = em.create(BudgetTemplateIncome, { amount: 5000, budgetKey: budget, name: 'Salary', recurrency: Recurrency.MONTHLY }, { partial: true });
+    await em.flush();
+    const path = `/v1/budget/${budget.budgetKey}/incomes/${income.budgetTemplateIncomeKey}`;
+
+    const holding = em.fork();
+    await holding.begin();
+    await holding.findOneOrFail(Budget, { budgetKey: budget.budgetKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    const saves = Promise.all([
+      http.as(home.appuser).patch(path).send({ name: 'Net salary' }),
+      http.as(partner).patch(path).send({ amount: 1750, isRecurrent: true, recurrency: 'MONTHLY_14' }),
+    ]);
+    await sleep(200);
+    await holding.commit();
+
+    expect((await saves).map(({ status }) => status)).toEqual([200, 200]);
+    const stored = await em.fork().findOneOrFail(BudgetTemplateIncome, { budgetTemplateIncomeKey: income.budgetTemplateIncomeKey }, { filters: false });
+    expect(stored).toMatchObject({ amount: 1750, name: 'Net salary', recurrency: Recurrency.MONTHLY_14 });
   });
 });

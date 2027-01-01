@@ -185,15 +185,34 @@ test("edits a yearly income by its payment and saves the monthly equivalent", as
   assert.deepEqual(mocks.patch.mock.calls, [
     [
       "/v1/budget/9/incomes/5",
-      {
-        name: "Allowance",
-        amount: 100,
-        isRecurrent: true,
-        recurrency: "ANNUALLY",
-      },
+      { amount: 100, isRecurrent: true, recurrency: "ANNUALLY" },
     ],
   ]);
   assert.equal(mocks.refresh.mock.calls.length, 1);
+});
+
+test("an edit sends only the name when only that was changed, and nothing when nothing was", async () => {
+  const user = renderIncome([allowance]);
+  const save = () => user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: "Edit Allowance" }));
+  await save();
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.equal(mocks.patch.mock.calls.length, 0);
+
+  // The first save may have arrived, so the name put back is sent.
+  mocks.patch.mockRejectedValueOnce(new Error("offline"));
+  await user.click(screen.getByRole("button", { name: "Edit Allowance" }));
+  const name = within(screen.getByRole("dialog")).getByLabelText(/^Name/);
+  await user.type(name, "s");
+  await save();
+  await waitFor(() => assert.equal(mocks.patch.mock.calls.length, 1));
+  await user.type(name, "{Backspace}");
+  await save();
+  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  assert.deepEqual(
+    mocks.patch.mock.calls.map(([, body]) => body),
+    [{ name: "Allowances" }, { name: "Allowance" }],
+  );
 });
 
 test("keeps the dialog and what was typed when saving fails", async () => {

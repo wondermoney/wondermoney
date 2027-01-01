@@ -40,6 +40,7 @@ import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
+import { changesFrom, useSavedValue } from "@/lib/utils/useSavedValue";
 
 import IncomeNewEditDialog, { type IncomeData } from "./IncomeNewEditDialog";
 
@@ -117,8 +118,14 @@ export function BudgetIncomeSection({
   }>({ open: false, session: 0 });
   const [deleting, setDeleting] = useState<BudgetIncome | null>(null);
 
-  const openDialog = (income?: BudgetIncome) =>
+  const saved = useSavedValue<SavedIncome | null>(null);
+
+  const openDialog = (income?: BudgetIncome) => {
+    saved.open(
+      income ? savedIncome(editableIncome(income, currency), currency) : null,
+    );
     setDialog(({ session }) => ({ open: true, session: session + 1, income }));
+  };
 
   const monthly = incomes.reduce((sum, { amount }) => sum + amount, 0);
   const left = leftToPlan(incomes, planned, currency, goals?.amount);
@@ -149,26 +156,27 @@ export function BudgetIncomeSection({
     return true;
   };
 
-  const save = (data: IncomeData) => {
-    const recurrency = data.isRecurrent
-      ? (data.recurrency ?? "MONTHLY")
-      : undefined;
-    const income = {
-      name: data.name,
-      amount: monthlyIncomeAmount(
-        data.amount,
-        recurrency ? convertRecurrencyIntoMonthsInYear(recurrency) : 1,
-        currency,
-      ),
-      isRecurrent: data.isRecurrent,
-      recurrency,
-    };
+  const save = async (data: IncomeData) => {
+    const next = savedIncome(data, currency);
     const incomeKey = dialog.income?.budgetTemplateIncomeKey;
+    if (incomeKey === undefined) {
+      const income = { ...next.name, ...next.pay };
+      return run(
+        () => addIncomes.mutateAsync({ budgetKey, incomes: [income] }),
+        t("budgetIncome.saved"),
+      );
+    }
+    // Only what the person changed is sent (`useSavedValue`).
+    const income = Object.assign(
+      {},
+      ...Object.values(changesFrom(saved.known, next)),
+    );
+    if (Object.keys(income).length === 0) return true;
     return run(
       () =>
-        incomeKey === undefined
-          ? addIncomes.mutateAsync({ budgetKey, incomes: [income] })
-          : editIncome.mutateAsync({ budgetKey, incomeKey, income }),
+        saved.save(next, () =>
+          editIncome.mutateAsync({ budgetKey, incomeKey, income }),
+        ),
       t("budgetIncome.saved"),
     );
   };
@@ -349,6 +357,33 @@ export function BudgetIncomeSection({
     </Section>
   );
 }
+
+interface SavedIncome {
+  name: { name: string };
+  /** The monthly equivalent is worked out of one payment and how often it comes. */
+  pay: {
+    amount: number;
+    isRecurrent: boolean;
+    recurrency: IncomeData["recurrency"];
+  };
+}
+const savedIncome = (data: IncomeData, currency: string): SavedIncome => {
+  const recurrency = data.isRecurrent
+    ? (data.recurrency ?? "MONTHLY")
+    : undefined;
+  return {
+    name: { name: data.name },
+    pay: {
+      amount: monthlyIncomeAmount(
+        data.amount,
+        recurrency ? convertRecurrencyIntoMonthsInYear(recurrency) : 1,
+        currency,
+      ),
+      isRecurrent: data.isRecurrent,
+      recurrency,
+    },
+  };
+};
 
 /** An income as its editor takes it: the amount of one payment, not the monthly equivalent. */
 const editableIncome = (
