@@ -1,0 +1,47 @@
+---
+title: Qu’est-ce qu’un foyer
+description: Comprenez l’idée du foyer, les quatre rôles et le fonctionnement des données partagées.
+---
+
+Le foyer est la façon dont WonderMoney réunit plusieurs personnes. Un foyer en compte une ou plusieurs, chacune avec ses propres identifiants. Les données se trouvent dans le foyer, pas dans le compte d’une personne.
+
+Un foyer est utile quand plusieurs personnes veulent gérer leur argent ensemble : des factures partagées, des comptes joints ou une vue commune des finances, sans avoir à faire concorder des configurations séparées.
+
+## Combien de personnes [#how-many-people]
+
+Un foyer compte jusqu’à 6 personnes par défaut, propriétaire compris. La personne qui gère votre serveur peut augmenter ou réduire ce nombre (consultez [Configurer votre instance](/fr/docs/self-hosting/configure#your-instance)). Une invitation pas encore acceptée occupe une place jusqu’à ce qu’elle soit acceptée, révoquée ou expirée : quand le foyer est complet, révoquez donc une invitation en attente pour libérer une place.
+
+## Rôles [#roles]
+
+Chaque personne d’un foyer a un rôle. La personne qui invite le choisit, et il peut changer plus tard.
+
+| Rôle | Ce qu’il permet |
+|---|---|
+| **Propriétaire** | Tout : inviter des personnes avec n’importe quel rôle en dessous de propriétaire, renvoyer et révoquer des invitations, changer les rôles, retirer n’importe qui et transmettre le rôle de propriétaire. Il y a exactement un propriétaire, la personne qui a créé le foyer, sauf si ce rôle a été transmis. |
+| **Administrateur** | Lire et modifier les données partagées, et gérer les personnes en dessous : inviter seulement comme membre ou lecteur, renvoyer et révoquer ces invitations, changer les rôles entre membre et lecteur, et retirer des membres et des lecteurs. Un administrateur ne peut ni changer ni retirer un autre administrateur ou le propriétaire. |
+| **Membre** | Lire et modifier les données partagées : comptes, transactions, budgets, catégories, règles, objectifs et le reste. Les membres ne peuvent ni inviter ni retirer personne. |
+| **Lecteur** | Voir les données partagées, et rien d’autre. Un lecteur ne peut ni ajouter, ni modifier, ni supprimer ce que partage le foyer, mais ses réglages personnels fonctionnent : profil, préférences, notifications, appareils, jetons d’API personnels, flux de calendrier, export des données et assistant. |
+
+Tout le monde peut quitter le foyer à tout moment, sauf le propriétaire. Consultez [Quitter un foyer ou retirer un membre](/fr/docs/household/leave-or-remove).
+
+## Changer un rôle [#changing-a-role]
+
+Le propriétaire et les administrateurs changent les rôles depuis la liste des membres, dans les réglages du foyer. Vous ne pouvez donner qu’un rôle en dessous du vôtre, et seulement à une personne en dessous de vous : le propriétaire peut faire de toute autre personne un administrateur, un membre ou un lecteur, et un administrateur peut faire passer des personnes de membre à lecteur et inversement. Personne ne peut changer son propre rôle.
+
+## Transmettre le rôle de propriétaire [#transferring-ownership]
+
+Seul le propriétaire peut transmettre son rôle. Choisissez une autre personne du foyer et transmettez-le-lui : elle devient propriétaire, et vous passez au rôle d’administrateur. Le foyer a toujours exactement un propriétaire.
+
+## Données partagées et confidentialité [#shared-data-and-privacy]
+
+Les données du foyer restent dans le foyer. Les comptes, les transactions, les catégories, les objectifs, les budgets, le portefeuille, le flux de trésorerie et le patrimoine net s’y trouvent tous, et chaque personne ne voit que ce à quoi elle a accès.
+
+Les comptes ont leur propre réglage de partage. Un compte partagé est visible par tout le foyer. Un compte privé n’est visible que par la personne à qui il appartient et par les membres avec qui elle le partage, chacun pouvant le voir ou le modifier ; un lecteur ne fait jamais que voir. Le propriétaire et les administrateurs du foyer ne voient pas le compte privé d’une autre personne, sauf s’il est partagé avec eux. Consultez [Confidentialité des comptes](/fr/docs/household/account-privacy) pour les détails.
+
+## Pages liées [#related-pages]
+
+- [Foyer et partage à plusieurs](/fr/docs/household)
+- [Créer un foyer](/fr/docs/household/create-a-household)
+- [Inviter un membre](/fr/docs/household/invite-a-member)
+- [Confidentialité des comptes](/fr/docs/household/account-privacy)
+- [Contexte partagé](/fr/docs/household/shared-context)

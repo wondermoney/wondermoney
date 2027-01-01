@@ -1,0 +1,51 @@
+---
+title: Contexte partagé
+description: Voyez comment les comptes, les budgets, les objectifs et le patrimoine net partagés apparaissent dans la vue de chaque membre.
+---
+
+Les données partagées apparaissent dans la vue de chaque membre. Quand un compte, un budget, un objectif ou un chiffre du patrimoine net est partagé, chaque membre voit les mêmes chiffres du foyer avec ses propres identifiants.
+
+Le foyer contient les comptes, les transactions, les catégories, les objectifs, les budgets, le portefeuille, le flux de trésorerie et le patrimoine net : tout le monde travaille donc sur les mêmes données.
+
+<DocsImage
+  src="/images/docs/household/shared-context-shared-accounts.png"
+  alt="La liste des comptes telle que la voit un autre membre, chaque compte partagé portant la mention de son propriétaire."
+  caption="Les comptes partagés apparaissent dans la vue de chaque membre du foyer."
+  width={524}
+  height={299}
+/>
+
+## Ce qui est partagé [#what-is-shared]
+
+- Les comptes partagés avec le foyer, avec leurs transactions et leurs soldes, et les comptes privés partagés avec vous.
+- Les budgets et les [catégories](/fr/docs/settings-security-privacy/manage-categories), quand ils appartiennent au foyer.
+- Les objectifs et leur progression.
+- Le portefeuille, le flux de trésorerie et le patrimoine net, calculés à partir des comptes que vous pouvez voir.
+
+Comme tout le monde lit les mêmes données, les modifications d’un membre apparaissent dans la vue de tous les autres. Les lecteurs voient les données partagées, mais ne peuvent pas les modifier, et un membre qui peut seulement voir un compte privé ne peut pas le modifier non plus.
+
+## Quand les membres utilisent des devises différentes [#when-members-use-different-currencies]
+
+Chaque membre choisit sa propre devise et voit tous les totaux dans celle-ci. Le patrimoine net, le flux de trésorerie, les dépenses par catégorie, les entrées et les sorties d’argent de la page des transactions et l’argent disponible à affecter aux objectifs convertissent les soldes et les transactions des autres membres dans votre devise, au taux de change du jour, avant de les additionner : le total a donc un seul sens.
+
+Un budget fait exception : il garde la devise dans laquelle il a été créé, car ses montants prévus sont dans cette devise. Tout le monde voit ses dépenses dans la devise du budget, et les transactions des autres membres y sont converties au taux de change de leur date. Un remboursement de prêt compte pour ses intérêts et ses frais, convertis de la devise du prêt au taux de change de la date du remboursement. Le rapport Budget et dépenses réelles suit aussi le budget : ses montants sont dans la devise du budget, quelle que soit la personne qui le regarde. Les dépenses par catégorie, dans leur rapport et sur la page des comptes, comptent les remboursements de prêt de la même façon, dans votre devise. Les revenus de dividendes convertissent chaque dividende dans votre devise au taux de change du jour de son versement.
+
+Un [objectif](/fr/docs/goals-loans/create-fund-goal) garde aussi sa devise. Tout le monde affecte et retire l’argent dans la devise de l’objectif.
+
+Quand il n’existe aucun taux de change pour une devise, ses montants sont laissés de côté au lieu d’être additionnés tels quels, et le total est signalé comme incomplet. Dans les rapports Dépenses par catégorie et Budget et dépenses réelles, les dépenses par catégorie de la page des comptes, les entrées et les sorties d’argent de la page des transactions et les revenus de dividendes, une note indique combien de montants sont laissés de côté et dans quelles devises. Les rapports de flux de trésorerie, diagramme de Sankey compris, affichent la même note, sur le web et dans l’application mobile.
+
+Le graphique de l’historique du portefeuille fonctionne de la même façon : la valeur du portefeuille de chaque membre un jour donné est convertie dans votre devise au taux de change de ce jour. Un jour sans taux, ce portefeuille n’entre pas dans le total du jour, et une note sous le graphique indique que l’historique est partiel.
+
+L’historique du patrimoine net et le rendement sur la période du tableau de bord du portefeuille convertissent les valeurs de la même façon, chacune au taux de change du jour où elle a été enregistrée. Les achats et les ventes faits pendant la période sont convertis au taux de change de leurs propres dates. Un dividende est converti au taux de change du jour de son versement, y compris s’il a été versé dans une devise qu’aucun membre n’utilise. Un point du patrimoine net dont une valeur de portefeuille ne peut pas être convertie laisse ce portefeuille de côté et est signalé comme incomplet, et un rendement dont la valeur de départ, ou l’un des achats ou des ventes, ne peut pas être converti ne s’affiche pas.
+
+Le rendement annuel, la volatilité et la perte maximale du portefeuille lisent tous les achats, ventes et dividendes, et les valeurs quotidiennes du portefeuille, dans votre devise, convertis de la même façon. Quand l’un d’eux n’a pas de taux de change, le chiffre ne s’affiche pas, plutôt que d’être calculé à partir de deux devises.
+
+## Ce qui reste séparé [#what-stays-separate]
+
+Un compte privé est exclu de la vue de tous les membres avec qui il n’est pas partagé. Il n’apparaît ni dans leurs listes, ni dans leurs totaux, budgets, rapports ou patrimoine net. Consultez [Confidentialité des comptes](/fr/docs/household/account-privacy) pour savoir comment le régler.
+
+## Pages liées [#related-pages]
+
+- [Foyer et partage à plusieurs](/fr/docs/household)
+- [Confidentialité des comptes](/fr/docs/household/account-privacy)
+- [Qu’est-ce qu’un foyer](/fr/docs/household/what-is-a-household)

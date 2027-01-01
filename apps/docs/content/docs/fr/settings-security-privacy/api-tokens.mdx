@@ -1,0 +1,46 @@
+---
+title: Jetons d’API
+description: Donnez à un script, un tableur ou un tableau de bord un accès en lecture ou en écriture à vos propres finances, sans partager votre mot de passe.
+---
+
+Un jeton d’API permet à un script, un tableur, un tableau de bord domestique ou un outil d’IA d’utiliser l’API de WonderMoney en votre nom. Il remplace la connexion par mot de passe : l’outil envoie le jeton dans un en-tête `Authorization: Bearer`.
+
+Un jeton n’est pas un compte à part. Il voit les mêmes données du foyer que votre session, y compris vos comptes privés et ceux partagés avec vous, et seulement ceux que vous pouvez voir, et il est lié au foyer dans lequel il a été créé.
+
+## Créer un jeton [#create-a-token]
+
+1. Ouvrez **Réglages → Jetons d’API**.
+2. Donnez-lui un nom que vous reconnaîtrez plus tard, comme « Tableau de bord ».
+3. Choisissez ses autorisations et sa durée.
+4. Sélectionnez **Créer le jeton** et copiez aussitôt la valeur.
+
+Le jeton ne s’affiche qu’une fois. WonderMoney n’enregistre qu’une empreinte SHA-256 : personne, pas même l’assistance, ne peut donc le montrer à nouveau. Si vous le perdez, révoquez-le et créez-en un autre.
+
+Créer un jeton demande une connexion récente. Si vous utilisez l’authentification à deux facteurs, saisissez aussi le code de votre application d’authentification.
+
+## Autorisations [#permissions]
+
+- **Lecture** permet `GET` sur les routes de données : comptes, transactions, catégories, budgets, objectifs, rapports, patrimoine net, portefeuilles et les autres données à lire.
+- **Écriture** permet de créer et de modifier des transactions, des comptes, des catégories, des budgets et des objectifs. L’écriture permet aussi de lire ces données, car un script qui écrit une transaction la relit en général.
+
+Aucune des deux ne permet de supprimer, d’importer, de recalculer, de gérer le foyer ou la connexion bancaire, ni de gérer des jetons d’API. Un jeton n’atteint jamais `/api/auth`, `/v1/admin`, `/v1/user`, `/v1/household` ou `/v1/banking`.
+
+## Expiration [#expiry]
+
+Chaque jeton expire. Choisissez 30, 90 ou 365 jours. Si l’e-mail est configuré sur le serveur, WonderMoney envoie un rappel sept jours avant l’expiration. Un jeton expiré est refusé avec `401 Unauthorized`.
+
+## Révoquer un jeton [#revoke-a-token]
+
+Sélectionnez **Révoquer** à côté du jeton dans **Réglages → Jetons d’API**. L’effet est immédiat : la requête suivante avec ce jeton reçoit `401 Unauthorized`.
+
+Révoquez un jeton quand un script n’en a plus besoin, quand un ordinateur ou un appareil est perdu, ou quand vous soupçonnez que la valeur a été exposée.
+
+## Limites de débit [#rate-limits]
+
+Les jetons ont leur propre quota, compté par jeton : 1 200 requêtes toutes les 15 minutes. Une requête au-delà de la limite reçoit `429 Too Many Requests` avec un en-tête `Retry-After`. Ce quota est distinct de votre session de navigateur : un script très actif ne ralentit donc pas l’application pour vous.
+
+## Pages liées [#related-pages]
+
+- [Authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication)
+- [Confidentialité des données](/fr/docs/settings-security-privacy/data-privacy)
+- [Réglages, sécurité et confidentialité](/fr/docs/settings-security-privacy)
