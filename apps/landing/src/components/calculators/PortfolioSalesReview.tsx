@@ -136,7 +136,7 @@ export default function PortfolioSalesReview({ year, onApply }: {
         <CheckboxField label={t(k('replace'))} checked={replace} onChange={setReplace} />
         {duplicate && <FieldMessage tone="error" role="alert">{t(k('duplicate'))}</FieldMessage>}
         {otherYear && <FieldMessage tone="error" role="alert">{t(k('otherYear'), { file: String(reportYear), year: String(year) })}</FieldMessage>}
-        <Button type="button" className="min-h-11" disabled={!operations || duplicate || otherYear} onClick={() => {
+        <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={!operations || duplicate || otherYear} onClick={() => {
           if (!operations || duplicate || otherYear) return;
           if (replace) appliedKeys.current.clear();
           drafts.forEach((row) => appliedKeys.current.add(row.source.transactionKey));

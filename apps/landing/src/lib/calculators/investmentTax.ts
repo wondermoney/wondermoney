@@ -278,7 +278,8 @@ export function computeInvestmentTax(input: InvestmentTaxInput) {
     const realisationCents = cents(operation.realisation);
     const expensesCents = cents(operation.expenses);
     const gainCents = realisationCents - acquisitionCents - expensesCents;
-    const excludedCents = Math.round((gainCents * band.exclusionBp) / 10_000);
+    // `+ 0`: nothing excluded from a loss is -0, which would show as "-0,00 €".
+    const excludedCents = Math.round((gainCents * band.exclusionBp) / 10_000) + 0;
     return {
       index,
       asset: operation.asset,
