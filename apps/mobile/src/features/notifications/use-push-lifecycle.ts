@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
+import { useAppCovered } from '@/lib/security/app-cover'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -14,11 +15,14 @@ import { refreshPushRegistration } from './push-registration'
 /**
  * Opens the screen a tapped notification is about: the tap that launched the app, and every tap
  * after. Mounted inside the signed-in shell, so the route it opens is one the person can see.
+ * While the app is locked nobody listens: the phone keeps the last tap, and it is read after the unlock.
  */
 export function usePushNotificationNavigation() {
   const router = useRouter()
   const handled = useRef(new Set<string>())
+  const covered = useAppCovered()
   useEffect(() => {
+    if (covered) return
     let active = true
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!active || !response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return
@@ -38,7 +42,7 @@ export function usePushNotificationNavigation() {
       active = false
       subscription.remove()
     }
-  }, [router])
+  }, [covered, router])
 }
 
 /**

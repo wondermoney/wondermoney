@@ -3,6 +3,7 @@ import { focusManager, MutationCache, onlineManager, QueryCache, QueryClient } f
 import { AppState, type AppStateStatus } from 'react-native'
 
 import { noteFailure } from '@/lib/rating/run-failures'
+import { isAppCovered, subscribeToAppCover } from '@/lib/security/app-cover'
 
 /** The account calls (password, two-factor, passkeys, the verification email) answer this when they fail, and never throw. */
 const isUnavailable = (outcome: unknown): boolean => (
@@ -40,6 +41,9 @@ export const createQueryClient = () =>
  * automatically refetch when connectivity or the app foreground returns; failed
  * requests would just surface as raw network errors. Call this once, at app
  * startup (see `AppProviders`).
+ *
+ * A page under the app lock stays mounted but isn't in front: its queries wait for the unlock, as
+ * they wait for the app to come back to the foreground. A save under way goes on.
  */
 export function wireQueryClientToDeviceState(): () => void {
   // onlineManager owns this listener's lifecycle internally: it tears down the previous
@@ -50,11 +54,16 @@ export function wireQueryClientToDeviceState(): () => void {
       setOnline(!!state.isConnected)
     }))
 
+  let active = true
+  const follow = () => focusManager.setFocused(active && !isAppCovered())
   const subscription = AppState.addEventListener('change', (status: AppStateStatus) => {
-    focusManager.setFocused(status === 'active')
+    active = status === 'active'
+    follow()
   })
+  const stopCover = subscribeToAppCover(follow)
 
   return () => {
     subscription.remove()
+    stopCover()
   }
 }

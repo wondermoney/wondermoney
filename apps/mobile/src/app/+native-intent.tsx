@@ -2,7 +2,8 @@ import { isBankConnectionReturnUrl, parseBankConnectionReturnUrl } from '@/featu
 import { parsePairingUrl } from '@/lib/auth/pairing'
 import { parseInviteDeepLink } from '@/lib/auth/parse-invite-deep-link'
 import { parseRecoveryDeepLink } from '@/lib/auth/parse-recovery-deep-link'
-import { isNavigatorMounted, isSignedOut, setEarlyLink, setHeardLink, setStartLink, SIGNED_OUT_SCREENS } from '@/lib/navigation/early-link'
+import { holdLink, isNavigatorMounted, isSignedOut, setEarlyLink, setHeardLink, setStartLink, SIGNED_OUT_SCREENS } from '@/lib/navigation/early-link'
+import { isAppCovered } from '@/lib/security/app-cover'
 
 /**
  * Rewrites links the OS hands the app before Expo Router routes them. Every link
@@ -36,6 +37,9 @@ import { isNavigatorMounted, isSignedOut, setEarlyLink, setHeardLink, setStartLi
  *
  * A page link tapped while someone is on the signed-out screens is dropped. The guards refuse the
  * page anyway, and routing it replaced the screens, a half-filled sign-up form included.
+ *
+ * A page link tapped while the app is locked is kept until the unlock: routed, its page would open
+ * and load under the lock screen (`features/root/use-early-link.ts`).
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   if (isSsoEnd(path)) return initial ? '/sign-in' : null
@@ -47,6 +51,10 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
   if (initial) setStartLink(path)
   const target = route(path, initial)
   if (!initial && isSignedOut() && target !== null && !isSignedOutScreen(target)) return null
+  if (!initial && isAppCovered()) {
+    holdLink(target === null ? null : appPath(target))
+    return null
+  }
   return target
 }
 

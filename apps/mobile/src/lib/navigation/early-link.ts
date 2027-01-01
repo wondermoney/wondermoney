@@ -7,6 +7,7 @@
 let navigatorMounted = false
 let signedOut = false
 let pending: string | null = null
+let held: string | null = null
 let startLink: string | null = null
 let heardLink: string | null = null
 let startChecked = false
@@ -68,6 +69,7 @@ export function resetEarlyLinks(): void {
   navigatorMounted = false
   signedOut = false
   pending = null
+  held = null
   startLink = null
   heardLink = null
   startChecked = false
@@ -81,5 +83,16 @@ export function setEarlyLink(link: string | null): void {
 export function takeEarlyLink(): string | null {
   const link = pending
   pending = null
+  return link
+}
+
+/** A page link tapped while the app lock covers the open page. It is followed after the unlock; as above, the last one wins. */
+export function holdLink(link: string | null): void {
+  held = link
+}
+
+export function takeHeldLink(): string | null {
+  const link = held
+  held = null
   return link
 }

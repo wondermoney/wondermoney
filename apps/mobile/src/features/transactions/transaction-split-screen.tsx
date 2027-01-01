@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Modal, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { expressionOrPercentKeyboard } from '@/components/ui/expression-keyboard
 import { FormBar } from '@/components/ui/form-bar'
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { Modal } from '@/components/ui/modal'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import type { SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'

@@ -12,9 +12,9 @@ export type OnboardingProgress = Readonly<{
 }>
 
 /**
- * How far one person got in the first-run journey. The app lock takes the journey off the screen
- * (`AppLockGate`), so without this it began again at Welcome after every unlock. In memory only,
- * and read back only for the person it belongs to.
+ * How far one person got in the first-run journey. A second-factor demand takes the journey off the
+ * screen, and without this it began again at Welcome afterwards. (The app lock covers it and leaves
+ * it open.) In memory only, and read back only for the person it belongs to.
  */
 let kept: { principalId: string; progress: OnboardingProgress } | null = null
 

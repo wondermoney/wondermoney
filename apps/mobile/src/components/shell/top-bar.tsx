@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Modal, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Avatar } from '@/components/ui/avatar'
 import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon, type IconName } from '@/components/ui/icon'
+import { Modal } from '@/components/ui/modal'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'

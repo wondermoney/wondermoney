@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref, type R
 import {
   Keyboard,
   LayoutAnimation,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -25,6 +24,7 @@ import { useSheetPanelStyle } from '@/components/ui/content-column'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { hasFocusedField, useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon } from '@/components/ui/icon'
+import { Modal } from '@/components/ui/modal'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { ScrollIntoViewContext, useScrollIntoView } from '@/components/ui/scroll-into-view'
