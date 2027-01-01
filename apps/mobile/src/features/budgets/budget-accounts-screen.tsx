@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
@@ -28,6 +29,9 @@ export type BudgetAccountsScreenProps = Readonly<{
   failure: BudgetAccountsWriteFailure | null
   /** A household budget left the member's private accounts out of `accounts`: say why. */
   privateAccountsHidden?: boolean
+  /** The accounts shown are older ones: saving waits until they were read again. */
+  refreshFailed?: boolean
+  refreshing?: boolean
   /** Something differs from what the budget has. */
   onDirtyChange?: (dirty: boolean) => void
   onBack: () => void
@@ -60,23 +64,24 @@ export function BudgetAccountsScreen(props: BudgetAccountsScreenProps) {
       </SafeAreaView>
     )
   }
-  return <BudgetAccountsForm key={props.linkedIds.join(',')} {...props} onSubmit={props.onSubmit} palette={palette} />
+  return <BudgetAccountsForm {...props} onSubmit={props.onSubmit} palette={palette} />
 }
 
-function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, onDirtyChange, onBack, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status' | 'onRefresh'> & { palette: Palette; onSubmit: NonNullable<BudgetAccountsScreenProps['onSubmit']> }) {
+function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAccountsHidden = false, refreshFailed = false, refreshing = false, onDirtyChange, onBack, onRefresh, onSubmit, palette }: Omit<BudgetAccountsScreenProps, 'status'> & { palette: Palette; onSubmit: NonNullable<BudgetAccountsScreenProps['onSubmit']> }) {
   const { t } = useTranslation()
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set(linkedIds))
-  const dirty = selected.size !== linkedIds.length || linkedIds.some((id) => !selected.has(id))
+  // What the person changed, not the whole set: when the accounts are read again, their ticks stay
+  // and an account linked meanwhile does too.
+  const [changes, setChanges] = useState<ReadonlyMap<number, boolean>>(new Map())
+  const linked = new Set(linkedIds)
+  const isSelected = (id: number) => changes.get(id) ?? linked.has(id)
+  const added = accounts.map((account) => account.id).filter((id) => !linked.has(id) && isSelected(id))
+  const selected = [...linkedIds.filter(isSelected), ...added]
+  const dirty = added.length > 0 || selected.length !== linkedIds.length
   useReportDirty(dirty, onDirtyChange)
 
   const toggle = (id: number) => {
     if (pending) return
-    setSelected((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    setChanges((current) => new Map(current).set(id, !(current.get(id) ?? linked.has(id))))
   }
 
   return (
@@ -85,8 +90,8 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={() => void onSubmit([...selected])}
-        saveDisabled={!dirty || pending}
+        onSave={() => void onSubmit(selected)}
+        saveDisabled={!dirty || pending || refreshFailed || refreshing}
         saveLabel={pending ? t('budgetAccounts.saving') : t('budgetAccounts.save')}
         saving={pending}
         title={t('budgetAccounts.title')}
@@ -96,6 +101,12 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
           <UiText tone="muted" variant="meta">{t('budgetAccounts.helper')}</UiText>
           {privateAccountsHidden ? <UiText tone="muted" variant="meta">{t('budgetAccounts.privateHidden')}</UiText> : null}
           {failure ? <FormNotice tone="destructive">{t(`budgetAccounts.failures.${failure}`)}</FormNotice> : null}
+          {refreshFailed ? (
+            <View style={styles.stale}>
+              <FormNotice inPlace tone="destructive">{`${t('budgetAccounts.errorTitle')}. ${t('budgetAccounts.errorMessage')}.`}</FormNotice>
+              <Button label={t('common.retry')} loading={refreshing} onPress={() => void onRefresh()} size="sm" variant="outline" />
+            </View>
+          ) : null}
           {accounts.length === 0 ? (
             <UiText tone="muted" variant="body">{t('budgetAccounts.none')}</UiText>
           ) : (
@@ -103,7 +114,7 @@ function BudgetAccountsForm({ accounts, linkedIds, pending, failure, privateAcco
               {accounts.map((account, index) => (
                 <AccountCheckRow
                   key={account.id}
-                  checked={selected.has(account.id)}
+                  checked={isSelected(account.id)}
                   disabled={pending}
                   first={index === 0}
                   label={account.name ?? t('accounts.unnamed')}
@@ -152,6 +163,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
+  stale: { alignItems: 'flex-start', gap: themeTokens.spacing[2] },
   list: { borderWidth: 1, borderRadius: themeTokens.radius.xl, overflow: 'hidden' },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[2] },
   rowLabel: { flex: 1 },

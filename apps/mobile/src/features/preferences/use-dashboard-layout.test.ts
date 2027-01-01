@@ -14,5 +14,5 @@ it.each([
 ])('says the layout could not be read when %s: %s', async (_when, data, failed) => {
   mockPreferences = { data, isError: true, isFetched: true, isPending: false, refetch: jest.fn() }
   const { result } = await renderHook(() => useDashboardLayout())
-  expect(result.current.isLoadError).toBe(failed)
+  expect(result.current).toMatchObject({ isLoadError: failed, isRefreshError: !failed })
 })

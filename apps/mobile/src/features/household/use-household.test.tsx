@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { createQueryClient } from '@/lib/query/query-client'
 
 import { useHousehold } from './use-household'
 
@@ -15,8 +16,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 
 const value = { members: [], pendingInvite: null }
-const setup = () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+const setup = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return { client, wrapper }
 }
@@ -51,6 +51,22 @@ describe('useHousehold', () => {
     expect(hook.result.current.isInitialFailure).toBe(true)
     expect(hook.result.current.isAccessTransition).toBe(code !== 'invalid-response')
     if (code !== 'invalid-response') expect(mockBlockAccess).toHaveBeenCalledTimes(1)
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('knows no role after a 403, also when the next read finds no server', async () => {
+    mockRead.mockResolvedValueOnce(value).mockRejectedValueOnce(new ApiError('http', 403)).mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce(value)
+    const { client, wrapper } = setup(createQueryClient())
+    const hook = await renderHook(() => useHousehold(), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toEqual(value))
+    for (const code of ['http', 'network']) {
+      await act(async () => { await hook.result.current.refetch() })
+      await waitFor(() => expect(hook.result.current.error).toMatchObject({ code }))
+      expect(hook.result.current.data).toBeUndefined()
+    }
+    await act(async () => { await hook.result.current.refetch() })
+    await waitFor(() => expect(hook.result.current.data).toEqual(value))
     await hook.unmount()
     client.clear()
   })

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { keepsLastRead } from '@/lib/api/errors'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 
 import { bankAlertsEndpoint, type BankAlertDto } from './bank-alerts-contract'
 import {
@@ -29,6 +30,7 @@ export function useBankAlerts() {
   const query = useQuery({
     queryKey: bankAlertsKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(bankAlertsEndpoint),
+    meta: DROP_WHEN_REFUSED,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

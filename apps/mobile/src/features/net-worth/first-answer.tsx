@@ -16,6 +16,7 @@ import { useProfile } from '@/features/self/use-self-resource'
 import { ApiError, keepsLastRead } from '@/lib/api/errors'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -55,6 +56,7 @@ function ScopedAnswer({ scope, onNavigate, onShown, settings, report }: Props & 
   const query = useQuery({
     queryKey: key,
     queryFn: () => runtime.apiClient.read(progressEndpoint(undefined, report?.month)),
+    meta: DROP_WHEN_REFUSED,
     enabled: focused, gcTime: 0, retry: false, refetchOnWindowFocus: 'always', refetchOnReconnect: true,
     refetchInterval: q => settings || report || !focused || ['disabled', 'closed'].includes(q.state.data?.state ?? '') ? false : 30000,
   })

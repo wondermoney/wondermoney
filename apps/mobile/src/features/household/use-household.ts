@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 
 import { householdEndpoint } from './household-contract'
 import { householdKey } from './query-keys'
@@ -15,6 +16,7 @@ export function useHousehold() {
   const query = useQuery({
     queryKey: householdKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(householdEndpoint),
+    meta: DROP_WHEN_REFUSED,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

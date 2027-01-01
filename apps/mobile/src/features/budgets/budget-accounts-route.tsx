@@ -57,6 +57,9 @@ export function BudgetAccountsRoute() {
     // A private account an older household budget still links is not resubmitted: saving would fail.
     linkedIds={linked.data?.accounts.map((account) => account.accountKey).filter((id) => !leftOut.has(id)) ?? []}
     privateAccountsHidden={leftOut.size > 0}
+    // The whole set is saved, so an older one would drop an account somebody else linked since.
+    refreshFailed={linked.isError || detail.isError || accounts.isError}
+    refreshing={linked.isFetching}
     pending={mutation.isPending}
     failure={failure}
     onDirtyChange={guard.setDirty}

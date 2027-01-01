@@ -27,6 +27,7 @@ import { useProfile } from '@/features/self/use-self-resource'
 import { ApiError, keepsLastRead } from '@/lib/api/errors'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
+import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useTrackNudgeShown } from '@/lib/telemetry/use-track-nudge-shown'
 import { themeTokens } from '@/theme/tokens'
@@ -67,6 +68,7 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
     queryKey: key,
     initialPageParam: '',
     queryFn: ({ pageParam }) => runtime.apiClient.read(weeklyReviews(pageParam)),
+    meta: DROP_WHEN_REFUSED,
     getNextPageParam: page => page.before,
     enabled: focused,
     gcTime: 0,
@@ -78,12 +80,15 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
   const page = weeks.data?.pages[0]
   const overview = page && (reports || linkedRef) ? reportsOverview(page) : page
   const current = overview?.current
+  const [wasRead, setWasRead] = useState(false)
+  if (overview && !wasRead) setWasRead(true)
   const history = reviewHistory(weeks.data?.pages ?? [])
   const match = selected === current?.ref ? current : history.find(w => w.ref === selected)
   const active = linkedRef && (current?.ref !== linkedRef || (selected === linkedRef && current.status === 'skipped')) ? undefined : match
   const detail = useQuery({
     queryKey: [...root, 'detail', selected, active?.revision],
     queryFn: () => runtime.apiClient.read(weeklyDetail(selected ?? '')),
+    meta: DROP_WHEN_REFUSED,
     enabled: focused && !!active && !hidden,
     gcTime: 0,
     retry: false,
@@ -148,9 +153,11 @@ function ScopedReview({ scope, children, reports, homeBlocked, linkedRef }: Prop
   if (linkedRef && ((overview && current?.ref !== linkedRef) || (weeks.isError && !(overview && keepsLastRead(weeks.error))))) return <Redirect href="/" />
   if (weeks.isError) {
     const status = weeks.error instanceof ApiError && weeks.error.status
-    if (status === 404 && !weeks.data) return children
+    // A 404 on the first read is an older server. Once the weeks were read, it is a refusal like the others.
+    if (status === 404 && !wasRead) return children
     if (status === 401 || status === 403 || status === 404) return null
-    if (!weeks.data) return retry
+    // Without data though it was read before: refused since, and not read again.
+    if (!weeks.data) return wasRead ? null : retry
   }
   if (!overview) return null
   if (!reports && !linkedRef && !overview.started) return children

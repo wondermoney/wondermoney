@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { createQueryClient } from '@/lib/query/query-client'
 
 import { useBankAlertBanner } from '../use-bank-alerts'
 
@@ -20,7 +21,7 @@ const revoked = { id: 'a1', kind: 'consent_revoked', institutionName: 'Bank', ba
 const failing = { ...revoked, id: 'a2', kind: 'sync_failing', failingSince: '2026-11-01T00:00:00.000Z' } as const
 
 const setup = () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  const client = createQueryClient()
   const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return { client, wrapper: Wrapper }
 }
@@ -51,6 +52,10 @@ describe('useBankAlertBanner', () => {
     await act(async () => { await hook.result.current.refetch(); await new Promise((done) => setTimeout(done, 20)) })
     await waitFor(() => expect(hook.result.current.banner?.primary.id).toBe(kept ? 'a1' : undefined))
     expect(hook.result.current.failed).toBe(!kept)
+    // A refusal stays one when the next read finds no server.
+    mockRead.mockRejectedValueOnce(new ApiError('network'))
+    await act(async () => { await hook.result.current.refetch(); await new Promise((done) => setTimeout(done, 20)) })
+    expect(hook.result.current.banner?.primary.id).toBe(kept ? 'a1' : undefined)
     await hook.unmount(); client.clear()
   })
 
