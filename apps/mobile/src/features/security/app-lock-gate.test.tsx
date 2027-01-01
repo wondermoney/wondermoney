@@ -182,7 +182,7 @@ describe('AppLockGate over an open page', () => {
 
   it('has a place ready over an open alert before the app locks, and goes up again when the app is back', async () => {
     let change: (state: string) => void = () => undefined
-    const appState = jest.replaceProperty(AppState, 'addEventListener', ((_event: string, listener: typeof change) => {
+    jest.mocked(AppState.addEventListener).mockImplementation(((_event: string, listener: typeof change) => {
       change = listener
       return { remove: () => undefined }
     }) as never)
@@ -209,7 +209,7 @@ describe('AppLockGate over an open page', () => {
     await set(false)
     await act(async () => { nativeAlert.mock.lastCall?.[2][0].onPress() })
     expect(overlays()).toHaveLength(0)
-    appState.restore()
+    jest.mocked(AppState.addEventListener).mockImplementation(() => ({ remove: () => undefined }) as never)
   })
 
   it('leaves the app with Back on Android, and never reaches the page', async () => {
