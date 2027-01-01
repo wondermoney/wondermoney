@@ -11366,6 +11366,7 @@
     },
     "comparison": {
       "eyebrow": "Comparison",
+      "disclosure": "WonderMoney wrote this page. What it says about {{name}} comes from {{name}}'s own pages, listed under Sources.",
       "tableTitle": "Side by side",
       "tableSubtitle": "Features, price and platforms, as each product describes them on {{date}}.",
       "featureLabel": "Feature",
@@ -11697,7 +11698,8 @@
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only."
+        "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only.",
+        "compareGhostfolio": "Ghostfolio isn't on this list: it follows investments, and its pages list no budgets."
       },
       "tableTitle": "Side by side",
       "tableSubtitle": "Each app as its own pages describe it; the oldest check was on {{date}}. Where an app's pages don't settle a row, the cell says so.",
@@ -11772,17 +11774,10 @@
           "chooseIf": "Investments are all you want to follow, with a check for having too much in one account or currency. WonderMoney's risk level doesn't look at that.",
           "skipIf": "You want budgets or bank sync, which its pages don't list, or an app-store app for your own server.",
           "rows": {
-            "openSource": "Yes, under the AGPL-3.0",
             "install": "With Docker Compose, from a copy of its repository and a settings file",
             "update": "Pull the new image and start it again; the database is updated as it starts",
             "needs": "The app, PostgreSQL and Redis, on an x86 or ARM machine; its docs give no memory figure",
-            "bankSync": "None listed; you add activities by hand or import them from a file",
-            "budgeting": "None listed",
-            "investments": "Shares, ETFs, bonds, crypto and commodities, with performance, allocation, benchmarks, dividends and a risk check; prices from Yahoo Finance, CoinGecko or its own paid data service",
-            "household": "No shared household; you can let another person view your portfolio (editing is experimental), or share a public link",
-            "platforms": "A web app you can install on your phone; its Android app is for the cloud version only",
-            "languages": "11: English, Chinese, Dutch, French, German, Italian, Korean, Polish, Portuguese, Spanish and Turkish",
-            "importExport": "Imports investment activities from CSV or JSON files, and exports them"
+            "languages": "11: English, Chinese, Dutch, French, German, Italian, Korean, Polish, Portuguese, Spanish and Turkish"
           }
         },
         "sure": {
@@ -11884,6 +11879,35 @@
       "chooseUs2": "You want your investments as holdings valued daily next to your budget, and a household where each person shares only the accounts they choose",
       "chooseUs3": "You want code you can read and run yourself, with official apps that also connect to your own server",
       "verdict": "Lunch Money is ahead on several things that matter when your money is in more than one country: it converts more than 160 currencies at the rate for each transaction's date, syncs banks in the United States, Canada and 17 European countries with nothing to set up, lets you budget by periods other than the month, saves custom reports, and has more tools built on its API. It has been running since 2019. WonderMoney is free and open source, runs on your own server if you want, tracks the holdings in your investments, and lets each person in a household keep some accounts to themselves. If you live across many currencies and the subscription is worth it to you, Lunch Money is the closer fit today; if your money is in euros, pounds, dollars or the other currencies WonderMoney converts, and you'd rather not pay, try WonderMoney."
+    },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Ghostfolio follows investments; WonderMoney adds budgets, bank sync and shared accounts. Both are open source. Checked against Ghostfolio's own pages.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Both are open source under the AGPL, and you can use either as a hosted service or on your own server. Ghostfolio is for investments alone, and looks at them in more detail. WonderMoney puts a portfolio next to your budget, your bank accounts and your net worth.",
+      "rows": {
+        "price": "Free on your own server. In its cloud, Basic is free; Premium, which adds allocations, benchmarks and the FIRE calculator there, costs US$48 a year, and Max, for up to five user accounts, US$149 a year. Premium doesn't renew by itself",
+        "openSource": "Yes, under the AGPL-3.0",
+        "since": "Open source since 2021, started by one developer; about 340 contributors on GitHub, and new versions most weeks",
+        "hosting": "On your own server with Docker Compose, PostgreSQL and Redis, or in its own cloud",
+        "platforms": "A web app you can install on your phone; its Android app is for the cloud version only",
+        "europeanBanks": "None listed; you add activities by hand or import them from a file",
+        "northAmericanBanks": "None listed",
+        "budgeting": "None listed",
+        "reports": "Your portfolio's performance, its growth, and your investments and dividends over time, and a FIRE calculator for early retirement; no income or spending reports listed",
+        "investments": "Shares, ETFs, bonds, crypto and commodities, with performance, allocation, benchmarks, dividends and a risk check; prices from Yahoo Finance, CoinGecko or its own paid data service",
+        "multiCurrency": "Investments in several currencies, with totals in the one you choose, at Yahoo Finance exchange rates by default; it shows what the exchange rate did to your return. On your own server you may have to load past rates once",
+        "household": "No shared household; you can let another person view your portfolio (editing is experimental), or share a public link",
+        "importExport": "Imports investment activities from CSV or JSON files, and exports them",
+        "api": "A REST API that imports and exports your portfolio, and an MCP server for AI assistants, still experimental and off by default on your own server"
+      },
+      "chooseThem1": "Investments are all you want to follow, in detail: allocation by account, currency, country, sector and the holdings inside your ETFs, and a check for having too much in one account, currency or region",
+      "chooseThem2": "You run your own server and want market prices without setting up a source: Ghostfolio uses Yahoo Finance and CoinGecko from the start, while WonderMoney needs your own EODHD key, or Stooq and CoinGecko turned on",
+      "chooseThem3": "You want a calculator for early retirement next to your portfolio, or an app in Chinese, Dutch, Korean, Polish or Turkish",
+      "chooseUs1": "You want your spending in the same place: monthly budgets, accounts synced from European banks, and rules that sort your transactions",
+      "chooseUs2": "You want iOS and Android apps that connect to your own server",
+      "chooseUs3": "You share your finances: each person has their own login and shares only the accounts they choose",
+      "verdict": "For investments alone, Ghostfolio goes further: it breaks a portfolio down in more ways, checks it for concentration, works out how the exchange rate changed your return, and has been open source since 2021 with far more contributors. WonderMoney compares your portfolios with a benchmark and a target allocation and shows their volatility and largest fall, but its risk level doesn't look at concentration. Neither lists a sync with brokers. WonderMoney suits someone who wants investments next to a budget, bank accounts and a shared household, with apps for iOS and Android. On your own server it needs a price source you set up before it shows market prices, and an AI provider of your own to read PDF statements."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",

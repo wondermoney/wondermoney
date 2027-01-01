@@ -11368,6 +11368,7 @@ self.__WM_TRANSLATIONS__.fr = {
     },
     "comparison": {
       "eyebrow": "Comparatif",
+      "disclosure": "Cette page est rédigée par WonderMoney. Ce qu'elle dit de {{name}} vient de ses propres pages, listées dans Sources.",
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Fonctionnalités, prix et plateformes, tels que chaque produit les décrivait le {{date}}.",
       "featureLabel": "Fonctionnalité",
@@ -11699,7 +11700,8 @@ self.__WM_TRANSLATIONS__.fr = {
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada."
+        "compareMonarch": "Monarch Money ne figure pas dans cette liste : il n'est disponible qu'aux États-Unis et au Canada.",
+        "compareGhostfolio": "Ghostfolio ne figure pas dans cette liste : il suit des investissements, et ses pages ne mentionnent pas de budgets."
       },
       "tableTitle": "Côte à côte",
       "tableSubtitle": "Chaque application telle que ses propres pages la décrivent ; la vérification la plus ancienne date du {{date}}. Quand les pages d'une application ne tranchent pas une ligne, la case le dit.",
@@ -11774,17 +11776,10 @@ self.__WM_TRANSLATIONS__.fr = {
           "chooseIf": "Vous ne voulez suivre que vos investissements, avec un contrôle de la part placée sur un même compte ou dans une même devise. Le niveau de risque de WonderMoney n'en tient pas compte.",
           "skipIf": "Vous voulez des budgets ou une synchronisation bancaire, que ses pages ne mentionnent pas, ou une application des magasins d'applis pour votre propre serveur.",
           "rows": {
-            "openSource": "Oui, sous AGPL-3.0",
             "install": "Avec Docker Compose, à partir d'une copie de son dépôt et d'un fichier de configuration",
             "update": "Vous téléchargez la nouvelle image et la relancez ; la base de données est mise à jour au démarrage",
             "needs": "L'application, PostgreSQL et Redis, sur une machine x86 ou ARM ; sa documentation n'indique pas la mémoire nécessaire",
-            "bankSync": "Aucune mentionnée ; vous ajoutez les opérations à la main ou les importez depuis un fichier",
-            "budgeting": "Aucun mentionné",
-            "investments": "Actions, ETF, obligations, cryptomonnaies et matières premières, avec performance, répartition, indices de référence, dividendes et une vérification des risques ; prix de Yahoo Finance, de CoinGecko ou de son propre service de données payant",
-            "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir votre portefeuille (la modification est expérimentale), ou partager un lien public",
-            "platforms": "Une application web à installer sur le téléphone ; son application Android est réservée à la version cloud",
-            "languages": "11 : anglais, chinois, néerlandais, français, allemand, italien, coréen, polonais, portugais, espagnol et turc",
-            "importExport": "Importe les opérations d'investissement depuis des fichiers CSV ou JSON, et les exporte"
+            "languages": "11 : anglais, chinois, néerlandais, français, allemand, italien, coréen, polonais, portugais, espagnol et turc"
           }
         },
         "sure": {
@@ -11886,6 +11881,35 @@ self.__WM_TRANSLATIONS__.fr = {
       "chooseUs2": "Vous voulez vos investissements sous forme de positions valorisées chaque jour à côté de votre budget, et un foyer où chacun ne partage que les comptes qu'il choisit",
       "chooseUs3": "Vous voulez un code que vous pouvez lire et faire tourner vous-même, avec des applis officielles qui se connectent aussi à votre propre serveur",
       "verdict": "Lunch Money est en avance sur plusieurs points qui comptent quand votre argent est dans plus d'un pays : il convertit plus de 160 devises au taux de la date de chaque transaction, synchronise les banques des États-Unis, du Canada et de 17 pays européens sans rien à configurer, vous laisse faire votre budget sur d'autres périodes que le mois, enregistre des rapports personnalisés et compte plus d'outils construits sur son API. Il existe depuis 2019. WonderMoney est gratuit et open source, tourne sur votre propre serveur si vous le souhaitez, suit les positions de vos investissements et permet à chaque personne d'un foyer de garder certains comptes pour elle. Si vous vivez entre de nombreuses devises et que l'abonnement en vaut la peine pour vous, Lunch Money est aujourd'hui le plus proche de vos besoins ; si votre argent est en euros, en livres, en dollars ou dans les autres devises que WonderMoney convertit, et que vous préférez ne pas payer, essayez WonderMoney."
+    },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Ghostfolio suit les investissements ; WonderMoney ajoute budgets, banques et comptes partagés. Tous deux open source, comparés d'après ses propres pages.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Les deux sont open source, sous AGPL, et s'utilisent en service hébergé ou sur votre propre serveur. Ghostfolio est consacré aux investissements, et les analyse plus en détail. WonderMoney place votre portefeuille à côté de votre budget, de vos comptes bancaires et de votre patrimoine net.",
+      "rows": {
+        "price": "Gratuit sur votre propre serveur. Dans son cloud, la formule Basic est gratuite ; Premium, qui y ajoute la répartition, les indices de référence et le calculateur FIRE, coûte 48 USD par an, et Max, jusqu'à cinq comptes utilisateur, 149 USD par an. Premium ne se renouvelle pas tout seul",
+        "openSource": "Oui, sous AGPL-3.0",
+        "since": "Open source depuis 2021, lancé par un développeur ; environ 340 contributeurs sur GitHub, et de nouvelles versions presque chaque semaine",
+        "hosting": "Sur votre propre serveur avec Docker Compose, PostgreSQL et Redis, ou dans son propre cloud",
+        "platforms": "Une application web à installer sur le téléphone ; son application Android est réservée à la version cloud",
+        "europeanBanks": "Aucune mentionnée ; vous ajoutez les opérations à la main ou les importez depuis un fichier",
+        "northAmericanBanks": "Aucune mentionnée",
+        "budgeting": "Aucun mentionné",
+        "reports": "La performance de votre portefeuille, son évolution, vos investissements et vos dividendes dans le temps, et un calculateur FIRE pour la retraite anticipée ; aucun rapport de revenus ou de dépenses mentionné",
+        "investments": "Actions, ETF, obligations, cryptomonnaies et matières premières, avec performance, répartition, indices de référence, dividendes et une vérification des risques ; prix de Yahoo Finance, de CoinGecko ou de son propre service de données payant",
+        "multiCurrency": "Des investissements dans plusieurs devises, avec des totaux dans celle de votre choix, par défaut aux taux de change de Yahoo Finance ; il montre l'effet du change sur votre rendement. Sur votre propre serveur, vous devrez peut-être charger une fois les taux passés",
+        "household": "Pas de foyer partagé ; vous pouvez laisser une autre personne voir votre portefeuille (la modification est expérimentale), ou partager un lien public",
+        "importExport": "Importe les opérations d'investissement depuis des fichiers CSV ou JSON, et les exporte",
+        "api": "Une API REST qui importe et exporte votre portefeuille, et un serveur MCP pour les assistants IA, encore expérimental et désactivé par défaut sur votre propre serveur"
+      },
+      "chooseThem1": "Vous ne voulez suivre que vos investissements, et en détail : répartition par compte, devise, pays, secteur et selon les titres contenus dans vos ETF, et un contrôle de la part placée sur un même compte, dans une même devise ou une même région",
+      "chooseThem2": "Vous avez votre propre serveur et voulez des prix de marché sans configurer de source : Ghostfolio utilise Yahoo Finance et CoinGecko dès le départ, alors que WonderMoney demande votre propre clé EODHD, ou Stooq et CoinGecko activés",
+      "chooseThem3": "Vous voulez un calculateur de retraite anticipée à côté de votre portefeuille, ou une application en chinois, néerlandais, coréen, polonais ou turc",
+      "chooseUs1": "Vous voulez vos dépenses au même endroit : budgets mensuels, comptes synchronisés depuis des banques européennes et règles qui classent vos transactions",
+      "chooseUs2": "Vous voulez des applications iOS et Android qui se connectent à votre propre serveur",
+      "chooseUs3": "Vous partagez vos finances : chaque personne a son propre identifiant et ne partage que les comptes qu'elle choisit",
+      "verdict": "Pour les seuls investissements, Ghostfolio va plus loin : il décompose un portefeuille de plus de façons, vérifie s'il est trop concentré, calcule ce que le change a modifié dans votre rendement, et est open source depuis 2021, avec bien plus de contributeurs. WonderMoney compare vos portefeuilles à un indice de référence et à une répartition cible, et montre leur volatilité et leur plus forte baisse, mais son niveau de risque ne tient pas compte de la concentration. Aucun des deux ne mentionne de synchronisation avec les courtiers. WonderMoney convient à ceux qui veulent leurs investissements à côté d'un budget, de comptes bancaires et d'un foyer partagé, avec des applications iOS et Android. Sur votre propre serveur, il lui faut une source de prix que vous configurez pour afficher des prix de marché, et votre propre fournisseur d'IA pour lire les relevés PDF."
     },
     "homeFacts": {
       "title": "WonderMoney en chiffres, avec leurs sources",

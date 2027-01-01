@@ -33,6 +33,7 @@ const PAGE_KEYS = [
 
 const SHARED_KEYS = [
 	"eyebrow",
+	"disclosure",
 	"tableTitle",
 	"tableSubtitle",
 	"featureLabel",

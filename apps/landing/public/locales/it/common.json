@@ -11366,6 +11366,7 @@
     },
     "comparison": {
       "eyebrow": "Confronto",
+      "disclosure": "Questa pagina è scritta da WonderMoney. Quello che dice su {{name}} viene dalle sue pagine, elencate in Fonti.",
       "tableTitle": "Fianco a fianco",
       "tableSubtitle": "Funzioni, prezzo e piattaforme, come ciascun prodotto li descriveva al {{date}}.",
       "featureLabel": "Funzione",
@@ -11697,7 +11698,8 @@
         }
       },
       "leftOut": {
-        "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada."
+        "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada.",
+        "compareGhostfolio": "Ghostfolio non è in questa lista: segue gli investimenti, e le sue pagine non indicano budget."
       },
       "tableTitle": "Fianco a fianco",
       "tableSubtitle": "Ogni app come la descrivono le sue pagine; la verifica più vecchia è del {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
@@ -11772,17 +11774,10 @@
           "chooseIf": "Vuoi seguire solo gli investimenti, con un controllo se hai troppo in un solo conto o in una sola valuta. Il livello di rischio di WonderMoney non lo considera.",
           "skipIf": "Vuoi budget o sincronizzazione bancaria, che le sue pagine non indicano, o un'app degli store per il tuo server.",
           "rows": {
-            "openSource": "Sì, con licenza AGPL-3.0",
             "install": "Con Docker Compose, da una copia del repository e un file di configurazione",
             "update": "Scarichi la nuova immagine e la riavvii; il database si aggiorna all'avvio",
             "needs": "L'app, PostgreSQL e Redis, su una macchina x86 o ARM; la documentazione non indica quanta memoria serve",
-            "bankSync": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
-            "budgeting": "Nessuno indicato",
-            "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
-            "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
-            "platforms": "Un'app web che puoi installare sul telefono; la sua app Android è solo per la versione cloud",
-            "languages": "11: inglese, cinese, olandese, francese, tedesco, italiano, coreano, polacco, portoghese, spagnolo e turco",
-            "importExport": "Importa operazioni di investimento da file CSV o JSON, e le esporta"
+            "languages": "11: inglese, cinese, olandese, francese, tedesco, italiano, coreano, polacco, portoghese, spagnolo e turco"
           }
         },
         "sure": {
@@ -11884,6 +11879,35 @@
       "chooseUs2": "Vuoi i tuoi investimenti come posizioni valutate ogni giorno accanto al budget, e un nucleo familiare in cui ogni persona condivide solo i conti che sceglie",
       "chooseUs3": "Vuoi un codice che puoi leggere e far girare da solo, con app ufficiali che si collegano anche al tuo server",
       "verdict": "Lunch Money è avanti su diverse cose che contano quando i tuoi soldi sono in più di un paese: converte più di 160 valute al tasso della data di ogni transazione, sincronizza le banche di Stati Uniti, Canada e 17 paesi europei senza nulla da configurare, ti fa fare il budget su periodi diversi dal mese, salva report personalizzati e ha più strumenti costruiti sulla sua API. Esiste dal 2019. WonderMoney è gratis e open source, gira sul tuo server se vuoi, segue le posizioni dei tuoi investimenti e permette a ogni persona di un nucleo familiare di tenere alcuni conti per sé. Se vivi tra molte valute e l'abbonamento per te vale la spesa, Lunch Money è oggi la scelta più vicina a ciò che ti serve; se i tuoi soldi sono in euro, sterline, dollari o nelle altre valute che WonderMoney converte, e preferisci non pagare, prova WonderMoney."
+    },
+    "compareGhostfolio": {
+      "metaTitle": "Ghostfolio vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Ghostfolio segue gli investimenti; WonderMoney aggiunge budget, banche e conti condivisi. Entrambi open source, confrontati secondo le sue stesse pagine.",
+      "heroTitle": "WonderMoney vs Ghostfolio",
+      "heroSubtitle": "Entrambi sono open source con licenza AGPL, e puoi usarli come servizio ospitato o sul tuo server. Ghostfolio è solo per gli investimenti, e li analizza più a fondo. WonderMoney mette il portafoglio accanto al budget, ai conti bancari e al patrimonio netto.",
+      "rows": {
+        "price": "Gratis sul tuo server. Nel suo cloud, il piano Basic è gratuito; Premium, che lì aggiunge allocazione, indici di riferimento e il calcolatore FIRE, costa 48 USD all'anno, e Max, fino a cinque account utente, 149 USD all'anno. Premium non si rinnova da solo",
+        "openSource": "Sì, con licenza AGPL-3.0",
+        "since": "Open source dal 2021, avviato da uno sviluppatore; circa 340 contributori su GitHub, e nuove versioni quasi ogni settimana",
+        "hosting": "Sul tuo server con Docker Compose, PostgreSQL e Redis, o nel suo cloud",
+        "platforms": "Un'app web che puoi installare sul telefono; la sua app Android è solo per la versione cloud",
+        "europeanBanks": "Nessuna indicata; aggiungi le operazioni a mano o le importi da un file",
+        "northAmericanBanks": "Nessuna indicata",
+        "budgeting": "Nessuno indicato",
+        "reports": "Il rendimento del portafoglio, il suo andamento, gli investimenti e i dividendi nel tempo, e un calcolatore FIRE per la pensione anticipata; non indica report su entrate o spese",
+        "investments": "Azioni, ETF, obbligazioni, criptovalute e materie prime, con rendimento, allocazione, indici di riferimento, dividendi e un controllo dei rischi; prezzi da Yahoo Finance, CoinGecko o dal suo servizio dati a pagamento",
+        "multiCurrency": "Investimenti in più valute, con i totali in quella che scegli, per impostazione predefinita ai tassi di cambio di Yahoo Finance; mostra l'effetto del cambio sul tuo rendimento. Sul tuo server potresti dover caricare una volta i tassi passati",
+        "household": "Nessun nucleo condiviso; puoi lasciare che un'altra persona veda il tuo portafoglio (la modifica è sperimentale), o condividere un link pubblico",
+        "importExport": "Importa operazioni di investimento da file CSV o JSON, e le esporta",
+        "api": "Un'API REST che importa ed esporta il tuo portafoglio, e un server MCP per assistenti IA, ancora sperimentale e disattivato per impostazione predefinita sul tuo server"
+      },
+      "chooseThem1": "Vuoi seguire solo gli investimenti, e nel dettaglio: allocazione per conto, valuta, paese, settore e per i titoli dentro i tuoi ETF, e un controllo se hai troppo in un solo conto, in una sola valuta o in una sola area",
+      "chooseThem2": "Hai un tuo server e vuoi i prezzi di mercato senza configurare una fonte: Ghostfolio usa Yahoo Finance e CoinGecko fin dall'inizio, mentre WonderMoney ha bisogno di una tua chiave EODHD, o di Stooq e CoinGecko attivati",
+      "chooseThem3": "Vuoi un calcolatore per la pensione anticipata accanto al portafoglio, o un'app in cinese, olandese, coreano, polacco o turco",
+      "chooseUs1": "Vuoi le tue spese nello stesso posto: budget mensili, conti sincronizzati da banche europee e regole che ordinano le transazioni",
+      "chooseUs2": "Vuoi app per iOS e Android che si collegano al tuo server",
+      "chooseUs3": "Condividi le tue finanze: ogni persona ha il proprio accesso e condivide solo i conti che sceglie",
+      "verdict": "Solo per gli investimenti, Ghostfolio va più a fondo: scompone il portafoglio in più modi, controlla se è troppo concentrato, calcola quanto il cambio ha modificato il rendimento, ed è open source dal 2021, con molti più contributori. WonderMoney confronta i tuoi portafogli con un indice di riferimento e un'allocazione obiettivo e ne mostra la volatilità e la caduta maggiore, ma il suo livello di rischio non considera la concentrazione. Nessuno dei due indica una sincronizzazione con i broker. WonderMoney è adatto a chi vuole gli investimenti accanto a un budget, ai conti bancari e a un nucleo familiare condiviso, con app per iOS e Android. Sul tuo server ha bisogno di una fonte di prezzi configurata da te per mostrare i prezzi di mercato, e di un tuo fornitore di IA per leggere gli estratti conto in PDF."
     },
     "homeFacts": {
       "title": "WonderMoney in cifre, con le fonti",

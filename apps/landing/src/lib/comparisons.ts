@@ -115,12 +115,15 @@ export type Comparison = Readonly<{
 	ownTrademarkLine?: true
 	/**
 	 * Whether someone living in Europe can sign up and use it, as its own `europeanBanks` and
-	 * `hosting` cells say. The roundup lists only these, and says why it leaves the others out.
+	 * `hosting` cells say. The roundup lists no other, and says why it leaves one out.
 	 */
 	availableInEurope: boolean
 	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
 	selfHostable: boolean
-	/** What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe. */
+	/**
+	 * What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe, or
+	 * has no budgets to be a budgeting app. The roundup then says why it leaves it out.
+	 */
 	roundupGroup: RoundupGroup | null
 }>
 
@@ -437,6 +440,37 @@ export const COMPARISONS = {
 		availableInEurope: true,
 		selfHostable: false,
 		roundupGroup: "multiCurrency",
+	},
+	compareGhostfolio: {
+		ns: "compareGhostfolio",
+		competitor: "Ghostfolio",
+		// No offline or rules row: its pages don't say how it behaves without a connection, and it has
+		// no spending transactions to sort.
+		// Prices are the ones its pricing page shows, per year.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "investments"],
+		checked: "2027-01-01",
+		sources: [
+			{ title: "Ghostfolio on GitHub (licence, README, API and contributors)", url: "https://github.com/ghostfolio/ghostfolio" },
+			{ title: "Ghostfolio on GitHub: Changelog", url: "https://github.com/ghostfolio/ghostfolio/blob/main/CHANGELOG.md" },
+			{ title: "Ghostfolio on GitHub: portfolio risk rules", url: "https://github.com/ghostfolio/ghostfolio/tree/main/apps/api/src/models/rules" },
+			{ title: "Ghostfolio on GitHub: the allocations page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/allocations/allocations-page.html" },
+			{ title: "Ghostfolio on GitHub: the analysis page", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/client/src/app/pages/portfolio/analysis/analysis-page.html" },
+			{ title: "Ghostfolio on GitHub: default settings (price and exchange-rate sources)", url: "https://github.com/ghostfolio/ghostfolio/blob/main/apps/api/src/services/configuration/configuration.service.ts" },
+			{ title: "Ghostfolio: Features", url: "https://ghostfol.io/en/features" },
+			{ title: "Ghostfolio: Pricing", url: "https://ghostfol.io/en/pricing" },
+			{ title: "Ghostfolio: About", url: "https://ghostfol.io/en/about" },
+			{ title: "Ghostfolio: Frequently asked questions", url: "https://ghostfol.io/en/faq" },
+			{ title: "Ghostfolio: Self-hosting questions", url: "https://ghostfol.io/en/faq/self-hosting" },
+			{ title: "Ghostfolio: Cloud questions (Premium, Android app)", url: "https://ghostfol.io/en/faq/saas" },
+		],
+		// Someone in Europe can use it, but it lists no budgets, so the budgeting apps roundup leaves it out.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: null,
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
