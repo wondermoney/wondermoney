@@ -186,6 +186,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  // A date shows its year only when that is not the running one.
+  vi.useFakeTimers({ now: new Date("2026-12-31T10:00:00Z"), toFake: ["Date"] });
   server = {
     balance: 1000,
     rows: [
@@ -215,6 +217,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.clearAllMocks();
 });
