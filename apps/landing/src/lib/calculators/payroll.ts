@@ -296,7 +296,7 @@ export const MEAL_ALLOWANCE_EXEMPT_PER_DAY_CENTS = { cash: 615, card: 615 * 1.7 
 export const MANY_DEPENDANTS_THRESHOLD = 3;
 export const MANY_DEPENDANTS_RATE_REDUCTION_BP = 100;
 
-type AnnualIrsBrackets = ReadonlyArray<{ upToCents: number | null; rateBp: number }>;
+export type AnnualIrsBrackets = ReadonlyArray<{ upToCents: number | null; rateBp: number }>;
 
 /** Annual IRS brackets for 2026 income (CIRS art. 68(1), as amended by Decreto-Lei n.º 212/2026). */
 export const ANNUAL_IRS_BRACKETS_2026 = [

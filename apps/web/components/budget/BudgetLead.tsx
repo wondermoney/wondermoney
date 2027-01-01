@@ -130,7 +130,7 @@ export function BudgetLead({
   name: string;
   span?: "month" | "year";
   planned: number;
-  /** Plan plus what rollover carried in; what is left is measured against it. */
+  /** Plan plus what rollover carried in and the adjustments; what is left is measured against it. */
   available?: number;
   spent: number;
   period?: BudgetPeriod;

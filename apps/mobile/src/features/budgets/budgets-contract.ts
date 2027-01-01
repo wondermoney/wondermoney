@@ -288,6 +288,8 @@ export const budgetYearSchema = z.object({
 
 export const budgetYearResponseSchema = z.object({
   budget: budgetYearSchema,
+  /** False when what the year before carried in rests on spending that could not be converted. */
+  rolloverComplete: z.boolean().default(true),
   completeness: amountsCompletenessSchema.optional().catch(undefined),
 })
 

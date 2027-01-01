@@ -62,7 +62,7 @@ export function BudgetMonthRoute() {
     const next = adjacentBudgetPeriod(year, month, direction)
     router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(next.year), month: String(next.month) } })
   }
-  const yearTotals = yearQuery.data && year !== null ? mapBudgetYear(yearQuery.data.budget, t, year).totals : null
+  const yearBudget = yearQuery.data && year !== null ? mapBudgetYear({ ...yearQuery.data.budget, rolloverComplete: yearQuery.data.rolloverComplete }, t, year) : null
   const matchesMonth = suggestionsQuery.data?.targetMonth.year === year
     && suggestionsQuery.data?.targetMonth.month === month
     && suggestionsQuery.data?.currencyCode === query.data?.budget.currencyCode
@@ -100,7 +100,8 @@ export function BudgetMonthRoute() {
         ) : null}
       </FirstBudgetPushOffer>
     )}
-    yearTotals={yearTotals}
+    yearTotals={yearBudget?.totals ?? null}
+    yearRolloverIncomplete={yearBudget?.rolloverIncomplete}
     completeness={query.data?.completeness}
     yearCompleteness={yearQuery.data?.completeness}
     goals={goals.data ? mapGoals(goals.data) : undefined}

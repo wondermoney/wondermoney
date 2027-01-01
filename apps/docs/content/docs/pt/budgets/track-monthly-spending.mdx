@@ -86,14 +86,17 @@ Mais tarde, edita a categoria em qualquer mês com a transição ativa para defi
 - Se desligares a transição num mês que tem um, o WonderMoney pergunta primeiro, porque isso remove-o.
 - Quem tem acesso só de leitura no agregado pode vê-lo, mas não alterá-lo.
 
+A vista do ano conta o mesmo dinheiro. O que o ano pode gastar são os seus planos, mais os ajustes dos seus meses, mais o que janeiro recebe do ano anterior, ou menos quando é um excesso. **Planeado** continua a ser a soma dos planos, e **Ajustes** e **Transitado** têm o seu próprio valor quando existem. O ano pode não coincidir com o que resta no último mês se desligares a transição durante o ano, ou se o orçamento não transitar os gastos acima do plano.
+
 ## Ver os próximos meses
 
 Na web e na aplicação móvel, a página do ano do orçamento termina com uma **Previsão** deste mês e dos 3, 6 ou 12 meses seguintes. Para cada mês mostra o plano, o valor transitado, os ajustes, o que foi gasto até agora (só este mês), o que os pagamentos recorrentes devem levar, os gastos esperados, o rendimento previsto e o que sobra.
 
 - Só o **Gasto até agora** deste mês é gasto real, até à data que a previsão indica. Os meses seguintes não têm gastos e mostram um traço; todos os outros valores são projeções.
 - Os pagamentos recorrentes vêm de **Faturas e subscrições**: os confirmados e os detetados com confiança elevada, quando a categoria está no orçamento e são pagos por uma das contas do orçamento. Cada um é colocado nas datas que o seu calendário prevê, a partir de hoje. Um pagamento noutra moeda é convertido à taxa de câmbio mais recente; um sem taxa fica de fora e o mês é assinalado como incompleto.
-- Os **Gastos esperados** são o plano de cada categoria mais o que transitou e os ajustes, ou um valor maior quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam. **Sobra** é o rendimento previsto menos esse valor e, no orçamento que [conta os teus objetivos](/pt/docs/budgets/envelope-method#objetivos-no-valor-por-planear), menos a coluna **Objetivos**, com as contribuições planeadas.
-- Com a transição ligada, este mês começa com o valor que transita. Um mês que deva ultrapassar o plano passa o excesso para o seguinte quando o orçamento transita gastos acima do plano.
+- Os **Gastos esperados** são o plano de cada categoria, ou menos quando ela não tem tanto disponível, ou mais quando o já gasto e os pagamentos recorrentes por vir já o ultrapassam. **Sobra** é o rendimento previsto menos esse valor e, no orçamento que [conta os teus objetivos](/pt/docs/budgets/envelope-method#objetivos-no-valor-por-planear), menos a coluna **Objetivos**, com as contribuições planeadas.
+- Com a transição ligada, este mês começa com o valor que transita. Um mês que deva ultrapassar o plano passa o excesso para o seguinte quando o orçamento transita gastos acima do plano, e nesse mês são esperados menos gastos.
+- O dinheiro posto de parte numa categoria, como um saldo inicial ou o que sobrou de meses anteriores, não é gasto esperado. Fica na categoria e aparece como transitado em cada mês até ser usado. Com um saldo inicial de 400 e um plano de 50, este mês deve gastar 50 e o seguinte recebe 400.
 - A previsão chega ao próximo ano com o orçamento desse ano, copiado de dezembro.
 
 ## Comparar com o relatório Orçamento vs real

@@ -8914,13 +8914,13 @@
       "payrollTitle": "Comparaison de la retenue mensuelle",
       "annualNote": "La retenue réelle reste identique dans les deux scénarios. Une différence négative réduit l’impôt annuel ; le remboursement dépend aussi des retenues. Choisissez IRS Jovem dans la déclaration annuelle.",
       "payrollNote": "Une différence négative signifie moins de retenue et plus de salaire net, avec les mêmes cotisations sociales. Demandez IRS Jovem à votre employeur en précisant l’année de revenus. Il s’agit d’un acompte, pas de l’économie d’impôt annuelle.",
-      "guideTitle": "IRS Jovem en 2026",
-      "eligibility": "Jusqu’à 35 ans au 31 décembre, pendant les dix premières années de revenus comptabilisées : exonération de 100% en année 1, 75% en années 2–4, 50% en années 5–7 et 25% en années 8–10. L’exonération est plafonnée à {{cap}} par personne en 2026 (55 × IAS). Un premier choix ne remet pas le compteur à zéro.",
+      "guideTitle": "IRS Jovem en 2026 et 2027",
+      "eligibility": "Jusqu’à 35 ans au 31 décembre, pendant les dix premières années de revenus comptabilisées : exonération de 100% en année 1, 75% en années 2–4, 50% en années 5–7 et 25% en années 8–10. L’exonération est plafonnée à {{cap}} par personne pour les revenus 2026 et à {{cap2027}} pour les revenus 2027 (55 × IAS). Un premier choix ne remet pas le compteur à zéro.",
       "annualMethod": "Liquidation annuelle : les revenus exonérés déterminent toujours le taux moyen (arts. 12.º-B et 22.º). Déduisez la déduction spécifique de catégorie A de la part non exonérée, dans sa limite. Appliquez le taux des revenus imposables plus exonérés aux seuls revenus imposables, puis les déductions d’impôt. En déclaration commune, incluez les deux titulaires avant le diviseur deux. Périmètre : résidents du Portugal continental, catégorie A uniquement, revenus 2026 déclarés en 2027.",
-      "payrollMethod": "Paie : calculez le taux effectif sur la rémunération totale, arrondi à deux décimales en pourcentage, puis appliquez-le à la part non exonérée. L’exonération par rémunération complète est plafonnée à {{monthlyCap}} (55 × IAS ÷ 14) ; la retenue finale est arrondie à l’euro inférieur. Les primes de vacances et de Noël sont imposées séparément, également au prorata en douzièmes. Périmètre : salaire régulier de catégorie A d’un employeur en 2026, selon les barèmes de la région choisie ; paiements irréguliers, employeurs multiples et ajustement exceptionnel de novembre exclus.",
+      "payrollMethod": "Paie : calculez le taux effectif sur la rémunération totale, arrondi à deux décimales en pourcentage, puis appliquez-le à la part non exonérée. L’exonération par rémunération complète est plafonnée à {{monthlyCap}} en 2026 et à {{monthlyCap2027}} en 2027 (55 × IAS ÷ 14) ; la retenue finale est arrondie à l’euro inférieur. Les primes de vacances et de Noël sont imposées séparément, également au prorata en douzièmes. Périmètre : salaire régulier de catégorie A d’un employeur en 2026, selon les barèmes de la région choisie ; paiements irréguliers, employeurs multiples et ajustement exceptionnel de novembre exclus. Le calculateur reste sur 2026 jusqu’à la publication des barèmes de retenue 2027.",
       "annualExample": "Exemple : 25 ans, année 5 de revenus, {{gross}} bruts et {{ss}} de cotisations sociales, sans personne à charge ni déduction d’impôt. Exonération : {{exempt}} ; déduction spécifique : {{specific}} ; imposable : {{taxable}}. Le taux est déterminé sur {{progression}}. IRS annuel : {{young}}, contre {{standard}} sans IRS Jovem.",
       "payrollExample": "Exemple : 25 ans, année 2 de revenus, célibataire sans personne à charge, Portugal continental, {{gross}} bruts × 14, sans indemnité repas. Retenue normale : {{standard}}. Le taux effectif de {{rate}} s’applique à {{taxable}} après l’exonération de 75% : retenue IRS Jovem de {{young}} après arrondi inférieur ; net : {{net}}. Cotisations sociales inchangées : {{ss}}.",
-      "reviewed": "Règles vérifiées le {{date}}. Sources : CIRS, instructions de retenue et brochure IRS Jovem de l’AT, arrêté IAS 2026.",
+      "reviewed": "Règles vérifiées le {{date}} et plafond 2027 le {{date2027}}. Sources : CIRS, instructions de retenue et brochure IRS Jovem de l’AT, arrêtés IAS 2026 et 2027.",
       "appLink": "Planifier la différence dans WonderMoney"
     },
     "cryptoTax": {
@@ -9251,6 +9251,7 @@
       "nextStepDescription": "Avec les recibos verdes, les revenus changent d'un mois à l'autre. Mettez l'IRS, la Sécurité sociale et le comptable dans un budget WonderMoney et voyez ce qui reste chaque mois.",
       "nextStepCta": "Planifier votre budget d'indépendant",
       "fields": {
+        "incomeYear": "Année des revenus",
         "revenue": "Chiffre d'affaires annuel, hors TVA",
         "activity": "Activité",
         "expenses": "Dépenses de l'activité sur e-fatura",
@@ -9329,6 +9330,8 @@
           "irs": "IRS",
           "socialSecurity": "Sécurité sociale"
         },
+        "incomeYearTerm": "Année des revenus",
+        "incomeYearBody": "Le calculateur applique les règles de l'année choisie. Ce guide montre celles de {{year}}. Pour les revenus 2026, il prend le barème de cette année-là, l'IAS de {{ias2026}}, la contribution de solidarité au-delà de {{surchargeFrom2026}} et une base de Sécurité sociale d'au plus {{maxBase2026}} par mois.",
         "coefficientTerm": "Coefficient",
         "coefficientBody": "Le régime simplifié impose une part fixe du chiffre d'affaires (CIRS, art. 31, n.º 1) : {{coefficient}} pour les professions de la table de l'art. 151, {{services}} pour les autres services et {{sales}} pour les ventes de marchandises et les services de restauration et d'hôtellerie. L'année du début d'activité et la suivante, les coefficients de {{coefficient}} et {{services}} baissent de 50 % et de 25 % (n.º 10), sauf si vous avez aussi des revenus salariés ou des pensions cette année-là. La réduction ne s'applique pas après la cessation d'une activité il y a moins de cinq ans (n.º 11) ; le calculateur suppose que ce n'est pas le cas.",
         "contributionsTerm": "Cotisations au-delà de 10 %",
@@ -9338,7 +9341,7 @@
         "organisedTerm": "Comptabilité organisée",
         "organisedBody": "En comptabilité organisée (CIRS, arts. 28 et 32), le bénéfice imposable est le chiffre d'affaires moins les dépenses justifiées, ici avec un traitement simplifié : sans amortissements ni autres ajustements. Les honoraires du comptable sont aussi une dépense de l'activité et viennent donc en déduction du bénéfice. Vous pouvez la choisir à l'ouverture de l'activité, ou jusqu'à fin mars pour l'année en cours.",
         "socialSecurityTerm": "Sécurité sociale",
-        "socialSecurityBody": "Au régime simplifié, le travailleur indépendant paie {{rate}} sur {{serviceShare}} des services ({{goodsShare}} pour les ventes, la restauration et l'hôtellerie), déclarés chaque trimestre : au moins {{minimum}} par mois, sur une base d'au plus {{maxBase}} par mois (Código Contributivo, arts. 162 et 163). Le calculateur répartit le chiffre d'affaires de l'année à parts égales entre les trimestres. En comptabilité organisée, la base mensuelle est un douzième du bénéfice imposable, au moins {{minBase}} (1,5 × IAS) et au plus {{maxBase}}. La loi retient le bénéfice de l'année précédente ; le calculateur prend celui de la même année comme approximation. Après la notification annuelle, vous pouvez demander à passer à la déclaration trimestrielle (art. 164, n.º 3).",
+        "socialSecurityBody": "Au régime simplifié, le travailleur indépendant paie {{rate}} sur {{serviceShare}} des services ({{goodsShare}} pour les ventes, la restauration et l'hôtellerie), déclarés chaque trimestre : au moins {{minimum}} par mois, sur une base d'au plus {{maxBase}} par mois (Código Contributivo, arts. 162 et 163). Le calculateur répartit le chiffre d'affaires de l'année à parts égales entre les trimestres. En comptabilité organisée, la base mensuelle est un douzième du bénéfice imposable, au moins {{minBase}} et au plus {{maxBase}}. Le minimum est de 1,5 × l'IAS 2026, car la base pour 2027 a été fixée en octobre 2026 (art. 163, n.º 3). La loi retient le bénéfice de l'année précédente ; le calculateur prend celui de la même année comme approximation. Après la notification annuelle, vous pouvez demander à passer à la déclaration trimestrielle (art. 164, n.º 3).",
         "firstYearTerm": "Première année",
         "firstYearBody": "Une première activité ne doit aucune cotisation jusqu'au premier jour du 12e mois après son début (Código Contributivo, art. 145) : le calculateur n'en compte aucune la première année et une année complète la deuxième, comme pour un début en janvier. Les salariés et les retraités peuvent être exonérés ou payer moins ; le calculateur ne le prend pas en compte.",
         "irsTerm": "IRS",
@@ -9352,10 +9355,12 @@
         "sourceArt28": "Portal das Finanças : CIRS, art. 28 (régime simplifié et comptabilité organisée)",
         "sourceArt31": "Portal das Finanças : CIRS, art. 31 (coefficients et règle des 15 %)",
         "sourceArt32": "Portal das Finanças : CIRS, art. 32 (bénéfice en comptabilité organisée)",
+        "sourceBudget2027": "Diário da República : Lei n.º 71-D/2026, art. 92 (barème, contribution de solidarité et minimum d'existence 2027)",
         "sourceArt68": "Portal das Finanças : CIRS, art. 68 (barème de l'IRS)",
         "sourceArt70": "Portal das Finanças : CIRS, art. 70 (minimum d'existence)",
         "sourceContributoryCode": "Diário da República : Código dos Regimes Contributivos (arts. 145, 162 et 163)",
         "sourceSocialSecurityGuide": "Segurança Social : guide pratique des travailleurs indépendants",
+        "sourceIas2027": "Diário da República : Portaria n.º 620-E/2026/1 (IAS 2027)",
         "sourceIas": "Diário da República : Portaria n.º 480-A/2025/1 (IAS 2026)",
         "reviewed": "Règles pour les revenus {{year}}, vérifiées le {{reviewed}}."
       }

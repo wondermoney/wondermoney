@@ -22,9 +22,9 @@ import { BudgetCategoryEditor } from './budget-category-editor'
 import { BudgetDetailHeader, BudgetLine, MeasureKey, MonthNavigator, UnplannedCategories, type BudgetView } from './budget-parts'
 import { BudgetIncomeSection, OverIncomeWarning } from './budget-income-section'
 import { BudgetLead } from './budget-lead'
-import { BudgetGoalsSection, BudgetYearSummary } from './budget-sections'
+import { BudgetGoalsSection, BudgetYearSummary, type YearSummaryTotals } from './budget-sections'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
-import { budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, setUnplannedAside, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
+import { budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, setUnplannedAside, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 import { classifyBudgetCategoryDeleteFailure, type BudgetCategoryDeleteFailure, type BudgetCategoryRemovalScope } from './use-budget-category-delete-mutation'
 
@@ -57,7 +57,9 @@ export type BudgetMonthScreenProps = {
   onOpenIncome?: (incomeId: number | null) => void
   onViewYear?: () => void
   /** The budget's full-year totals, for web's "All of 2026" section. Omitted until loaded. */
-  yearTotals?: Pick<BudgetPlanTotals, 'budgeted' | 'spent'> | null
+  yearTotals?: YearSummaryTotals | null
+  /** What the year before carried in may be too high. */
+  yearRolloverIncomplete?: boolean
   /** What the month's and the year's figures leave out for want of an exchange rate. */
   completeness?: AmountsCompleteness
   yearCompleteness?: AmountsCompleteness
@@ -69,7 +71,7 @@ export type BudgetMonthScreenProps = {
 }
 
 
-export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, accountsReadOnly, onManageAccounts, onOpenIncome, onViewYear, yearTotals, completeness, yearCompleteness, yearRolloverIncomplete = false, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const [viewport] = useState(planningViewport)
@@ -149,8 +151,9 @@ export function BudgetMonthScreen({ state, pushOffer, overrunReview, onBack, onR
           </Section>
           <BudgetIncomeSection currency={budget.currencyCode} disabled={categoryPending} goals={budget.goalContributions} incomes={budget.incomes} locale={locale} onOpenIncome={onOpenIncome} planned={budget.totals.budgeted} />
           {yearTotals ? (
-            <BudgetYearSummary currency={budget.currencyCode} locale={locale} planned={yearTotals.budgeted} spent={yearTotals.spent} year={budget.year}>
+            <BudgetYearSummary currency={budget.currencyCode} locale={locale} totals={yearTotals} year={budget.year}>
               <UnconvertedAmountsNote completeness={yearCompleteness} testID="budget-year-unconverted" />
+              {yearRolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
             </BudgetYearSummary>
           ) : null}
           {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
