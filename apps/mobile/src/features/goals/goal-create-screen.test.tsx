@@ -233,4 +233,16 @@ describe('what the goal form reports as changed', () => {
       expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     }
   })
+
+  it('stays changed while it shows a goal without an answer and holds another one', async () => {
+    const onDirtyChange = jest.fn()
+    const view = await renderScreen({ onDirtyChange })
+    await fireEvent.changeText(view.getByLabelText('Goal name'), 'Bicycle')
+    await fireEvent.changeText(view.getByLabelText('Target amount'), '900')
+    await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
+    const i18n = await initMobileI18n('en')
+    await view.rerender(<I18nextProvider i18n={i18n}><GoalCreateScreen {...baseProps} onDirtyChange={onDirtyChange} unknownPayload={{ name: 'Reserve', targetAmount: 100 }} /></I18nextProvider>)
+    expect(view.getByLabelText('Goal name: Reserve')).toBeOnTheScreen()
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+  })
 })

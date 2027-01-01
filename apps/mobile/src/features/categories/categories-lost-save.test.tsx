@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { CategoriesRoute } from './categories-route'
-import { CategoryCreateRoute } from './category-manage-route'
+import { CategoryCreateRoute, CategoryEditRoute } from './category-manage-route'
 import { categoriesKey } from './use-categories'
 
 // The switch is there for the app's own categories only.
@@ -22,7 +22,7 @@ const mockUseEffect = useEffect
 jest.mock('expo-router', () => ({
   Redirect: () => null,
   useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => ({ categoryId: '5' }),
   usePreventRemove: () => jest.fn(),
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() }),
 }))
@@ -74,6 +74,21 @@ describe('the list of categories after a save without an answer', () => {
     await waitFor(() => expect(list.getByRole('button', { name: 'Create category' })).toBeEnabled())
     expect(list.queryByText(PAUSED)).not.toBeOnTheScreen()
     expect(list.getByText('Travel')).toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('keeps its list when the slower read of the create page is answered with an older one', async () => {
+    const { client, create, open } = await setup()
+    await open(<CategoriesRoute />)
+    const arrived = { categories: [...before.categories, category(2, 'Travel')] }
+    let answerForm: (categories: typeof before) => void = () => undefined
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answerForm = resolve })).mockResolvedValue(arrived)
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await waitFor(() => expect(client.getQueryData(categoriesKey(3))).toEqual(arrived))
+    await act(async () => { answerForm(before) })
+    await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    expect(client.getQueryData(categoriesKey(3))).toEqual(arrived)
     client.clear()
   })
 
@@ -132,19 +147,95 @@ describe('the list of categories after a save without an answer', () => {
     client.clear()
   })
 
+  it('stays paused when it was closed before its list was read', async () => {
+    const { client, create, open } = await setup()
+    mockRead.mockRejectedValue(new ApiError('network'))
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await waitFor(() => expect(form.getByText(/^Your categories could not be refreshed/)).toBeOnTheScreen())
+    await form.unmount()
+
+    let answer: (categories: typeof before) => void = () => undefined
+    mockRead.mockReset().mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockRejectedValue(new ApiError('network'))
+    const closed = await open(<CategoriesRoute />)
+    await waitFor(() => expect(mockRead).toHaveBeenCalled())
+    await closed.unmount()
+    await act(async () => { answer(before) })
+    const list = await open(<CategoriesRoute />)
+    expect(list.getByText(PAUSED)).toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('ends the pause when the create page was closed while it was still reading', async () => {
+    const { client, create, open } = await setup()
+    let answerForm: (categories: typeof before) => void = () => undefined
+    let answerPage: (categories: typeof before) => void = () => undefined
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answerForm = resolve })).mockImplementationOnce(() => new Promise((resolve) => { answerPage = resolve }))
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await form.unmount()
+    const list = await open(<CategoriesRoute />)
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2))
+    // The form's answer replaces the page's read.
+    await act(async () => { answerForm(before) })
+    await act(async () => { answerPage(before) })
+    await waitFor(() => expect(list.getByRole('button', { name: 'Create category' })).toBeEnabled())
+    client.clear()
+  })
+
+  it('lets a category be edited while the create form still shows the one without an answer', async () => {
+    const own = { categories: [...before.categories, category(5, 'Rent')] }
+    const { client, create, open } = await setup()
+    client.setQueryData(categoriesKey(3), own)
+    mockRead.mockResolvedValue(own)
+    const form = await open(<CategoryCreateRoute />)
+    await create(form)
+    await waitFor(() => expect(form.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
+    await form.unmount()
+    const list = await open(<CategoriesRoute />)
+    await waitFor(() => expect(list.getByRole('button', { name: 'Edit Rent' })).toBeEnabled())
+    await list.unmount()
+
+    mockWrite.mockResolvedValue({ category: { categoryKey: 5, name: 'House', icon: 'folder', bgColor: '#2563EB' } })
+    const edit = await open(<CategoryEditRoute />)
+    await fireEvent.changeText(edit.getByLabelText('Name'), 'House')
+    await fireEvent.press(edit.getByRole('button', { name: 'Review category' }))
+    await fireEvent.press(edit.getByRole('button', { name: 'Confirm category' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    await edit.unmount()
+    const again = await open(<CategoryCreateRoute />)
+    await waitFor(() => expect(again.getByRole('button', { name: 'Create another category' })).toBeOnTheScreen())
+    client.clear()
+  })
+
+  it('lets categories be created again after an edit got no answer, and says what became of the edit', async () => {
+    const own = { categories: [category(5, 'Rent')] }
+    const { client, create, open } = await setup()
+    client.setQueryData(categoriesKey(3), own)
+    mockRead.mockResolvedValue(own)
+    const edit = await open(<CategoryEditRoute />)
+    await fireEvent.changeText(edit.getByLabelText('Name'), 'House')
+    await fireEvent.press(edit.getByRole('button', { name: 'Review category' }))
+    await fireEvent.press(edit.getByRole('button', { name: 'Confirm category' }))
+    await waitFor(() => expect(edit.getByText(/^This category doesn't show your changes/)).toBeOnTheScreen())
+    await edit.unmount()
+    await create(await open(<CategoryCreateRoute />))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
   it('does not wait for the connection before a second create', async () => {
     const { client, create, open } = await setup()
     const first = await open(<CategoryCreateRoute />)
     await create(first)
     await waitFor(() => expect(first.getByText(/^Your categories are up to date/)).toBeOnTheScreen())
-    await first.unmount()
+    await fireEvent.press(first.getByRole('button', { name: 'Create another category' }))
 
     onlineManager.setOnline(false)
     mockRead.mockRejectedValue(new ApiError('network'))
-    const second = await open(<CategoryCreateRoute />)
-    await create(second)
-    await waitFor(() => expect(second.getByText(/^This was cancelled before it was sent\./)).toBeOnTheScreen())
-    expect(second.getByRole('button', { name: 'Close' })).toBeEnabled()
+    await create(first)
+    await waitFor(() => expect(first.getByText(/^This was cancelled before it was sent\./)).toBeOnTheScreen())
+    expect(first.getByRole('button', { name: 'Close' })).toBeEnabled()
     onlineManager.setOnline(true)
     await act(async () => { await Promise.resolve() })
     expect(mockWrite).toHaveBeenCalledTimes(1)

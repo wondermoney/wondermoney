@@ -135,11 +135,11 @@ describe('mobile product i18n', () => {
     const esI18n = await initMobileI18n('es')
     expect(enI18n.t('offlineAccount.manualContext')).toContain('not a real transaction')
     expect(enI18n.t('offlineAccount.unknownMessage')).toContain('may be one you already had')
-    expect(enI18n.t('offlineAccount.errors.cancelled')).toContain('before it was sent')
+    expect(enI18n.t('offlineAccount.errors.cancelled')).toContain("wasn't sent")
     expect(pt.t('offlineAccount.checkAccounts')).toBe('Consultar contas')
-    expect(pt.t('offlineAccount.errors.cancelled')).toContain('antes do envio')
+    expect(pt.t('offlineAccount.errors.cancelled')).toContain('não foi enviada')
     expect(esI18n.t('offlineAccount.errors.demo')).toContain('solo lectura')
-    expect(esI18n.t('offlineAccount.errors.cancelled')).toContain('antes del envío')
+    expect(esI18n.t('offlineAccount.errors.cancelled')).toContain('no se envió')
   })
 
   it('provides localized access, goal disclosure, stale recovery, and not-found copy', async () => {

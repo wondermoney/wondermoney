@@ -1,15 +1,15 @@
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { ApiError } from '@/lib/api/errors'
-import { useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useRef, useState } from 'react'
 
 import { GoalContribution } from './goal-contribution'
 import { GoalsScreen, type GoalsViewState } from './goals-screen'
 import { mapGoals } from './goals-view-model'
 import { useGoalMutations } from './use-goal-mutations'
 import { useGoals } from './use-goals'
-import { useGoalCreateUnknownGate } from './use-create-goal'
+import { useLostGoal } from './use-create-goal'
 
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
@@ -17,26 +17,34 @@ export function GoalsRoute() {
   const canWrite = roleConfirmed && !readOnly
   const query = useGoals(true)
   const goalMutation = useGoalMutations()
-  const unknownGate = useGoalCreateUnknownGate()
+  const lost = useLostGoal()
+  const { needsReview } = lost
   const router = useRouter()
   const { signOut } = useProductRuntime()
-  const reviewedUnknown = useRef(false)
-  useEffect(() => {
-    if (!unknownGate || reviewedUnknown.current) return
-    reviewedUnknown.current = true
-    void query.refetch()
-  }, [query, unknownGate])
-  // The list shows what each goal holds, so reading it ends the lock after money was moved without an answer.
+  // Said until the next refresh or goal: the list was read, and may or may not show the one without an answer.
+  const [checkFor, setCheckFor] = useState(false)
+  const isShown = useRef(false)
+  // Reading the list ends what waits for it: the lock on "Create goal" after one without an answer, which the
+  // form then shows again, and the lock on a goal whose money was moved without one, as the list shows what
+  // each goal holds.
   const refresh = async () => {
     const open = (query.data?.goals ?? []).map((goal) => goal.goalKey).filter((goalId) => goalMutation.isGoalUnknown(goalId))
-    if (open.length === 0) { await query.refetch(); return }
+    setCheckFor(needsReview)
+    if (!needsReview && open.length === 0) { await query.refetch(); return }
     try {
-      const { goals } = await query.readAnew()
+      const { goals } = await (needsReview ? lost.reviewList(() => isShown.current) : query.readAnew())
       for (const goalId of open) if (goals.some((goal) => goal.goalKey === goalId)) goalMutation.clearGoalUnknown(goalId)
     } catch {
-      // Not read: the page shows the failed refresh, and the goal stays locked.
+      // Not read: the page shows the failed refresh, and nothing is unlocked.
     }
   }
+  useFocusEffect(useCallback(() => {
+    isShown.current = true
+    if (needsReview) void refresh()
+    return () => { isShown.current = false }
+    // Again whenever the list was read some other way: that read can have been asked for before the goal was sent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsReview, query.dataUpdatedAt]))
   let state: GoalsViewState
 
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -58,9 +66,10 @@ export function GoalsRoute() {
       onRefresh={refresh}
       onLogout={signOut}
       onViewGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}
-      onCreateGoal={canWrite ? () => { if (!unknownGate) router.push('/goals/create') } : undefined}
+      onCreateGoal={canWrite ? () => { if (needsReview) return; setCheckFor(false); router.push('/goals/create') } : undefined}
       onViewDebtStrategy={() => router.push('/goals/debt-strategy')}
-      createBlocked={unknownGate !== null}
+      createBlocked={needsReview}
+      checkForLost={checkFor}
       onRestoreGoal={canWrite ? (goalId) => { void goalMutation.mutateAsync({ kind: 'restore', goalId }) } : undefined}
       restorePending={goalMutation.isGoalPending}
     />

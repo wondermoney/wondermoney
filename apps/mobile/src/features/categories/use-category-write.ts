@@ -1,12 +1,13 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
-import { checkLostCreate, forgetLostCreate, foundLostCreate, readAnew, rememberLostCreate } from '@/lib/api/lost-create'
+import { LostCreateArrivedError, readAnew } from '@/lib/api/lost-create'
+import { useLostCreate } from '@/lib/api/use-lost-create'
 
 import {
   categoriesEndpoint,
@@ -19,16 +20,17 @@ import {
   type CategoryEditWrite,
 } from './categories-contract'
 import { categoryEntries, findVisibleCategory, isEditAllowed, isVisibleRoot } from './category-management-model'
-import { categoriesKey, readCategoriesNow } from './use-categories'
+import { categoriesKey } from './use-categories'
 
 export type CategoryWriteInput =
   | Readonly<{ type: 'create'; payload: CategoryCreateWrite }>
   | Readonly<{ type: 'edit'; categoryId: number; payload: CategoryEditWrite }>
 export type CategoryWriteGate = Readonly<CategoryWriteInput>
-export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'general'
+export type CategoryEditGate = Extract<CategoryWriteGate, { type: 'edit' }>
+export type CategoryWriteFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'request' | 'cancelled' | 'unknown' | 'arrived' | 'general'
 
-export const categoryWriteUnknownKey = (epochId: number) => ['category-write-unknown', epochId] as const
-const lostCategoryKey = (epochId: number) => ['category-write-lost', epochId] as const
+export const categoryEditUnknownKey = (epochId: number) => ['category-edit-unknown', epochId] as const
+export const categoryCreateUnknownKey = (epochId: number) => ['category-create-unknown', epochId] as const
 export const categoryWriteDemoKey = (epochId: number) => ['category-write-demo-locked', epochId] as const
 
 class CategoryWriteBlockedError extends Error {
@@ -38,32 +40,47 @@ class CategoryWriteBlockedError extends Error {
   }
 }
 
-/**
- * Lets categories be changed again after `gate`, a write without an answer: `categories` was read after it,
- * so the person sees what became of it. A create that is not there may still arrive: see `lost-create.ts`.
- */
-export function releaseCategoryWrites(queryClient: QueryClient, epochId: number, gate: CategoryWriteGate, categories: CategoriesResponse): void {
-  foundLostCreate(queryClient, lostCategoryKey(epochId), categoryEntries(categories))
-  if (queryClient.getQueryData(categoryWriteUnknownKey(epochId)) === gate) queryClient.setQueryData(categoryWriteUnknownKey(epochId), null)
+/** Lets categories be changed again after `gate`, an edit without an answer: the categories were read after it. */
+export function releaseCategoryEdits(queryClient: QueryClient, epochId: number, gate: CategoryEditGate): void {
+  // Another page can have read the list first, and another edit can have been lost since.
+  if (queryClient.getQueryData(categoryEditUnknownKey(epochId)) === gate) queryClient.setQueryData(categoryEditUnknownKey(epochId), null)
 }
 
-/** For the list page: reads the list after the write without an answer, and then lets categories be changed again. */
-export function useCategoryWriteReview(): { gate: CategoryWriteGate | null; review: () => Promise<void> } {
+/** A category whose create got no answer. */
+function useLostCategory() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useLostCategory requires an authenticated runtime')
+  const { apiClient, epochId } = runtime
+  return useLostCreate<CategoryCreateWrite, CategoriesResponse>({
+    blockedKey: categoryCreateUnknownKey(epochId),
+    listKey: categoriesKey(epochId),
+    read: () => apiClient.read(categoriesEndpoint),
+    nameOf: ({ name }) => name,
+    entries: categoryEntries,
+  })
+}
+
+/**
+ * For the list page: after a write without an answer, categories can't be changed until this page has read
+ * the list. The create form then still shows a category that got no answer, and holds the next one back.
+ */
+export function useCategoryWriteReview(): { paused: boolean; review: (isShown: () => boolean) => Promise<void> } {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useCategoryWriteReview requires an authenticated runtime')
   const { apiClient, epochId } = runtime
   const queryClient = useQueryClient()
-  const gate = useCategoryWriteGate()
-  const review = useCallback(async () => {
-    if (!gate) return
+  const gate = useCategoryEditGate()
+  const { needsReview, reviewList } = useLostCategory()
+  const review = async (isShown: () => boolean) => {
+    if (!gate && !needsReview) return
     try {
-      const categories = await readAnew(queryClient, { queryKey: categoriesKey(epochId), queryFn: () => apiClient.read(categoriesEndpoint) })
-      releaseCategoryWrites(queryClient, epochId, gate, categories)
+      await (needsReview ? reviewList(isShown) : readAnew(queryClient, { queryKey: categoriesKey(epochId), queryFn: () => apiClient.read(categoriesEndpoint) }))
+      if (gate) releaseCategoryEdits(queryClient, epochId, gate)
     } catch {
       // Not read, so nothing is known yet: the page shows the failed refresh, and the next one tries again.
     }
-  }, [apiClient, epochId, gate, queryClient])
-  return { gate, review }
+  }
+  return { paused: gate !== null || needsReview, review }
 }
 
 /**
@@ -81,6 +98,7 @@ export const isCountsAsSpendingAffectedQuery = (queryKey: readonly unknown[], ep
 )
 
 export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailure {
+  if (error instanceof LostCreateArrivedError) return 'arrived'
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'
@@ -94,16 +112,16 @@ export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailu
   return 'general'
 }
 
-export function useCategoryWriteGate(): CategoryWriteGate | null {
+function useCategoryEditGate(): CategoryEditGate | null {
   const { runtime } = useProductRuntime()
-  if (!runtime) throw new Error('useCategoryWriteGate requires an authenticated runtime')
+  if (!runtime) throw new Error('useCategoryEditGate requires an authenticated runtime')
   const queryClient = useQueryClient()
   useEffect(() => {
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-unknown' && query.queryKey[1] !== runtime.epochId })
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-lost' && query.queryKey[1] !== runtime.epochId })
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-edit-unknown' && query.queryKey[1] !== runtime.epochId })
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-create-unknown' && query.queryKey[1] !== runtime.epochId })
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'category-write-demo-locked' && query.queryKey[1] !== runtime.epochId })
   }, [queryClient, runtime.epochId])
-  const query = useQuery<CategoryWriteGate | null>({ queryKey: categoryWriteUnknownKey(runtime.epochId), queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
+  const query = useQuery<CategoryEditGate | null>({ queryKey: categoryEditUnknownKey(runtime.epochId), queryFn: () => Promise.resolve(null), enabled: false, gcTime: Infinity })
   return query.data ?? null
 }
 
@@ -119,14 +137,18 @@ export function useCategoryWrite() {
   if (!runtime) throw new Error('useCategoryWrite requires an authenticated runtime')
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
-  const unknownGate = useCategoryWriteGate()
+  const editGate = useCategoryEditGate()
+  const lost = useLostCategory()
+  const lostPayload = lost.blocked?.payload
+  const createGate = useMemo(() => lostPayload ? { type: 'create' as const, payload: lostPayload } : null, [lostPayload])
   const demoLocked = useCategoryWriteDemoLocked()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: async (input: CategoryWriteInput) => {
       if (inFlight.current) throw new CategoryWriteBlockedError('A category write is already pending.')
-      if (queryClient.getQueryData(categoryWriteUnknownKey(runtime.epochId))) throw new CategoryWriteBlockedError()
+      const lostCreate = lost.getBlocked()
+      if (queryClient.getQueryData(categoryEditUnknownKey(runtime.epochId)) || (lostCreate && (input.type === 'create' || !lostCreate.reviewed))) throw new CategoryWriteBlockedError()
       if (queryClient.getQueryData(categoryWriteDemoKey(runtime.epochId))) throw new CategoryWriteBlockedError('Category writes are unavailable for this demo session.')
       const categories = queryClient.getQueryData<CategoriesResponse>(categoriesKey(runtime.epochId))
       if (!categories) throw new CategoryWriteBlockedError('Authoritative categories are required before writing.')
@@ -145,7 +167,7 @@ export function useCategoryWrite() {
         : { type: 'edit' as const, categoryId: input.categoryId, payload: parsed as CategoryEditWrite })
       inFlight.current = true
       try {
-        if (frozen.type === 'create') await checkLostCreate(queryClient, lostCategoryKey(runtime.epochId), async () => categoryEntries(await readCategoriesNow(runtime.apiClient, queryClient, runtime.epochId)))
+        if (frozen.type === 'create') await lost.beforeCreate()
         try {
           const saved = await runtime.apiClient.write(
             frozen.type === 'create' ? createCategoryEndpoint : createCategoryEditEndpoint(frozen.categoryId),
@@ -159,14 +181,12 @@ export function useCategoryWrite() {
               },
             },
           )
-          if (frozen.type === 'create') forgetLostCreate(queryClient, lostCategoryKey(runtime.epochId))
+          if (frozen.type === 'create') lost.answered(saved.category.categoryKey)
           return saved
         } catch (error) {
           const failure = classifyCategoryWriteFailure(error)
-          if (failure === 'unknown') {
-            queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)
-            if (frozen.type === 'create') rememberLostCreate(queryClient, lostCategoryKey(runtime.epochId), frozen.payload.name, categoryEntries(categories))
-          }
+          if (failure === 'unknown' && frozen.type === 'create') lost.block(frozen.payload)
+          if (failure === 'unknown' && frozen.type === 'edit') queryClient.setQueryData(categoryEditUnknownKey(runtime.epochId), frozen)
           if (failure === 'demo') queryClient.setQueryData(categoryWriteDemoKey(runtime.epochId), true)
           throw error
         }
@@ -179,5 +199,16 @@ export function useCategoryWrite() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownGate, demoLocked }
+  return {
+    ...mutation,
+    /** The create without an answer. The create form shows it until the person goes on to another. */
+    createGate,
+    /** The edit without an answer, until the categories were read. */
+    editGate,
+    /** What keeps an edit back: also a create, until the list page has shown the categories after it. */
+    blocksEdit: editGate ?? (lost.needsReview ? createGate : null),
+    checkCategories: lost.checkList,
+    createAnother: lost.createAnother,
+    demoLocked,
+  }
 }

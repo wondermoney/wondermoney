@@ -20,7 +20,7 @@ jest.mock('./use-categories', () => ({ useCategories: () => ({ refetch: mockRefe
 jest.mock('./use-category-write', () => ({
   useCategoryWrite: () => ({ mutate: jest.fn(), isPending: false }),
   useCategoryWriteDemoLocked: () => false,
-  useCategoryWriteReview: () => ({ gate: null, review: jest.fn() }),
+  useCategoryWriteReview: () => ({ paused: false, review: jest.fn() }),
 }))
 
 const renderRoute = async () => {

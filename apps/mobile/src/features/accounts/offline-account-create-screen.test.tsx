@@ -23,6 +23,7 @@ async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}, l
     onBack: jest.fn(),
     onConfirm: jest.fn().mockResolvedValue(null),
     onCheckAccounts: jest.fn().mockResolvedValue(undefined),
+    onReadAccounts: jest.fn().mockResolvedValue(false),
     onCreateAnother: jest.fn(),
     ...overrides,
   }
@@ -108,12 +109,12 @@ describe('OfflineAccountCreateScreen', () => {
   })
 
   it('offers to retry the unavailable bank list while keeping a bankless account ready to review', async () => {
-    const onRetryInstitutions = jest.fn()
-    const { view } = await setup({ institutions: [], institutionStatus: 'error', onRetryInstitutions, quickAdd: true })
+    const onRetryOptions = jest.fn()
+    const { view } = await setup({ institutions: [], institutionStatus: 'error', onRetryOptions, quickAdd: true })
     expect(view.getByText('Could not load financial institutions. You can still add the account.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Review account' })).not.toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
-    expect(onRetryInstitutions).toHaveBeenCalledTimes(1)
+    expect(onRetryOptions).toHaveBeenCalledTimes(1)
   })
 
   it('filters the institution list without changing the selected institution', async () => {
@@ -151,11 +152,9 @@ describe('OfflineAccountCreateScreen', () => {
 
   it('preserves reviewed values behind the unknown gate and offers reconciliation without success inference', async () => {
     const check = jest.fn().mockResolvedValue(undefined)
-    const clear = jest.fn()
     const { view } = await setup({
       unknownGuard: { payload: { name: 'Cash', currentBalance: 10, currencyId: 151, financialInstitutionId: 8 } },
       onCheckAccounts: check,
-      onCreateAnother: clear,
     })
     expect(view.getByRole('alert')).toHaveTextContent(/may be one you already had/)
     expect(view.getByText('Cash')).toBeOnTheScreen()
@@ -163,8 +162,21 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Check accounts' }))
     expect(check).toHaveBeenCalledTimes(1)
     await fireEvent.press(view.getByRole('button', { name: 'Create another account' }))
-    expect(clear).toHaveBeenCalledTimes(1)
-    expect(view.getByLabelText('Account name').props.value).toBe('')
+    expect(view.getByLabelText('Account name').props.value).toBe('Cash')
+    expect(view.getByLabelText('Opening/current balance').props.value).toBe('10')
+  })
+
+  it('loads the currencies again when they are missing after an account without an answer', async () => {
+    const onRetryOptions = jest.fn()
+    const { view } = await setup({
+      currencies: [], currencyStatus: 'error', onRetryOptions,
+      unknownGuard: { payload: { name: 'Cash', currentBalance: 10, currencyId: 151 } },
+    })
+    await fireEvent.press(await view.findByRole('button', { name: 'Create another account' }))
+    expect(view.getByText('Could not load account options')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: /^Currency/ })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryOptions).toHaveBeenCalledTimes(1)
   })
 
   it('opens as a flow with close and save in the form bar and labelled 44dp rows', async () => {
@@ -218,7 +230,7 @@ describe('what the account form reports as changed', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 
-  it('is nothing once the account may be saved, nor in the empty form that follows', async () => {
+  it('is nothing once the account may be saved, and the kept form that follows asks again', async () => {
     const onDirtyChange = jest.fn()
     const { view } = await setup({ quickAdd: true, onDirtyChange, onConfirm: jest.fn().mockResolvedValue('unknown') })
     await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
@@ -227,8 +239,7 @@ describe('what the account form reports as changed', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
     expect(onDirtyChange).toHaveBeenLastCalledWith(false)
     await fireEvent.press(view.getByRole('button', { name: 'Create another account' }))
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
-    await fireEvent.changeText(view.getByLabelText('Account name'), 'Savings')
+    expect(view.getByLabelText('Account name').props.value).toBe('Savings')
     expect(onDirtyChange).toHaveBeenLastCalledWith(true)
   })
 })

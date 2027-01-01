@@ -57,6 +57,8 @@ export function OnboardingCreateAccountRoute() {
   const router = useRouter()
   const creating = useRef(false)
   const [handingOff, setHandingOff] = useState(false)
+  // The page opened on an account without an answer stays there when the person goes on to another.
+  const [resumed] = useState(create.unknownGuard !== null)
   const pending = handingOff || create.isPending || completion.isPending
   const guard = useDiscardGuard({ busy: pending })
   const goBack = () => { if (!creating.current) void guard.leave(() => router.replace(backTo)) }
@@ -66,7 +68,7 @@ export function OnboardingCreateAccountRoute() {
   }
 
   if (options.isAccessTransition) return null
-  if (!options.currencies.data && !create.unknownGuard) {
+  if (!options.currencies.data && !create.unknownGuard && !resumed) {
     const invalid = options.error instanceof ApiError && options.error.code === 'invalid-response'
     return <OptionsState loading={options.isLoading} invalid={invalid} onBack={goBack} onRetry={options.refetch} />
   }
@@ -75,8 +77,9 @@ export function OnboardingCreateAccountRoute() {
     quickAdd
     allowAddTransaction={manual}
     currencies={options.currencies.data?.currencies ?? []}
+    currencyStatus={options.currencyStatus}
     institutionStatus={options.institutionStatus}
-    onRetryInstitutions={async () => { await options.institutions.refetch() }}
+    onRetryOptions={options.refetch}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={pending}
     unknownGuard={create.unknownGuard}
@@ -113,13 +116,16 @@ export function OnboardingCreateAccountRoute() {
     }}
     onCheckAccounts={async () => {
       if (creating.current || pending) return
-      creating.current = true
-      setHandingOff(true)
-      await create.reconcile()
-      guard.release()
-      router.replace(destination)
+      await guard.leave(() => {
+        creating.current = true
+        setHandingOff(true)
+        // Not awaited: without a connection the refresh waits for one, and would keep the person here.
+        void create.reconcile()
+        router.replace(destination)
+      })
     }}
-    onCreateAnother={create.clearUnknownGuard}
+    onReadAccounts={create.readAccounts}
+    onCreateAnother={create.createAnother}
   />
 }
 

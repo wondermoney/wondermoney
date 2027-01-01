@@ -6,7 +6,6 @@ import { initMobileI18n } from '@/lib/i18n'
 import { ApiError } from '@/lib/api/errors'
 
 import { CategoryCreateRoute, CategoryEditRoute } from './category-manage-route'
-import type { CategoryWriteGate } from './use-category-write'
 
 const system = { categoryKey: 1, name: 'FOOD', textColor: '#111111', bgColor: '#AABBCC', icon: 'cooking-pot', isSystemCategory: true }
 const user = { categoryKey: 2, name: 'Lunch', textColor: '#FFFFFF', bgColor: '#123456', icon: 'coffee', isSystemCategory: false }
@@ -16,7 +15,6 @@ const mockRead = jest.fn()
 const mockMutate = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
 let mockParam: string | string[] | undefined
-let mockGate: CategoryWriteGate | null = null
 let mockPending = false
 let mockDemoLocked = false
 let mockQuery = { data, isAccessTransition: false, isLoading: false, error: null as Error | null, refetch: jest.fn(async () => undefined) }
@@ -32,7 +30,7 @@ jest.mock('./use-categories', () => {
 })
 jest.mock('./use-category-write', () => {
   const actual = jest.requireActual<typeof import('./use-category-write')>('./use-category-write')
-  return { ...actual, useCategoryWrite: () => ({ isPending: mockPending, mutateAsync: mockMutate, unknownGate: mockGate, demoLocked: mockDemoLocked }) }
+  return { ...actual, useCategoryWrite: () => ({ isPending: mockPending, mutateAsync: mockMutate, createGate: null, editGate: null, blocksEdit: null, demoLocked: mockDemoLocked }) }
 })
 jest.mock('./category-manage-screen', () => ({
   CategoryManageScreen: (props: { mode: string; unavailable?: string; reconciliation?: string | null; failure?: string | null; demoLocked?: boolean; resetReviewToken?: number; onDirtyChange?: (dirty: boolean) => void; onSubmit: (payload: { name: string; color: string; icon: 'folder' }) => Promise<void> }) => {
@@ -54,7 +52,6 @@ describe('category management routes', () => {
     jest.clearAllMocks()
     mockParam = undefined
     mockAccess = 'allowed'
-    mockGate = null
     mockPending = false
     mockDemoLocked = false
     mockQuery = { data, isAccessTransition: false, isLoading: false, error: null, refetch: jest.fn(async () => undefined) }

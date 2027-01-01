@@ -103,6 +103,7 @@
     "home": "Vai alla home"
   },
   "common": {
+    "mayHaveTwice": "Se invii di nuovo la stessa cosa, potresti averla due volte",
     "next": "Avanti",
     "save": "Salva",
     "back": "Indietro",
@@ -845,6 +846,12 @@
     "creating": "Creazione del conto",
     "unknownTitle": "Controlla prima i tuoi conti",
     "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere il conto due volte. Uno con lo stesso nome potrebbe essere uno che avevi già.",
+    "accountsRead": {
+      "reading": "Aggiornamento dei tuoi conti…",
+      "failed": "Non è stato possibile aggiornare i tuoi conti, quindi non si sa ancora se il conto è stato creato.",
+      "found": "I tuoi conti sono aggiornati. Uno di questi ha questo nome.",
+      "none": "I tuoi conti sono aggiornati. Nessuno ha questo nome."
+    },
     "checkAccounts": "Controlla i conti",
     "createAnother": "Crea un altro conto",
     "unavailable": "Non disponibile",
@@ -852,12 +859,13 @@
       "fields": "Inserisci un nome di 1–100 caratteri, scegli una valuta e inserisci un saldo entro il limite supportato."
     },
     "errors": {
+      "arrived": "Questo conto non è stato inviato. Tra i tuoi conti ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo.",
       "validation": "Il server non ha accettato questi valori. Modifica i dettagli e rivedili di nuovo.",
       "demo": "I profili demo sono in sola lettura. Non è stato creato alcun conto.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Al momento non hai l'autorizzazione per creare un conto.",
       "mfa": "È richiesta un'ulteriore verifica prima di poter creare un conto.",
-      "cancelled": "La creazione del conto è stata annullata prima dell'invio. Non è stato creato alcun conto.",
+      "cancelled": "Questo conto non è stato inviato. Puoi riprovare.",
       "unknown": "Non si sa se il conto è stato creato.",
       "general": "Impossibile creare il conto. Rivedi i dettagli prima di riprovare."
     },
@@ -2346,6 +2354,7 @@
     "review": "Rivedi categoria",
     "reviewTitle": "Rivedi e conferma",
     "reviewHelper": "Controlla i dettagli bloccati della categoria prima di crearla.",
+    "createAnother": "Crea un'altra categoria",
     "editForm": "Modifica dettagli",
     "confirm": "Conferma categoria",
     "saving": "Salvataggio…",
@@ -2369,6 +2378,7 @@
       "access-transition": "L'accesso sta cambiando."
     },
     "failures": {
+      "arrived": "Questa categoria non è stata inviata. Tra le tue categorie ora ce n'è una con lo stesso nome di quella rimasta senza risposta. Guarda lì prima di inviare questa.",
       "validation": "I dettagli della categoria non sono validi.",
       "demo": "I profili demo sono in sola lettura. Nessuna categoria è stata modificata.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3496,6 +3506,7 @@
     "inventoryErrorTitle": "Impossibile caricare l'elenco dei budget",
     "inventoryErrorMessage": "Aggiorna l'elenco dei budget prima di crearne uno",
     "step": "Passaggio {{current}} di {{total}}",
+    "edit": "Modifica i dettagli",
     "back": "Torna a Budget",
     "previous": "Indietro",
     "continue": "Continua",
@@ -3544,6 +3555,7 @@
       "safety": "La creazione viene inviata una sola volta. Se l'esito è incerto, l'app non riprova e non dà per scontato che sia riuscita"
     },
     "failures": {
+      "arrived": "Questo budget non è stato inviato. Tra i tuoi budget ce n'è uno nuovo, che potrebbe essere quello rimasto senza risposta. Guarda lì prima di inviare questo",
       "unknown": "Non si sa se il budget è stato creato. Controllo dei tuoi budget in corso",
       "demo": "I profili demo sono in sola lettura. Non è stato creato nessun budget",
       "read-only": "$t(common.householdReadOnly)",
@@ -3554,7 +3566,7 @@
     "unknown": {
       "title": "Il budget potrebbe essere stato creato",
       "message": "Non è possibile determinare l'esito. Controlla i candidati aggiornati senza considerarli una prova che la creazione sia riuscita",
-      "refreshFailed": "Non è stato possibile aggiornare i tuoi budget. Controllali prima di crearne un altro",
+      "refreshFailed": "Non è stato possibile aggiornare i tuoi budget, quindi non si sa ancora se il budget è stato creato",
       "count": {
         "zero": "Non è stato trovato nessun nuovo budget",
         "one": "È stato trovato un nuovo budget",
@@ -3785,7 +3797,8 @@
     "previewVacation": "Vacanza",
     "previewTaxes": "Tasse",
     "createUnknownTitle": "L'obiettivo potrebbe essere stato creato",
-    "createUnknownMessage": "Aggiorna gli obiettivi per vedere se c'è. Potrai creare un altro obiettivo solo dopo aver effettuato di nuovo l'accesso",
+    "createUnknownMessage": "Aggiorna gli obiettivi per vedere se c'è. Dopo potrai crearne un altro",
+    "createCheckMessage": "I tuoi obiettivi sono aggiornati. Guarda se c'è già prima di crearlo di nuovo",
     "helper": "Riserve interne assegnate per scopo",
     "tabArchived": "Archiviati",
     "loading": "Caricamento degli obiettivi",
@@ -3910,11 +3923,12 @@
     "currency": "Valuta",
     "profileCurrency": "Valuta del tuo profilo",
     "notSet": "Non impostata",
+    "createAnother": "Crea un altro obiettivo",
     "edit": "Modifica dettagli",
     "confirm": "Conferma e crea",
     "creating": "Creazione dell'obiettivo",
     "unknownTitle": "L'obiettivo potrebbe essere stato creato",
-    "unknownMessage": "Da qui non verrà inviato di nuovo, così non lo avrai due volte",
+    "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere l'obiettivo due volte",
     "reconciling": "Aggiornamento dei tuoi obiettivi…",
     "refreshFailed": "Non è stato possibile aggiornare gli obiettivi, quindi non si sa ancora se è stato creato",
     "reviewGoals": "I tuoi obiettivi sono aggiornati. Guarda lì se è stato creato",
@@ -3934,8 +3948,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato prima che questo obiettivo potesse essere creato",
       "mfa": "Completa l'autenticazione a più fattori prima di creare un obiettivo",
-      "cancelled": "La creazione è stata annullata prima dell'invio della richiesta. Nessun obiettivo è stato creato",
-      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi"
+      "cancelled": "Questo obiettivo non è stato inviato. Puoi riprovare",
+      "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi",
+      "arrived": "Questo obiettivo non è stato inviato. Tra i tuoi obiettivi ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     },
     "fieldErrors": {
       "name": "Inserisci un nome di massimo 100 caratteri.",
@@ -4236,6 +4251,7 @@
     "review": "Rivedi portafoglio",
     "reviewTitle": "Rivedi la creazione",
     "reviewHelper": "Controlla questi dettagli prima di creare il portafoglio",
+    "createAnother": "Crea un altro portafoglio",
     "edit": "Modifica",
     "confirm": "Crea portafoglio",
     "creating": "Creazione del portafoglio",
@@ -4245,7 +4261,7 @@
     "detailUnavailableMessage": "Il portafoglio {{id}} è stato creato, ma non è ancora stato possibile verificarne i dettagli",
     "retryDetail": "Riprova a caricare i dettagli",
     "unknownTitle": "Il portafoglio potrebbe essere stato creato",
-    "unknownMessage": "Potrai creare un altro portafoglio solo dopo aver effettuato di nuovo l'accesso",
+    "unknownMessage": "Se invii di nuovo gli stessi dati, potresti avere il portafoglio due volte",
     "reconciling": "Aggiornamento dei tuoi portafogli…",
     "refreshFailed": "Non è stato possibile aggiornare i portafogli, quindi non si sa ancora se è stato creato",
     "noInference": "I tuoi portafogli sono aggiornati. Guarda lì se è stato creato. Uno con lo stesso nome potrebbe essere uno che avevi già",
@@ -4266,7 +4282,8 @@
       "cancelled": "La creazione è stata annullata prima dell'invio",
       "unknown": "Non si sa se il portafoglio è stato creato",
       "request": "Impossibile creare il portafoglio con questi dettagli",
-      "general": "Impossibile creare il portafoglio"
+      "general": "Impossibile creare il portafoglio",
+      "arrived": "Questo portafoglio non è stato inviato. Tra i tuoi portafogli ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     }
   },
   "portfolioSettings": {

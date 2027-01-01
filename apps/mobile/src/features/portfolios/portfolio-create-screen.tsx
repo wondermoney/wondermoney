@@ -24,16 +24,20 @@ import type { PortfolioCreateFailure } from './use-create-portfolio'
  * then the name and currency as rows. The ✓ reviews first, and the ✓ on the
  * review creates the portfolio.
  */
-export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onDirtyChange, onBack, onSubmit, onRefreshList, onRetryDetail }: {
+export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, draft = null, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onDirtyChange, onBack, onSubmit, onRefreshList, onCreateAnother, onRetryDetail }: {
   /** Something differs from what the form opened with. A portfolio that is or may be saved has nothing to lose. */
   onDirtyChange?: (dirty: boolean) => void
+  /** What was typed for one that got no answer, when the form opens after it. */
+  draft?: Readonly<PortfolioCreateWrite> | null
+  /** Once the portfolios were read after one without an answer. The form keeps what was typed. */
+  onCreateAnother?: () => void
   currencies: readonly PortfolioCurrencyDto[]; defaultCurrencyId: number | null; pending: boolean; unknownPayload: Readonly<PortfolioCreateWrite> | null; failure: PortfolioCreateFailure | null; detailState: 'idle' | 'loading' | 'unavailable'; confirmedPortfolioId: number | null; refreshingList: boolean; listRefreshFailed: boolean; onBack: () => void; onSubmit: (value: PortfolioCreateWrite) => Promise<void>; onRefreshList: () => Promise<void>; onRetryDetail: () => Promise<void>
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const palette = usePalette()
-  const [name, setName] = useState(unknownPayload?.name ?? '')
-  const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>(unknownPayload?.currencyId)
+  const [name, setName] = useState((unknownPayload ?? draft)?.name ?? '')
+  const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>((unknownPayload ?? draft)?.currencyId)
   const currencyId = selectedCurrencyId === undefined ? defaultCurrencyId : selectedCurrencyId
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
   // Back at the form, the message answers a portfolio that is being changed: reviewing that one starts at its top.
@@ -42,7 +46,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const effective = unknownPayload ?? reviewed
   // The currency can fill itself in after the form opens.
   const changed = name !== '' || currencyId !== defaultCurrencyId
-  useReportDirty(changed && !unknown && confirmedPortfolioId === null, onDirtyChange)
+  // With another one typed, there is something to lose beside the portfolio that got no answer.
+  useReportDirty(changed && (!unknown || JSON.stringify(reviewed) !== JSON.stringify(unknownPayload)) && confirmedPortfolioId === null, onDirtyChange)
 
   useEffect(() => { if (!pending) return; const listener = BackHandler.addEventListener('hardwareBackPress', () => true); return () => listener.remove() }, [pending])
 
@@ -53,7 +58,9 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const nameError = name.length > 0 && name.trim().length === 0 ? t('portfolioCreate.validation') : null
   const review = () => { if (ready && parsed.success) setReviewed(Object.freeze(parsed.data)) }
   const selected = currencies.find((currency) => currency.currencyKey === effective?.currencyId)
-  const confirming = effective !== null && !unknown && confirmedPortfolioId === null
+  // The lost portfolio turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = failure === 'arrived' && !edited
+  const confirming = effective !== null && !unknown && !arrived && confirmedPortfolioId === null
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -104,6 +111,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                   <View style={styles.actions}>
                     <Button label={t('portfolioCreate.back')} onPress={onBack} variant="secondary" />
                     <Button disabled={refreshingList} label={t('portfolioCreate.refreshList')} loading={refreshingList} onPress={() => void onRefreshList()} />
+                    {onCreateAnother ? <Button label={t('portfolioCreate.createAnother')} onPress={() => { setReviewed(null); setEdited(true); onCreateAnother() }} variant="secondary" /> : null}
                   </View>
                 </View>
               ) : confirmedPortfolioId !== null ? (
@@ -124,8 +132,12 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                   ) : null}
                 </View>
               ) : (
-                <View style={styles.actions}>
-                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                <View style={styles.state}>
+                  {arrived ? <Text tone="muted" variant="meta">{t('common.mayHaveTwice')}</Text> : null}
+                  <View style={styles.actions}>
+                    {arrived ? <Button label={t('portfolioCreate.back')} onPress={onBack} /> : null}
+                    <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
+                  </View>
                 </View>
               )}
             </View>

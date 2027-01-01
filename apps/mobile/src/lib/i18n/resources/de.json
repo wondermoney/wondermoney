@@ -103,6 +103,7 @@
     "home": "Zur Startseite"
   },
   "common": {
+    "mayHaveTwice": "Wenn Sie dasselbe noch einmal senden, haben Sie es möglicherweise doppelt",
     "next": "Weiter",
     "save": "Speichern",
     "back": "Zurück",
@@ -845,6 +846,12 @@
     "creating": "Konto wird erstellt",
     "unknownTitle": "Sehen Sie zuerst unter Konten nach",
     "unknownMessage": "Wenn Sie dieselben Angaben noch einmal senden, haben Sie das Konto vielleicht doppelt. Eines mit gleichem Namen gab es vielleicht schon vorher.",
+    "accountsRead": {
+      "reading": "Ihre Konten werden aktualisiert…",
+      "failed": "Ihre Konten konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob das Konto erstellt wurde.",
+      "found": "Ihre Konten sind aktuell. Eines davon hat diesen Namen.",
+      "none": "Ihre Konten sind aktuell. Keines davon hat diesen Namen."
+    },
     "checkAccounts": "Konten ansehen",
     "createAnother": "Weiteres Konto erstellen",
     "unavailable": "Nicht verfügbar",
@@ -852,12 +859,13 @@
       "fields": "Geben Sie einen Namen mit 1–100 Zeichen ein, wählen Sie eine Währung und geben Sie einen Saldo innerhalb der zulässigen Grenze ein."
     },
     "errors": {
+      "arrived": "Dieses Konto wurde nicht gesendet. Unter Ihren Konten gibt es jetzt eines mit dem Namen des Kontos, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden.",
       "validation": "Der Server hat diese Angaben nicht angenommen. Bearbeiten Sie die Details und prüfen Sie sie erneut.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde kein Konto erstellt.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Sie können derzeit kein Konto erstellen.",
       "mfa": "Vor dem Erstellen eines Kontos ist eine zusätzliche Bestätigung erforderlich.",
-      "cancelled": "Das Erstellen wurde abgebrochen, bevor etwas gesendet wurde. Es wurde kein Konto erstellt.",
+      "cancelled": "Dieses Konto wurde nicht gesendet. Sie können es erneut versuchen.",
       "unknown": "Es ist nicht bekannt, ob das Konto erstellt wurde.",
       "general": "Das Konto konnte nicht erstellt werden. Prüfen Sie die Details, bevor Sie es erneut versuchen."
     },
@@ -2346,6 +2354,7 @@
     "review": "Kategorie prüfen",
     "reviewTitle": "Prüfen und bestätigen",
     "reviewHelper": "Prüfen Sie die Angaben zur Kategorie, bevor Sie sie erstellen.",
+    "createAnother": "Weitere Kategorie erstellen",
     "editForm": "Details bearbeiten",
     "confirm": "Kategorie bestätigen",
     "saving": "Wird gespeichert…",
@@ -2369,6 +2378,7 @@
       "access-transition": "Der Zugriff wird gerade geändert."
     },
     "failures": {
+      "arrived": "Diese Kategorie wurde nicht gesendet. Unter Ihren Kategorien gibt es jetzt eine mit dem Namen der Kategorie, die ohne Antwort blieb. Sehen Sie dort nach, bevor Sie diese senden.",
       "validation": "Die Angaben zur Kategorie sind ungültig.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde keine Kategorie geändert.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3496,6 +3506,7 @@
     "inventoryErrorTitle": "Ihre Budgets konnten nicht geladen werden",
     "inventoryErrorMessage": "Aktualisieren Sie die Budgetliste, bevor Sie ein Budget erstellen",
     "step": "Schritt {{current}} von {{total}}",
+    "edit": "Details bearbeiten",
     "back": "Zurück zu den Budgets",
     "previous": "Zurück",
     "continue": "Weiter",
@@ -3544,6 +3555,7 @@
       "safety": "Das Budget wird nur einmal abgesendet. Ist das Ergebnis unklar, versucht die App es nicht erneut und geht auch nicht von einem Erfolg aus"
     },
     "failures": {
+      "arrived": "Dieses Budget wurde nicht gesendet. Unter Ihren Budgets gibt es ein neues, das vielleicht das ohne Antwort ist. Sehen Sie dort nach, bevor Sie dieses senden",
       "unknown": "Es ist nicht bekannt, ob das Budget erstellt wurde. Ihre Budgets werden jetzt geprüft",
       "demo": "In der Demo können Sie nichts ändern. Es wurde kein Budget erstellt",
       "read-only": "$t(common.householdReadOnly)",
@@ -3554,7 +3566,7 @@
     "unknown": {
       "title": "Budget möglicherweise erstellt",
       "message": "Das Ergebnis lässt sich nicht feststellen. Prüfen Sie die aktualisierte Liste, aber werten Sie keinen Eintrag als Beweis für den Erfolg",
-      "refreshFailed": "Ihre Budgets konnten nicht aktualisiert werden. Sehen Sie dort nach, bevor Sie ein weiteres erstellen",
+      "refreshFailed": "Ihre Budgets konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob das Budget erstellt wurde",
       "count": {
         "zero": "Es wurde kein neues Budget gefunden",
         "one": "Es wurde ein neues Budget gefunden",
@@ -3785,7 +3797,8 @@
     "previewVacation": "Urlaub",
     "previewTaxes": "Steuern",
     "createUnknownTitle": "Ziel möglicherweise erstellt",
-    "createUnknownMessage": "Aktualisieren Sie Ihre Ziele, um zu sehen, ob es da ist. Ein weiteres Ziel lässt sich erst nach erneuter Anmeldung erstellen",
+    "createUnknownMessage": "Aktualisieren Sie Ihre Ziele, um zu sehen, ob es da ist. Danach können Sie ein weiteres erstellen",
+    "createCheckMessage": "Ihre Ziele sind aktuell. Sehen Sie nach, ob es da ist, bevor Sie es noch einmal erstellen",
     "helper": "Interne Rücklagen, nach Zweck aufgeteilt",
     "tabArchived": "Archiviert",
     "loading": "Ziele werden geladen",
@@ -3910,11 +3923,12 @@
     "currency": "Währung",
     "profileCurrency": "Ihre Profilwährung",
     "notSet": "Nicht festgelegt",
+    "createAnother": "Weiteres Ziel erstellen",
     "edit": "Details bearbeiten",
     "confirm": "Bestätigen und erstellen",
     "creating": "Ziel wird erstellt",
     "unknownTitle": "Ziel möglicherweise erstellt",
-    "unknownMessage": "Es wird von hier aus nicht noch einmal gesendet, damit Sie es nicht doppelt haben",
+    "unknownMessage": "Wenn Sie dieselben Angaben noch einmal senden, haben Sie das Ziel vielleicht doppelt",
     "reconciling": "Ihre Ziele werden aktualisiert…",
     "refreshFailed": "Ihre Ziele konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob es erstellt wurde",
     "reviewGoals": "Ihre Ziele sind aktuell. Sehen Sie dort nach, ob es erstellt wurde",
@@ -3934,8 +3948,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ihr Zugriff hat sich geändert, bevor dieses Ziel erstellt werden konnte",
       "mfa": "Schließen Sie die Zwei-Faktor-Authentifizierung ab, bevor Sie ein Ziel erstellen",
-      "cancelled": "Das Erstellen wurde abgebrochen, bevor die Anfrage gesendet wurde. Es wurde kein Ziel erstellt",
-      "general": "Das Ziel konnte nicht erstellt werden. Prüfen Sie Ihre Angaben oder kehren Sie zu den Zielen zurück"
+      "cancelled": "Dieses Ziel wurde nicht gesendet. Sie können es erneut versuchen",
+      "general": "Das Ziel konnte nicht erstellt werden. Prüfen Sie Ihre Angaben oder kehren Sie zu den Zielen zurück",
+      "arrived": "Dieses Ziel wurde nicht gesendet. Unter Ihren Zielen gibt es jetzt eines mit dem Namen des Ziels, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden"
     },
     "fieldErrors": {
       "name": "Geben Sie einen Namen mit bis zu 100 Zeichen ein.",
@@ -4236,6 +4251,7 @@
     "review": "Portfolio prüfen",
     "reviewTitle": "Vor dem Erstellen prüfen",
     "reviewHelper": "Prüfen Sie diese Angaben, bevor Sie das Portfolio erstellen",
+    "createAnother": "Weiteres Portfolio erstellen",
     "edit": "Bearbeiten",
     "confirm": "Portfolio erstellen",
     "creating": "Portfolio wird erstellt",
@@ -4245,7 +4261,7 @@
     "detailUnavailableMessage": "Portfolio {{id}} wurde erstellt, die Details konnten aber noch nicht geprüft werden",
     "retryDetail": "Details erneut laden",
     "unknownTitle": "Portfolio möglicherweise erstellt",
-    "unknownMessage": "Ein weiteres Portfolio lässt sich erst nach erneuter Anmeldung erstellen",
+    "unknownMessage": "Wenn Sie dieselben Angaben noch einmal senden, haben Sie das Portfolio vielleicht doppelt",
     "reconciling": "Ihre Portfolios werden aktualisiert…",
     "refreshFailed": "Ihre Portfolios konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob es erstellt wurde",
     "noInference": "Ihre Portfolios sind aktuell. Sehen Sie dort nach, ob es erstellt wurde. Eines mit gleichem Namen gab es vielleicht schon vorher",
@@ -4266,7 +4282,8 @@
       "cancelled": "Das Erstellen wurde abgebrochen, bevor etwas gesendet wurde",
       "unknown": "Es ist nicht bekannt, ob das Portfolio erstellt wurde",
       "request": "Mit diesen Angaben konnte das Portfolio nicht erstellt werden",
-      "general": "Portfolio konnte nicht erstellt werden"
+      "general": "Portfolio konnte nicht erstellt werden",
+      "arrived": "Dieses Portfolio wurde nicht gesendet. Unter Ihren Portfolios gibt es jetzt eines mit dem Namen des Portfolios, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden"
     }
   },
   "portfolioSettings": {

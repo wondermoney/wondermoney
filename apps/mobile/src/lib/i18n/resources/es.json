@@ -103,6 +103,7 @@
     "home": "Ir al inicio"
   },
   "common": {
+    "mayHaveTwice": "Si vuelves a enviar lo mismo, podrías tenerlo dos veces",
     "next": "Siguiente",
     "save": "Guardar",
     "back": "Atrás",
@@ -845,6 +846,12 @@
     "creating": "Creando cuenta",
     "unknownTitle": "Mira primero tus cuentas",
     "unknownMessage": "Si vuelves a enviar los mismos datos, podrías tener la cuenta dos veces. Una con el mismo nombre puede ser una que ya tenías.",
+    "accountsRead": {
+      "reading": "Actualizando tus cuentas…",
+      "failed": "No se pudieron actualizar tus cuentas, así que aún no se sabe si se creó la cuenta.",
+      "found": "Tus cuentas están actualizadas. Una de ellas tiene este nombre.",
+      "none": "Tus cuentas están actualizadas. Ninguna tiene este nombre."
+    },
     "checkAccounts": "Consultar cuentas",
     "createAnother": "Crear otra cuenta",
     "unavailable": "No disponible",
@@ -852,12 +859,13 @@
       "fields": "Introduce un nombre de 1–100 caracteres, elige una moneda y un saldo dentro del límite admitido."
     },
     "errors": {
+      "arrived": "Esta cuenta no se envió. En tus cuentas hay ahora una con el mismo nombre que la que se quedó sin respuesta. Mira allí antes de enviar esta.",
       "validation": "El servidor no aceptó estos valores. Edita los datos y revísalos de nuevo.",
       "demo": "Los perfiles de demostración son de solo lectura. No se ha creado ninguna cuenta.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ahora mismo no tienes acceso para crear una cuenta.",
       "mfa": "Se necesita una verificación adicional antes de crear una cuenta.",
-      "cancelled": "La creación de la cuenta se canceló antes del envío. No se ha creado ninguna cuenta.",
+      "cancelled": "Esta cuenta no se envió. Puedes intentarlo de nuevo.",
       "unknown": "No se sabe si se creó la cuenta.",
       "general": "No se pudo crear la cuenta. Revisa los datos antes de intentarlo de nuevo."
     },
@@ -2346,6 +2354,7 @@
     "review": "Revisar categoría",
     "reviewTitle": "Revisar y confirmar",
     "reviewHelper": "Comprueba los datos fijados antes de crear la categoría.",
+    "createAnother": "Crear otra categoría",
     "editForm": "Editar datos",
     "confirm": "Confirmar categoría",
     "saving": "Guardando…",
@@ -2369,6 +2378,7 @@
       "access-transition": "El acceso está cambiando."
     },
     "failures": {
+      "arrived": "Esta categoría no se envió. En tus categorías hay ahora una con el mismo nombre que la que se quedó sin respuesta. Mira allí antes de enviar esta.",
       "validation": "Los datos de la categoría no son válidos.",
       "demo": "Los perfiles de demostración son de solo lectura. No se cambió ninguna categoría.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3496,6 +3506,7 @@
     "inventoryErrorTitle": "No se pudo cargar el inventario",
     "inventoryErrorMessage": "Actualiza la lista antes de crear un presupuesto",
     "step": "Paso {{current}} de {{total}}",
+    "edit": "Editar datos",
     "back": "Volver a Presupuestos",
     "previous": "Anterior",
     "continue": "Continuar",
@@ -3544,6 +3555,7 @@
       "safety": "La creación se envía una vez. La aplicación no reintenta ni presupone éxito si el resultado es incierto"
     },
     "failures": {
+      "arrived": "Este presupuesto no se envió. En tus presupuestos hay uno nuevo, que puede ser el que se quedó sin respuesta. Mira allí antes de enviar este",
       "unknown": "No se sabe si se creó el presupuesto. Comprobando tus presupuestos",
       "demo": "Los perfiles de demostración son de solo lectura",
       "read-only": "$t(common.householdReadOnly)",
@@ -3554,7 +3566,7 @@
     "unknown": {
       "title": "Puede que se haya creado el presupuesto",
       "message": "No se puede determinar el resultado. Revisa los candidatos actualizados sin tratarlos como prueba de éxito",
-      "refreshFailed": "No se pudieron actualizar tus presupuestos. Míralos antes de crear otro",
+      "refreshFailed": "No se pudieron actualizar tus presupuestos, así que aún no se sabe si se creó el presupuesto",
       "count": {
         "zero": "No se encontró ningún presupuesto nuevo",
         "one": "Se encontró un presupuesto nuevo",
@@ -3785,7 +3797,8 @@
     "previewVacation": "Vacaciones",
     "previewTaxes": "Impuestos",
     "createUnknownTitle": "Puede que se haya creado el objetivo",
-    "createUnknownMessage": "Actualiza los objetivos para ver si ya está. No podrás crear otro objetivo hasta que vuelvas a iniciar sesión",
+    "createUnknownMessage": "Actualiza los objetivos para ver si ya está. Después podrás crear otro",
+    "createCheckMessage": "Tus objetivos están actualizados. Mira si ya está antes de volver a crearlo",
     "helper": "Reservas internas asignadas por finalidad",
     "tabArchived": "Archivados",
     "loading": "Cargando objetivos",
@@ -3910,11 +3923,12 @@
     "currency": "Moneda",
     "profileCurrency": "Moneda de tu perfil",
     "notSet": "Sin definir",
+    "createAnother": "Crear otro objetivo",
     "edit": "Editar detalles",
     "confirm": "Confirmar y crear",
     "creating": "Creando objetivo",
     "unknownTitle": "Puede que se haya creado el objetivo",
-    "unknownMessage": "No se volverá a enviar desde aquí, para que no lo tengas dos veces",
+    "unknownMessage": "Si vuelves a enviar los mismos datos, podrías tener el objetivo dos veces",
     "reconciling": "Actualizando tus objetivos…",
     "refreshFailed": "No se pudieron actualizar los objetivos, así que aún no se sabe si se creó",
     "reviewGoals": "Tus objetivos están actualizados. Mira allí si se creó",
@@ -3934,8 +3948,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Tu acceso cambió antes de que se pudiera crear este objetivo",
       "mfa": "Completa la autenticación multifactor antes de crear un objetivo",
-      "cancelled": "La creación se canceló antes de enviar la solicitud. No se creó ningún objetivo",
-      "general": "No se pudo crear el objetivo. Revisa los detalles o vuelve a Objetivos"
+      "cancelled": "Este objetivo no se envió. Puedes intentarlo de nuevo",
+      "general": "No se pudo crear el objetivo. Revisa los detalles o vuelve a Objetivos",
+      "arrived": "Este objetivo no se envió. En tus objetivos hay ahora uno con el mismo nombre que el que se quedó sin respuesta. Mira allí antes de enviar este"
     },
     "fieldErrors": {
       "name": "Introduce un nombre de hasta 100 caracteres.",
@@ -4236,6 +4251,7 @@
     "review": "Revisar cartera",
     "reviewTitle": "Revisar creación",
     "reviewHelper": "Comprueba estos datos antes de crear la cartera",
+    "createAnother": "Crear otra cartera",
     "edit": "Editar",
     "confirm": "Crear cartera",
     "creating": "Creando cartera",
@@ -4245,7 +4261,7 @@
     "detailUnavailableMessage": "Se creó la cartera {{id}}, pero todavía no se pudieron verificar sus detalles",
     "retryDetail": "Reintentar detalles",
     "unknownTitle": "Puede que se haya creado la cartera",
-    "unknownMessage": "No podrás crear otra cartera hasta que vuelvas a iniciar sesión",
+    "unknownMessage": "Si vuelves a enviar los mismos datos, podrías tener la cartera dos veces",
     "reconciling": "Actualizando tus carteras…",
     "refreshFailed": "No se pudieron actualizar las carteras, así que aún no se sabe si se creó",
     "noInference": "Tus carteras están actualizadas. Mira allí si se creó. Una con el mismo nombre puede ser una que ya tenías",
@@ -4266,7 +4282,8 @@
       "cancelled": "La creación se canceló antes del envío",
       "unknown": "No se sabe si se creó la cartera",
       "request": "No se pudo crear con estos datos",
-      "general": "No se pudo crear la cartera"
+      "general": "No se pudo crear la cartera",
+      "arrived": "Esta cartera no se envió. En tus carteras hay ahora una con el mismo nombre que la que se quedó sin respuesta. Mira allí antes de enviar esta"
     }
   },
   "portfolioSettings": {

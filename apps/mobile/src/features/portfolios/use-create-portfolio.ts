@@ -1,15 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { LostCreateArrivedError } from '@/lib/api/lost-create'
+import { useLostCreate } from '@/lib/api/use-lost-create'
 
-import { createPortfolioWriteEndpoint, portfolioCreateWriteSchema, type PortfolioCreateWrite } from './portfolios-contract'
+import { createPortfolioWriteEndpoint, portfolioCreateWriteSchema, portfoliosEndpoint, type PortfolioCreateWrite, type PortfoliosResponseDto } from './portfolios-contract'
 import { aggregatePortfolioDashboardPrefix, portfolioCreateUnknownKey, portfoliosKey } from './query-keys'
 
-export type PortfolioCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'unknown' | 'request' | 'general'
-export type PortfolioCreateUnknown = Readonly<{ payload: Readonly<PortfolioCreateWrite> }>
+export type PortfolioCreateFailure = 'validation' | 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'unknown' | 'arrived' | 'request' | 'general'
 
 const activeCreates = new WeakMap<object, Set<number>>()
 const locksFor = (client: object) => {
@@ -19,6 +20,7 @@ const locksFor = (client: object) => {
 }
 
 export function classifyPortfolioCreateFailure(error: unknown): PortfolioCreateFailure {
+  if (error instanceof LostCreateArrivedError) return 'arrived'
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
   if (error.code === 'demo-forbidden') return 'demo'
   if (error.code === 'household-read-only') return 'read-only'
@@ -31,27 +33,42 @@ export function classifyPortfolioCreateFailure(error: unknown): PortfolioCreateF
   return 'general'
 }
 
+/** A portfolio whose create got no answer. */
+export function useLostPortfolio() {
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useLostPortfolio requires an authenticated runtime')
+  const queryClient = useQueryClient()
+  const { apiClient, epochId } = runtime
+  useEffect(() => {
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'portfolio-create' && query.queryKey[2] === 'unknown-outcome' && query.queryKey[1] !== epochId })
+  }, [queryClient, epochId])
+  return useLostCreate<PortfolioCreateWrite, PortfoliosResponseDto>({
+    blockedKey: portfolioCreateUnknownKey(epochId),
+    listKey: portfoliosKey(epochId),
+    read: () => apiClient.read(portfoliosEndpoint),
+    nameOf: ({ name }) => name,
+    entries: ({ portfolios }) => portfolios.map(({ name, portfolioKey }) => ({ id: portfolioKey, name })),
+  })
+}
+
 export function useCreatePortfolio() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreatePortfolio requires an authenticated runtime')
   const queryClient = useQueryClient()
-  const unknownKey = portfolioCreateUnknownKey(runtime.epochId)
-  const unknown = useQuery<PortfolioCreateUnknown | null>({ queryKey: unknownKey, queryFn: async () => null, enabled: false, gcTime: Infinity })
-  useEffect(() => {
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === 'portfolio-create' && query.queryKey[2] === 'unknown-outcome' && query.queryKey[1] !== runtime.epochId })
-  }, [queryClient, runtime.epochId])
+  const lost = useLostPortfolio()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: async (input: PortfolioCreateWrite) => {
       const locks = locksFor(queryClient)
       if (locks.has(runtime.epochId)) throw new Error('Portfolio creation is already pending.')
-      if (queryClient.getQueryData(unknownKey)) throw new ApiError('network')
+      if (lost.isBlocked()) throw new ApiError('network')
       const payload = Object.freeze(portfolioCreateWriteSchema.parse(input))
       locks.add(runtime.epochId)
       try {
+        await lost.beforeCreate()
         try {
-          return await runtime.apiClient.write(createPortfolioWriteEndpoint, {
+          const created = await runtime.apiClient.write(createPortfolioWriteEndpoint, {
             body: payload,
             commit: () => { void Promise.all([
               queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true }),
@@ -59,8 +76,10 @@ export function useCreatePortfolio() {
               queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
             ]) },
           })
+          lost.answered(created.portfolioId)
+          return created
         } catch (error) {
-          if (classifyPortfolioCreateFailure(error) === 'unknown') queryClient.setQueryData(unknownKey, Object.freeze({ payload }))
+          if (classifyPortfolioCreateFailure(error) === 'unknown') lost.block(payload)
           throw error
         }
       } finally { locks.delete(runtime.epochId) }
@@ -70,5 +89,5 @@ export function useCreatePortfolio() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownOutcome: unknown.data ?? null }
+  return { ...mutation, unknownOutcome: lost.blocked, getUnknown: lost.getBlocked, checkPortfolios: lost.checkList, createAnother: lost.createAnother }
 }

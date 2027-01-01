@@ -103,6 +103,7 @@
     "home": "Go home"
   },
   "common": {
+    "mayHaveTwice": "If you send the same one again, you may have it twice",
     "next": "Next",
     "save": "Save",
     "back": "Back",
@@ -845,6 +846,12 @@
     "creating": "Creating account",
     "unknownTitle": "Check your accounts first",
     "unknownMessage": "If you send the same details again, you could have the account twice. One with the same name may be one you already had.",
+    "accountsRead": {
+      "reading": "Refreshing your accounts…",
+      "failed": "Your accounts could not be refreshed, so it still isn't known whether the account was created.",
+      "found": "Your accounts are up to date. One of them has this name.",
+      "none": "Your accounts are up to date. None of them has this name."
+    },
     "checkAccounts": "Check accounts",
     "createAnother": "Create another account",
     "unavailable": "Unavailable",
@@ -852,12 +859,13 @@
       "fields": "Enter a name of 1–100 characters, choose a currency, and enter a balance within the supported limit."
     },
     "errors": {
+      "arrived": "This account wasn't sent. One with the same name as the account that got no answer is now in your accounts. Look there before you send this one.",
       "validation": "The server did not accept these values. Edit the details and review them again.",
       "demo": "Demo profiles are read-only. No account was created.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You do not currently have access to create an account.",
       "mfa": "Additional verification is required before an account can be created.",
-      "cancelled": "Account creation was cancelled before it was sent. No account was created.",
+      "cancelled": "This account wasn't sent. You can try again.",
       "unknown": "It isn't known whether the account was created.",
       "general": "The account could not be created. Review the details before trying again."
     },
@@ -2346,6 +2354,7 @@
     "review": "Review category",
     "reviewTitle": "Review and confirm",
     "reviewHelper": "Check the frozen category details before creating it.",
+    "createAnother": "Create another category",
     "editForm": "Edit details",
     "confirm": "Confirm category",
     "saving": "Saving…",
@@ -2369,6 +2378,7 @@
       "access-transition": "Access is changing."
     },
     "failures": {
+      "arrived": "This category wasn't sent. One with the same name as the category that got no answer is now in your categories. Look there before you send this one.",
       "validation": "The category details are invalid.",
       "demo": "Demo profiles are read-only. No category changed.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3496,6 +3506,7 @@
     "inventoryErrorTitle": "Could not load budget inventory",
     "inventoryErrorMessage": "Refresh the budget list before creating a budget",
     "step": "Step {{current}} of {{total}}",
+    "edit": "Edit details",
     "back": "Back to Budgets",
     "previous": "Previous",
     "continue": "Continue",
@@ -3544,6 +3555,7 @@
       "safety": "Creation is submitted once. This app will not retry or assume success if the result is uncertain"
     },
     "failures": {
+      "arrived": "This budget wasn't sent. There is a new one in your budgets, which may be the one that got no answer. Look there before you send this one",
       "unknown": "It isn't known whether the budget was created. Checking your budgets now",
       "demo": "Demo profiles are read-only. No budget was created",
       "read-only": "$t(common.householdReadOnly)",
@@ -3554,7 +3566,7 @@
     "unknown": {
       "title": "The budget may have been created",
       "message": "The outcome cannot be determined. Review the refreshed candidates without treating any as proof of success",
-      "refreshFailed": "Your budgets could not be refreshed. Look at them before you create another one",
+      "refreshFailed": "Your budgets could not be refreshed, so it still isn't known whether the budget was created",
       "count": {
         "zero": "No new budget was found",
         "one": "One new budget was found",
@@ -3785,7 +3797,8 @@
     "previewVacation": "Vacation",
     "previewTaxes": "Taxes",
     "createUnknownTitle": "The goal may have been created",
-    "createUnknownMessage": "Refresh your goals to see whether it's there. You can't create another goal until you sign in again",
+    "createUnknownMessage": "Refresh your goals to see whether it's there. After that you can create another one",
+    "createCheckMessage": "Your goals are up to date. Look whether it's there before you create it again",
     "helper": "Internal reserves allocated by purpose",
     "tabArchived": "Archived",
     "loading": "Loading goals",
@@ -3910,11 +3923,12 @@
     "currency": "Currency",
     "profileCurrency": "Your profile currency",
     "notSet": "Not set",
+    "createAnother": "Create another goal",
     "edit": "Edit details",
     "confirm": "Confirm and create",
     "creating": "Creating goal",
     "unknownTitle": "The goal may have been created",
-    "unknownMessage": "It won't be sent again from here, so that you don't get it twice",
+    "unknownMessage": "If you send the same details again, you could have the goal twice",
     "reconciling": "Refreshing your goals…",
     "refreshFailed": "Your goals could not be refreshed, so it still isn't known whether it was created",
     "reviewGoals": "Your goals are up to date. Look there to see whether it was created",
@@ -3934,8 +3948,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this goal could be created",
       "mfa": "Complete multi-factor authentication before creating a goal",
-      "cancelled": "Creation was cancelled before the request was sent. No goal was created",
-      "general": "The goal could not be created. Review your details or return to Goals"
+      "cancelled": "This goal wasn't sent. You can try again",
+      "general": "The goal could not be created. Review your details or return to Goals",
+      "arrived": "This goal wasn't sent. One with the same name as the goal that got no answer is now in your goals. Look there before you send this one"
     },
     "fieldErrors": {
       "name": "Enter a name up to 100 characters.",
@@ -4236,6 +4251,7 @@
     "review": "Review portfolio",
     "reviewTitle": "Review creation",
     "reviewHelper": "Check these details before creating the portfolio",
+    "createAnother": "Create another portfolio",
     "edit": "Edit",
     "confirm": "Create portfolio",
     "creating": "Creating portfolio",
@@ -4245,7 +4261,7 @@
     "detailUnavailableMessage": "Portfolio {{id}} was created, but its details could not be verified yet",
     "retryDetail": "Retry details",
     "unknownTitle": "The portfolio may have been created",
-    "unknownMessage": "You can't create another portfolio until you sign in again",
+    "unknownMessage": "If you send the same details again, you could have the portfolio twice",
     "reconciling": "Refreshing your portfolios…",
     "refreshFailed": "Your portfolios could not be refreshed, so it still isn't known whether it was created",
     "noInference": "Your portfolios are up to date. Look there to see whether it was created. One with the same name may be one you already had",
@@ -4266,7 +4282,8 @@
       "cancelled": "Creation was cancelled before it was sent",
       "unknown": "It isn't known whether the portfolio was created",
       "request": "The portfolio could not be created with these details",
-      "general": "Could not create the portfolio"
+      "general": "Could not create the portfolio",
+      "arrived": "This portfolio wasn't sent. One with the same name as the portfolio that got no answer is now in your portfolios. Look there before you send this one"
     }
   },
   "portfolioSettings": {

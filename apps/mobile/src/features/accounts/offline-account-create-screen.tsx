@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 
@@ -37,8 +37,11 @@ import type { OfflineAccountCreateFailure, OfflineAccountUnknownGuard } from './
 
 export type OfflineAccountCreateScreenProps = {
   currencies: readonly AccountCurrencyDto[]
+  /** Set while there are no currencies, which a form that opens on an account without an answer can lack. */
+  currencyStatus?: 'loading' | 'error'
   institutionStatus?: 'loading' | 'error'
-  onRetryInstitutions?: () => void | Promise<void>
+  /** Loads the currencies and the banks again. */
+  onRetryOptions?: () => void | Promise<void>
   institutions: readonly AccountFinancialInstitutionDto[]
   pending: boolean
   quickAdd?: boolean
@@ -49,13 +52,17 @@ export type OfflineAccountCreateScreenProps = {
   onBack: () => void
   onConfirm: (payload: OfflineAccountPayload, next?: 'transaction') => Promise<OfflineAccountCreateFailure | null>
   onCheckAccounts: () => Promise<void>
+  /** Reads the accounts after one got no answer: whether one has this name, or a rejection when they can't be read. */
+  onReadAccounts: (name: string) => Promise<boolean>
+  /** The person saw what was read, and goes on to another account. */
   onCreateAnother: () => void
 }
 
 export function OfflineAccountCreateScreen({
   currencies,
+  currencyStatus,
   institutionStatus,
-  onRetryInstitutions,
+  onRetryOptions,
   institutions,
   pending,
   quickAdd = false,
@@ -65,6 +72,7 @@ export function OfflineAccountCreateScreen({
   onBack,
   onConfirm,
   onCheckAccounts,
+  onReadAccounts,
   onCreateAnother,
 }: OfflineAccountCreateScreenProps) {
   const formatMoney = useFormatMoney()
@@ -82,6 +90,8 @@ export function OfflineAccountCreateScreen({
   const [phase, setPhase] = useState<'form' | 'review' | 'unknown'>(initial ? 'unknown' : 'form')
   const [addingTransaction, setAddingTransaction] = useState(false)
   const [failure, setFailure, turn] = useRefusal<OfflineAccountCreateFailure>()
+  // After an account without an answer: nothing can be created until the accounts have been read.
+  const [accountsRead, setAccountsRead] = useState<'reading' | 'failed' | 'found' | 'none'>('reading')
   const [institutionQuery, setInstitutionQuery] = useState('')
   const [institutionOpen, setInstitutionOpen] = useState(false)
   // The defaults can change under an open form (the account list refreshes), so what it opened with is kept.
@@ -129,18 +139,24 @@ export function OfflineAccountCreateScreen({
     setFailure(null)
     setAddingTransaction(addTransaction)
     const result = await (addTransaction ? onConfirm(reviewed, 'transaction') : onConfirm(reviewed))
-    if (result === 'unknown') setPhase('unknown')
+    if (result === 'unknown') {
+      setAccountsRead('reading')
+      setPhase('unknown')
+    }
     setFailure(result)
   }
 
+  const readAccounts = async (name: string) => onReadAccounts(name).then((found) => setAccountsRead(found ? 'found' : 'none'), () => setAccountsRead('failed'))
+  useEffect(() => {
+    if (phase === 'unknown' && reviewed) void readAccounts(reviewed.name)
+    // Once for each account without an answer; after that the person tries again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
+
+  // Back to the form with what was typed: the account may not be there, and has to be sent again.
   const createAnother = () => {
     onCreateAnother()
     setOpened({ name: defaultName, currencyId: defaultCurrencyId })
-    setName(defaultName)
-    setBalance('')
-    setCurrencyId(defaultCurrencyId)
-    setInstitutionId(null)
-    setInstitutionQuery('')
     setReviewed(null)
     setFailure(null)
     setPhase('form')
@@ -151,8 +167,10 @@ export function OfflineAccountCreateScreen({
   // keeps the ✓ disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
   const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.openingBalanceError') : null
-  const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
+  const currencyError = currencyId !== null && currencyStatus === undefined && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
+  // The lost account turned up just before this one was sent. Looking at the details again comes before sending.
+  const arrived = failure === 'arrived'
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
@@ -160,7 +178,7 @@ export function OfflineAccountCreateScreen({
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={editing ? stageReview : phase === 'review' && !allowAddTransaction ? () => void confirm() : undefined}
+        onSave={editing ? stageReview : phase === 'review' && !allowAddTransaction && !arrived ? () => void confirm() : undefined}
         saveDisabled={editing ? !formReady || pending : pending}
         next={editing}
         saveLabel={editing ? t('offlineAccount.review') : pending ? t('offlineAccount.creating') : t('offlineAccount.confirm')}
@@ -209,7 +227,7 @@ export function OfflineAccountCreateScreen({
               />
               <FormSelectRow
                 key="currency"
-                disabled={pending}
+                disabled={pending || currencyStatus !== undefined}
                 error={currencyError}
                 label={t('offlineAccount.currency')}
                 onChange={(value) => setCurrencyId(value)}
@@ -219,12 +237,19 @@ export function OfflineAccountCreateScreen({
                 value={currencyId}
               />
             </FormGroup>
-            {institutionStatus === 'loading' ? (
+            {currencyStatus === 'loading' ? (
+              <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('offlineAccount.loading')}</UiText>
+            ) : currencyStatus === 'error' ? (
+              <Notice
+                message={t('offlineAccount.optionsError')}
+                action={onRetryOptions ? <Button label={t('common.retry')} onPress={onRetryOptions} size="sm" variant="outline" /> : undefined}
+              />
+            ) : institutionStatus === 'loading' ? (
               <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('offlineAccount.institutionsLoading')}</UiText>
             ) : institutionStatus === 'error' ? (
               <Notice
                 message={t('offlineAccount.institutionsError')}
-                action={onRetryInstitutions ? <Button label={t('common.retry')} onPress={onRetryInstitutions} size="sm" variant="outline" /> : undefined}
+                action={onRetryOptions ? <Button label={t('common.retry')} onPress={onRetryOptions} size="sm" variant="outline" /> : undefined}
               />
             ) : null}
             <InstitutionSheet
@@ -255,9 +280,17 @@ export function OfflineAccountCreateScreen({
                 <UiText variant="bodyStrong">{t('offlineAccount.unknownTitle')}</UiText>
                 <FormNotice tone="destructive">{t('offlineAccount.unknownMessage')}</FormNotice>
               </View>
+              <UiText accessibilityLiveRegion="polite" tone="muted" variant="meta">{t(`offlineAccount.accountsRead.${accountsRead}`)}</UiText>
               <View style={styles.actions}>
                 <Button disabled={pending} label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} />
-                <Button disabled={pending} label={t('offlineAccount.createAnother')} onPress={createAnother} variant="secondary" />
+                {accountsRead === 'found' || accountsRead === 'none' ? <Button disabled={pending} label={t('offlineAccount.createAnother')} onPress={createAnother} variant="secondary" />
+                  : accountsRead === 'failed' ? <Button disabled={pending} label={t('common.retry')} onPress={() => { setAccountsRead('reading'); void readAccounts(reviewed.name) }} variant="secondary" /> : null}
+              </View>
+            </> : arrived ? <>
+              <UiText tone="muted" variant="meta">{t('common.mayHaveTwice')}</UiText>
+              <View style={styles.actions}>
+                <Button disabled={pending} label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} />
+                <Button disabled={pending} label={t('offlineAccount.edit')} onPress={() => { setPhase('form'); setFailure(null) }} variant="secondary" />
               </View>
             </> : allowAddTransaction ? (
               <View style={styles.context}>

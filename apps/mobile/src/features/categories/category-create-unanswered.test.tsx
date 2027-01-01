@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -7,6 +7,7 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { CategoryCreateRoute } from './category-manage-route'
 import { categoriesKey } from './use-categories'
+import { categoryEditUnknownKey } from './use-category-write'
 
 const category = (categoryKey: number, name: string) => ({ categoryKey, name, textColor: '#FFFFFF', bgColor: '#2563EB', icon: 'folder', isSystemCategory: false, childCategory: [] })
 const before = { categories: [category(1, 'Food')] }
@@ -22,6 +23,8 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   return { useProductRuntime: () => value }
 })
 
+const ANOTHER = { name: 'Create another category' }
+const ARRIVED = /^This category wasn't sent\. One with the same name/
 const UP_TO_DATE = /^Your categories are up to date\. Check whether the new one is there/
 
 const setup = async () => {
@@ -34,7 +37,15 @@ const setup = async () => {
     await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm category' }))
   }
-  /** Loses the answer to the first "Travel", and opens the form again once the list was read. */
+  /** Opens the form on the one without an answer and goes on to another, for which everything is still filled in. */
+  const another = async () => {
+    const view = await open()
+    await waitFor(() => expect(view.getByRole('button', ANOTHER)).toBeOnTheScreen())
+    await fireEvent.press(view.getByRole('button', ANOTHER))
+    expect(view.getByLabelText('Name').props.value).toBe('Travel')
+    return view
+  }
+  /** Loses the answer to the first "Travel", closes the form, opens it again and goes on to another. */
   const loseFirst = async () => {
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
     const view = await open()
@@ -42,9 +53,9 @@ const setup = async () => {
     await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
     expect(view.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
     await view.unmount()
-    return open()
+    return another()
   }
-  return { client, create, loseFirst, open }
+  return { another, client, create, loseFirst, open }
 }
 
 describe('creating a category after one without an answer', () => {
@@ -73,19 +84,78 @@ describe('creating a category after one without an answer', () => {
     await view.unmount()
     const again = await open()
     await waitFor(() => expect(again.getByText(/^Your categories could not be refreshed/)).toBeOnTheScreen())
+    expect(again.queryByRole('button', ANOTHER)).toBeNull()
     expect(again.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
     client.clear()
   })
 
-  it('sends no second one when the lost request arrived after the list was read', async () => {
+  it('shows the one without an answer again when the form was closed before the list was read, or after', async () => {
+    const { another, client, create, open } = await setup()
+    let answer: (categories: typeof arrived) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockResolvedValue(arrived)
+    const closed = await open()
+    await fireEvent.changeText(closed.getByLabelText('Color'), '#AA0000')
+    await create(closed, 'Travel')
+    await waitFor(() => expect(closed.getByText(/^Refreshing your categories/)).toBeOnTheScreen())
+    expect(closed.queryByRole('button', ANOTHER)).toBeNull()
+    await closed.unmount()
+    await act(async () => { answer(arrived) })
+    const read = await open()
+    await waitFor(() => expect(read.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    expect(read.queryByRole('button', { name: 'Confirm category' })).toBeNull()
+    await read.unmount()
+    const view = await another()
+    expect(view.getByLabelText('Color').props.value).toBe('#AA0000')
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
+  it('shows the one without an answer when that is only known after the form was opened again, and keeps the second one', async () => {
+    const { client, create, open } = await setup()
+    let lose: (error: Error) => void = () => undefined
+    mockWrite.mockImplementationOnce(() => new Promise((_, reject) => { lose = reject }))
+    const closed = await open()
+    await create(closed, 'Travel')
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await closed.unmount()
+    const form = await open()
+    await fireEvent.changeText(form.getByLabelText('Name'), 'Books')
+    await fireEvent.press(form.getByRole('button', { name: 'Review category' }))
+    await act(async () => { lose(new ApiError('network')) })
+    await waitFor(() => expect(form.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    expect(form.getByLabelText('Name: Travel')).toBeOnTheScreen()
+    await fireEvent.press(form.getByRole('button', ANOTHER))
+    expect(form.getByLabelText('Name').props.value).toBe('Books')
+    client.clear()
+  })
+
+  it('reads the list and sends, when it was an edit elsewhere that got no answer, and says so when it cannot', async () => {
+    const { client, create, open } = await setup()
+    const form = await open()
+    await act(async () => { client.setQueryData(categoryEditUnknownKey(3), { type: 'edit', categoryId: 5, payload: { countsAsSpending: false } }) })
+    mockRead.mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(before)
+    await create(form, 'Travel')
+    await waitFor(() => expect(form.getByText(/^It isn't known whether the category was saved/)).toBeOnTheScreen())
+    expect(mockWrite).not.toHaveBeenCalled()
+    await fireEvent.press(form.getByRole('button', { name: 'Confirm category' }))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    client.clear()
+  })
+
+  it('sends nothing when the lost request arrived after the list was read, says so, and keeps what was typed', async () => {
     const { client, create, loseFirst } = await setup()
     const view = await loseFirst()
     mockRead.mockResolvedValue(arrived)
-    await create(view, 'Travel')
-    await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
+    await create(view, 'Rent')
+    await waitFor(() => expect(view.getByText(ARRIVED)).toBeOnTheScreen())
+    expect(view.queryByText(UP_TO_DATE)).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Confirm category' })).not.toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Back to Categories' })).toBeOnTheScreen()
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(client.getQueryData(categoriesKey(3))).toEqual(arrived)
-    await view.unmount()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    expect(view.getByLabelText('Name').props.value).toBe('Rent')
     client.clear()
   })
 
@@ -100,14 +170,14 @@ describe('creating a category after one without an answer', () => {
   })
 
   it('lets a second one with the same name be made on purpose, once the person was told', async () => {
-    const { client, create, loseFirst, open } = await setup()
+    const { client, create, loseFirst } = await setup()
     const view = await loseFirst()
     mockRead.mockResolvedValue(arrived)
     await create(view, 'Travel')
-    await waitFor(() => expect(view.getByText(UP_TO_DATE)).toBeOnTheScreen())
-    await view.unmount()
-    const again = await open()
-    await create(again, 'Travel')
+    await waitFor(() => expect(view.getByText(ARRIVED)).toBeOnTheScreen())
+    expect(view.getByText('If you send the same one again, you may have it twice')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await create(view, 'Travel')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
     client.clear()
   })

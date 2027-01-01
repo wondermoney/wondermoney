@@ -1,5 +1,5 @@
 import { useRoute, useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
@@ -14,9 +14,9 @@ import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
 import { BudgetFailure, BudgetLoading } from './budgets-screen'
-import { newBudgetCandidates } from './budget-create-model'
-import { budgetInventoryEndpoint, budgetsEndpoint, createBudgetDetailEndpoint, createBudgetMonthEndpoint, type BudgetCreateWrite } from './budgets-contract'
-import { budgetDetailKey, budgetInventoryKey, budgetMonthKey, budgetsKey, firstBudgetVisitKey } from './query-keys'
+import type { BudgetDraft } from './budget-create-model'
+import { budgetsEndpoint, createBudgetDetailEndpoint, createBudgetMonthEndpoint, type BudgetCreateWrite } from './budgets-contract'
+import { budgetDetailKey, budgetMonthKey, budgetsKey, firstBudgetVisitKey } from './query-keys'
 import { classifyCreateBudgetFailure, useCreateBudget, type CreateBudgetFailure } from './use-create-budget'
 import { useBudgetInventory } from './use-budget-inventory'
 
@@ -34,20 +34,31 @@ export function BudgetCreateRoute() {
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const router = useRouter()
   const visit = useRoute().key
-  const [failure, setFailure] = useState<CreateBudgetFailure | null>(null)
-  const submissionGate = useRef(false)
-  const [generation, setGeneration] = useState(0)
+  const [failure, setFailure] = useState<CreateBudgetFailure | null>(mutation.lostBudget ? 'unknown' : null)
+  const submissionGate = useRef(mutation.lostBudget !== null)
+  // Opened again on a budget without an answer, before the budgets could be read.
+  const [resumed] = useState(mutation.lostBudget)
   const [candidates, setCandidates] = useState<readonly { id: number; name: string }[] | null>(null)
   const [reconciliationFailed, setReconciliationFailed] = useState(false)
   const guard = useDiscardGuard({ busy: mutation.isPending })
 
-  const submit = async (payload: BudgetCreateWrite) => {
+  // No other budget until this has worked.
+  const checkBudgets = async () => mutation.checkBudgets().then((found) => {
+    setCandidates(found)
+    setReconciliationFailed(false)
+  }, () => setReconciliationFailed(true))
+  useEffect(() => {
+    if (resumed) void checkBudgets()
+    // Once; after that the person tries again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumed])
+
+  const submit = async (payload: BudgetCreateWrite, draft: BudgetDraft) => {
     if (submissionGate.current || mutation.isPending || failure === 'unknown' || candidates !== null || reconciliationFailed) return
     submissionGate.current = true
     setFailure(null)
-    const before = new Set((inventory.data?.budgets ?? []).map((budget) => budget.budgetKey))
     try {
-      const response = await mutation.mutateAsync(payload)
+      const response = await mutation.mutateAsync({ draft, payload })
       guard.release()
       // A partner may have shared a budget before this member made their own. Keep the push
       // offer restricted to an empty inventory, also the fallback for older servers.
@@ -70,20 +81,11 @@ export function BudgetCreateRoute() {
       const kind = classifyCreateBudgetFailure(error)
       setFailure(kind)
       if (kind !== 'unknown') { submissionGate.current = false; return }
-      await Promise.allSettled([
-        queryClient.invalidateQueries({ queryKey: budgetInventoryKey(runtime.epochId) }),
-        queryClient.invalidateQueries({ queryKey: budgetsKey(runtime.epochId) }),
-      ])
-      const [inventoryResult, fullResult] = await Promise.allSettled([
-        queryClient.fetchQuery({ queryKey: budgetInventoryKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetInventoryEndpoint), staleTime: 0 }),
-        queryClient.fetchQuery({ queryKey: budgetsKey(runtime.epochId), queryFn: () => runtime.apiClient.read(budgetsEndpoint), staleTime: 0 }),
-      ])
-      if (inventoryResult.status === 'rejected' || fullResult.status === 'rejected') setReconciliationFailed(true)
-      else setCandidates(newBudgetCandidates(inventoryResult.value, before))
+      await checkBudgets()
     }
   }
   if (readOnly || demo) return <BudgetFailure title={t('budgetCreate.title')} message={t(demo ? 'budgetCreate.failures.demo' : 'budgetCreate.failures.read-only')} onBack={() => router.replace('/budgets')} palette={palette} />
   if (inventory.isLoading) return <BudgetLoading label={t('budgetCreate.inventoryLoading')} palette={palette} />
   if (!inventory.data && inventory.isError) return <BudgetFailure title={t('budgetCreate.inventoryErrorTitle')} message={t('budgetCreate.inventoryErrorMessage')} onRetry={async () => { await inventory.refetch() }} onBack={() => router.replace('/budgets')} palette={palette} />
-  return <BudgetCreateScreen key={generation} currency={currency} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onDirtyChange={guard.setDirty} onBack={() => void guard.leave(() => router.replace('/budgets'))} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />
+  return <BudgetCreateScreen currency={currency} draft={resumed?.draft} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onDirtyChange={guard.setDirty} onBack={() => void guard.leave(() => router.replace('/budgets'))} onSubmit={submit} onCheckAgain={checkBudgets} onCreateAnother={() => { mutation.createAnother(); submissionGate.current = false; setFailure(null); setCandidates(null) }} />
 }

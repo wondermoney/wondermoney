@@ -180,3 +180,5 @@ native-finances:
     - apps/mobile/src/app/(app)/loans/[loanId]/edit.tsx
     - apps/mobile/src/app/(app)/assets/[assetId]/edit.tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts

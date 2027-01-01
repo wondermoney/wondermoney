@@ -8,8 +8,9 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { classifyOfflineAccountCreateFailure, useCreateOfflineAccount } from './use-create-offline-account'
 
 const mockWrite = jest.fn()
+const mockRead = jest.fn()
 const mockBlockAccess = jest.fn()
-jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }) }))
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }) }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
 
@@ -87,7 +88,7 @@ describe('manual account creation safety', () => {
 
   it.each([
     new ApiError('network'), new ApiError('invalid-response'), new ApiError('cancelled', undefined, { writeDispatchState: 'post-dispatch' }), new ApiError('http', 500),
-  ])('gates an unknown outcome, preserves reviewed values, and requires explicit clearing (%s)', async (error) => {
+  ])('gates an unknown outcome, preserves reviewed values, and lifts the gate when the person goes on after the accounts were read (%s)', async (error) => {
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValueOnce(error)
     const hook = await renderHook(() => useCreateOfflineAccount(), { wrapper })
@@ -95,7 +96,12 @@ describe('manual account creation safety', () => {
     await waitFor(() => expect(hook.result.current.unknownGuard?.payload).toEqual(payload))
     await act(async () => { await expect(hook.result.current.mutateAsync(payload)).rejects.toMatchObject({ code: 'network' }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
-    await act(() => hook.result.current.clearUnknownGuard())
+    mockRead.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ accounts: [{ accountKey: 4, accountName: 'Cash' }] })
+    await act(async () => { await expect(hook.result.current.readAccounts('Cash')).rejects.toMatchObject({ code: 'network' }) })
+    expect(hook.result.current.unknownGuard).not.toBeNull()
+    await act(async () => { await expect(hook.result.current.readAccounts('Cash')).resolves.toBe(true) })
+    expect(hook.result.current.unknownGuard).not.toBeNull()
+    await act(async () => { hook.result.current.createAnother() })
     await waitFor(() => expect(hook.result.current.unknownGuard).toBeNull())
     await hook.unmount(); client.clear()
   })

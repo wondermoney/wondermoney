@@ -103,6 +103,7 @@
     "home": "Aller à l’accueil"
   },
   "common": {
+    "mayHaveTwice": "Si vous envoyez la même chose à nouveau, vous risquez de l’avoir en double",
     "next": "Suivant",
     "save": "Enregistrer",
     "back": "Retour",
@@ -845,6 +846,12 @@
     "creating": "Création du compte…",
     "unknownTitle": "Regardez d’abord vos comptes",
     "unknownMessage": "Si vous envoyez les mêmes informations une seconde fois, vous pourriez avoir ce compte en double. Un compte du même nom existait peut-être déjà.",
+    "accountsRead": {
+      "reading": "Actualisation de vos comptes…",
+      "failed": "Vos comptes n’ont pas pu être actualisés : on ne sait toujours pas si le compte a été créé.",
+      "found": "Vos comptes sont à jour. L’un d’eux porte ce nom.",
+      "none": "Vos comptes sont à jour. Aucun ne porte ce nom."
+    },
     "checkAccounts": "Consulter les comptes",
     "createAnother": "Créer un autre compte",
     "unavailable": "Indisponible",
@@ -852,12 +859,13 @@
       "fields": "Saisissez un nom de 1 à 100 caractères, choisissez une devise et saisissez un solde dans la limite acceptée."
     },
     "errors": {
+      "arrived": "Ce compte n’a pas été envoyé. Un compte du même nom que celui resté sans réponse figure maintenant parmi vos comptes. Regardez-le avant d’envoyer celui-ci.",
       "validation": "Le serveur n’a pas accepté ces valeurs. Modifiez les détails et vérifiez-les à nouveau.",
       "demo": "La démo est en lecture seule. Aucun compte n’a été créé.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez pas actuellement l’accès nécessaire pour créer un compte.",
       "mfa": "Une vérification supplémentaire est nécessaire avant de créer un compte.",
-      "cancelled": "La création du compte a été annulée avant l’envoi. Aucun compte n’a été créé.",
+      "cancelled": "Ce compte n’a pas été envoyé. Vous pouvez réessayer.",
       "unknown": "On ne sait pas si le compte a été créé.",
       "general": "Le compte n’a pas pu être créé. Vérifiez les détails avant de réessayer."
     },
@@ -2346,6 +2354,7 @@
     "review": "Vérifier la catégorie",
     "reviewTitle": "Vérifiez et confirmez",
     "reviewHelper": "Vérifiez les détails de la catégorie avant de la créer.",
+    "createAnother": "Créer une autre catégorie",
     "editForm": "Modifier les détails",
     "confirm": "Confirmer la catégorie",
     "saving": "Enregistrement…",
@@ -2369,6 +2378,7 @@
       "access-transition": "Changement d’accès en cours."
     },
     "failures": {
+      "arrived": "Cette catégorie n’a pas été envoyée. Vos catégories en comptent maintenant une du même nom que celle restée sans réponse. Regardez-les avant d’envoyer celle-ci.",
       "validation": "Les détails de la catégorie ne sont pas valides.",
       "demo": "La démo est en lecture seule. Aucune catégorie n’a été modifiée.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3496,6 +3506,7 @@
     "inventoryErrorTitle": "Vos budgets n’ont pas pu être chargés",
     "inventoryErrorMessage": "Actualisez la liste des budgets avant d’en créer un",
     "step": "Étape {{current}} sur {{total}}",
+    "edit": "Modifier les détails",
     "back": "Retour aux budgets",
     "previous": "Précédent",
     "continue": "Continuer",
@@ -3544,6 +3555,7 @@
       "safety": "La création est envoyée une seule fois. Si le résultat est incertain, l’application ne réessaie pas et ne considère pas la création comme réussie"
     },
     "failures": {
+      "arrived": "Ce budget n’a pas été envoyé. Il y a un nouveau budget parmi les vôtres, peut-être celui resté sans réponse. Regardez-le avant d’envoyer celui-ci",
       "unknown": "On ne sait pas si le budget a été créé. Vérification de vos budgets en cours",
       "demo": "La démo est en lecture seule. Aucun budget n’a été créé",
       "read-only": "$t(common.householdReadOnly)",
@@ -3554,7 +3566,7 @@
     "unknown": {
       "title": "Le budget a peut-être été créé",
       "message": "Le résultat ne peut pas être déterminé. Regardez les budgets actualisés, sans y voir une preuve de réussite",
-      "refreshFailed": "Vos budgets n’ont pas pu être actualisés. Regardez-les avant d’en créer un autre",
+      "refreshFailed": "Vos budgets n’ont pas pu être actualisés : on ne sait toujours pas si le budget a été créé",
       "count": {
         "zero": "Aucun nouveau budget n’a été trouvé",
         "one": "Un nouveau budget a été trouvé",
@@ -3785,7 +3797,8 @@
     "previewVacation": "Vacances",
     "previewTaxes": "Impôts",
     "createUnknownTitle": "L’objectif a peut-être été créé",
-    "createUnknownMessage": "Actualisez vos objectifs pour voir s’il y est. Vous ne pourrez créer un autre objectif qu’après vous être reconnecté",
+    "createUnknownMessage": "Actualisez vos objectifs pour voir s’il y est. Vous pourrez ensuite en créer un autre",
+    "createCheckMessage": "Vos objectifs sont à jour. Regardez s’il y est avant de le créer à nouveau",
     "helper": "Des réserves internes, chacune avec son but",
     "tabArchived": "Archivés",
     "loading": "Chargement des objectifs",
@@ -3910,11 +3923,12 @@
     "currency": "Devise",
     "profileCurrency": "Devise de votre profil",
     "notSet": "Non définie",
+    "createAnother": "Créer un autre objectif",
     "edit": "Modifier les détails",
     "confirm": "Confirmer et créer",
     "creating": "Création de l’objectif",
     "unknownTitle": "L’objectif a peut-être été créé",
-    "unknownMessage": "Il ne sera pas envoyé une seconde fois d’ici, pour que vous ne l’ayez pas en double",
+    "unknownMessage": "Si vous envoyez les mêmes informations une seconde fois, vous pourriez avoir cet objectif en double",
     "reconciling": "Actualisation de vos objectifs…",
     "refreshFailed": "Vos objectifs n’ont pas pu être actualisés : on ne sait toujours pas s’il a été créé",
     "reviewGoals": "Vos objectifs sont à jour. Regardez s’il y a été créé",
@@ -3934,8 +3948,9 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Votre accès a changé avant la création de cet objectif",
       "mfa": "Passez l’authentification à deux facteurs avant de créer un objectif",
-      "cancelled": "La création a été annulée avant l’envoi. Aucun objectif n’a été créé",
-      "general": "L’objectif n’a pas pu être créé. Vérifiez les détails ou revenez aux objectifs"
+      "cancelled": "Cet objectif n’a pas été envoyé. Vous pouvez réessayer",
+      "general": "L’objectif n’a pas pu être créé. Vérifiez les détails ou revenez aux objectifs",
+      "arrived": "Cet objectif n’a pas été envoyé. Vos objectifs en comptent maintenant un du même nom que celui resté sans réponse. Regardez-les avant d’envoyer celui-ci"
     },
     "fieldErrors": {
       "name": "Saisissez un nom de 100 caractères au maximum.",
@@ -4236,6 +4251,7 @@
     "review": "Vérifier le portefeuille",
     "reviewTitle": "Vérifiez avant de créer",
     "reviewHelper": "Vérifiez ces détails avant de créer le portefeuille",
+    "createAnother": "Créer un autre portefeuille",
     "edit": "Modifier",
     "confirm": "Créer un portefeuille",
     "creating": "Création du portefeuille",
@@ -4245,7 +4261,7 @@
     "detailUnavailableMessage": "Le portefeuille {{id}} a été créé, mais ses détails n’ont pas encore pu être vérifiés",
     "retryDetail": "Relire les détails",
     "unknownTitle": "Le portefeuille a peut-être été créé",
-    "unknownMessage": "Vous ne pourrez créer un autre portefeuille qu’après vous être reconnecté",
+    "unknownMessage": "Si vous envoyez les mêmes informations une seconde fois, vous pourriez avoir ce portefeuille en double",
     "reconciling": "Actualisation de vos portefeuilles…",
     "refreshFailed": "Vos portefeuilles n’ont pas pu être actualisés : on ne sait toujours pas s’il a été créé",
     "noInference": "Vos portefeuilles sont à jour. Regardez s’il y a été créé. Un portefeuille du même nom existait peut-être déjà",
@@ -4266,7 +4282,8 @@
       "cancelled": "La création a été annulée avant l’envoi",
       "unknown": "On ne sait pas si le portefeuille a été créé",
       "request": "Le portefeuille n’a pas pu être créé avec ces détails",
-      "general": "Le portefeuille n’a pas pu être créé"
+      "general": "Le portefeuille n’a pas pu être créé",
+      "arrived": "Ce portefeuille n’a pas été envoyé. Vos portefeuilles en comptent maintenant un du même nom que celui resté sans réponse. Regardez-les avant d’envoyer celui-ci"
     }
   },
   "portfolioSettings": {

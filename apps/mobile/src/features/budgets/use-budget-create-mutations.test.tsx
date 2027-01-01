@@ -18,7 +18,7 @@ describe('guarded budget creation mutations', () => {
     const { client, wrapper } = setup()
     mockWrite.mockImplementation(async (endpoint, options) => { expect(endpoint).toMatchObject({ method: 'POST', path: '/v1/budget' }); expect(Object.isFrozen(options.body)).toBe(true); expect(Object.isFrozen(options.body.incomes)).toBe(true); options.commit({ budgetKey: 9 }); return { budgetKey: 9 } })
     const hook = await renderHook(() => useCreateBudget(), { wrapper })
-    await act(async () => { await hook.result.current.mutateAsync({ houseHoldSize: 2, dependentsNum: 0, incomes: [{ name: 'Salary', amount: 1200, isRecurrent: true, recurrency: 'MONTHLY' }] }) })
+    await act(async () => { await hook.result.current.mutateAsync({ draft: { household: 2, dependents: 0, incomes: [], visibility: 'household' }, payload: { houseHoldSize: 2, dependentsNum: 0, incomes: [{ name: 'Salary', amount: 1200, isRecurrent: true, recurrency: 'MONTHLY' }] } }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(client.getMutationCache().getAll()[0].options.retry).toBe(false)
     await hook.unmount(); client.clear()

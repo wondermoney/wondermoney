@@ -1,4 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react-native'
+import { useEffect } from 'react'
 
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
@@ -10,7 +11,8 @@ const mockUseGoals = jest.fn()
 const mockPush = jest.fn()
 const mockMutation = { mutateAsync: jest.fn(), isGoalPending: jest.fn(() => false), clearGoalUnknown: jest.fn(), isGoalUnknown: jest.fn((_goalId: number) => false) }
 let mockUnknownGate: null | { payload: { name: string; targetAmount: number } } = null
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockUseEffect = useEffect
+jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockUseEffect(effect, [effect]), useRouter: () => ({ push: mockPush }) }))
 let capturedState: { status: string; data?: { goals: { goalId: number }[] } } | null = null
 let capturedViewGoal: ((goalId: number) => void) | null = null
 let capturedCreateGoal: (() => void) | null = null
@@ -19,7 +21,8 @@ let capturedRestoreGoal: ((goalId: number) => void) | null = null
 let capturedViewDebtStrategy: (() => void) | null = null
 jest.mock('./use-goals', () => ({ useGoals: (...args: unknown[]) => mockUseGoals(...args) }))
 jest.mock('./use-goal-mutations', () => ({ useGoalMutations: () => mockMutation }))
-jest.mock('./use-create-goal', () => ({ useGoalCreateUnknownGate: () => mockUnknownGate }))
+const mockReviewList = jest.fn()
+jest.mock('./use-create-goal', () => ({ useLostGoal: () => ({ needsReview: mockUnknownGate !== null, reviewList: mockReviewList }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
@@ -37,7 +40,7 @@ jest.mock('./goals-screen', () => ({
 }))
 
 describe('GoalsRoute', () => {
-  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset(); mockMutation.clearGoalUnknown.mockReset(); mockMutation.isGoalUnknown.mockReturnValue(false) })
+  beforeEach(() => { mockMembers.readOnly = false; mockUnknownGate = null; mockReviewList.mockReset().mockResolvedValue({ goals: [] }); mockPush.mockClear(); mockUseGoals.mockReset(); mockMutation.mutateAsync.mockReset(); mockMutation.clearGoalUnknown.mockReset(); mockMutation.isGoalUnknown.mockReturnValue(false) })
   it('keeps the list readable without creation or restoration for viewers', async () => {
     mockMembers.readOnly = true
     mockUseGoals.mockReturnValue({ data: { goals: [] }, isLoading: false, isAccessTransition: false })
@@ -77,7 +80,8 @@ describe('GoalsRoute', () => {
     const refetch = jest.fn()
     mockUseGoals.mockReturnValue({ refetch, error: null, isAccessTransition: false, isLoading: false, data: { goals: [] }, isRefreshFailure: false, isRefreshing: false })
     await render(<GoalsRoute />)
-    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mockReviewList).toHaveBeenCalledTimes(1))
+    expect(refetch).not.toHaveBeenCalled()
     capturedCreateGoal?.()
     expect(mockPush).not.toHaveBeenCalledWith('/goals/create')
   })
