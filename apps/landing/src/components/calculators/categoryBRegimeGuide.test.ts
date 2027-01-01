@@ -10,7 +10,7 @@ describe("simplified regime against organised accounting guide content", () => {
 		const guide = buildCategoryBGuide(lang)
 		expectTerms(guide.notes)
 		expectFigures(guide.flow)
-		expect(guide.notes).toHaveLength(9)
+		expect(guide.notes).toHaveLength(10)
 		expect(guide.formulas).toHaveLength(6)
 		expect(guide.operators).toHaveLength(guide.flow.length - 1)
 		const t = getTranslations(lang)
@@ -43,7 +43,13 @@ describe("simplified regime against organised accounting guide content", () => {
 		// The flow reads organised − simplified = difference, so the example must keep organised dearer.
 		expect(result.verdict).toBe("simplified")
 		expect(result.breakEvenExpensesCents).toBe(1_021_911)
-		expect(guide.values.threshold).toBe(euro(3_058_060))
-		expect(guide.values.specific).toBe(euro(458_709))
+		expect(guide.values.threshold).toBe(euro(3_162_020))
+		expect(guide.values.specific).toBe(euro(474_303))
+		expect(guide.values.year).toBe("2027")
+		// The note on the income year gives the 2026 figures.
+		const yearNote = guide.notes.find((note) => note.id === CATEGORY_B_GUIDE_IDS.incomeYear)
+		for (const figure of [euro(53_713), formatMoney(lang, 80_000, { decimals: 0 }), euro(644_556)]) {
+			expect(yearNote?.body).toContain(figure)
+		}
 	})
 })

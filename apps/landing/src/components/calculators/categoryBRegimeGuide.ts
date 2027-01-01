@@ -15,7 +15,6 @@ import {
   type CategoryBRegimeResult,
 } from "@/lib/calculators/categoryBRegime";
 import { formatLongDate } from "@/lib/calculators/retirementDateFormat";
-import { IRS_ANNUAL_TABLES_2026 } from "@/lib/calculators/irsAnnual";
 import { specificDeductionCents } from "@/lib/calculators/payroll";
 import { RECIBOS_VERDES_2026 } from "@/lib/calculators/recibosVerdes";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/numberFormat";
@@ -35,6 +34,7 @@ import {
 
 /** Stable ids of the notes the formulas link to: the same in every locale. */
 export const CATEGORY_B_GUIDE_IDS = {
+  incomeYear: "category-b-note-income-year",
   coefficient: "category-b-note-coefficient",
   contributions: "category-b-note-contributions",
   fifteen: "category-b-note-fifteen",
@@ -48,6 +48,7 @@ export const CATEGORY_B_GUIDE_IDS = {
 
 /** A 30 000 EUR professional at 0,75 with 3 000 EUR of expenses and a 1 000 EUR accountant. */
 export const CATEGORY_B_GUIDE_EXAMPLE: CategoryBRegimeInput = {
+  incomeYear: CATEGORY_B_REGIME_YEAR,
   revenue: 30_000,
   activity: "professional",
   expenses: 3_000,
@@ -82,11 +83,12 @@ export function buildCategoryBGuide(locale: Lang): CategoryBGuideContent {
   const example = CATEGORY_B_GUIDE_EXAMPLE;
   const result = categoryBGuideResult();
   const { simplified, organised } = result;
-  const rules = CATEGORY_B_RULES;
+  const rules = CATEGORY_B_RULES[example.incomeYear];
+  const rules2026 = CATEGORY_B_RULES[2026];
   const specific = specificDeductionCents(rules.iasCents, 0);
 
   const values = {
-    year: String(CATEGORY_B_REGIME_YEAR),
+    year: String(example.incomeYear),
     revenue: euro(example.revenue * 100, 0),
     expenses: euro(example.expenses * 100, 0),
     accountant: euro(example.accountant * 100, 0),
@@ -116,7 +118,10 @@ export function buildCategoryBGuide(locale: Lang): CategoryBGuideContent {
     maxBase: euro(rules.maximumBaseCents),
     limit: euro(rules.simplifiedLimitCents, 0),
     minimum: euro(RECIBOS_VERDES_2026.minimumCents, 0),
-    surchargeFrom: euro(IRS_ANNUAL_TABLES_2026.solidarity.fromCents, 0),
+    surchargeFrom: euro(rules.irs.solidarity.fromCents, 0),
+    ias2026: euro(rules2026.iasCents),
+    maxBase2026: euro(rules2026.maximumBaseCents),
+    surchargeFrom2026: euro(rules2026.irs.solidarity.fromCents, 0),
     reviewed: formatLongDate(locale, CATEGORY_B_REGIME_REVIEWED),
   };
 
@@ -181,6 +186,7 @@ export function buildCategoryBGuide(locale: Lang): CategoryBGuideContent {
     operators: ["−", "="],
     formulas,
     notes: [
+      note("incomeYear", ids.incomeYear),
       note("coefficient", ids.coefficient),
       note("contributions", ids.contributions),
       note("fifteen", ids.fifteen),

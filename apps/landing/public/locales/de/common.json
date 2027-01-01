@@ -8914,13 +8914,13 @@
       "payrollTitle": "Vergleich des monatlichen Steuerabzugs",
       "annualNote": "Der tatsächliche Steuerabzug bleibt in beiden Szenarien gleich. Eine negative Differenz senkt die Jahressteuer; die Erstattung hängt auch vom Abzug ab. Wählen Sie IRS Jovem in der Jahreserklärung.",
       "payrollNote": "Eine negative Differenz bedeutet weniger Steuerabzug und mehr Nettogehalt bei gleichen Sozialbeiträgen. Beantragen Sie IRS Jovem beim Arbeitgeber und nennen Sie das Einkommensjahr. Das ist eine Vorauszahlung, keine jährliche Steuerersparnis.",
-      "guideTitle": "IRS Jovem 2026",
-      "eligibility": "Bis 35 Jahre am 31. Dezember und in den ersten zehn gezählten Einkommensjahren: 100% steuerfrei in Jahr 1, 75% in Jahren 2–4, 50% in Jahren 5–7 und 25% in Jahren 8–10. Der Freibetrag selbst ist 2026 auf {{cap}} je Person begrenzt (55 × IAS). Die erstmalige Wahl setzt die Zählung nicht zurück.",
+      "guideTitle": "IRS Jovem 2026 und 2027",
+      "eligibility": "Bis 35 Jahre am 31. Dezember und in den ersten zehn gezählten Einkommensjahren: 100% steuerfrei in Jahr 1, 75% in Jahren 2–4, 50% in Jahren 5–7 und 25% in Jahren 8–10. Der Freibetrag selbst ist je Person auf {{cap}} für Einkünfte aus 2026 und auf {{cap2027}} für Einkünfte aus 2027 begrenzt (55 × IAS). Die erstmalige Wahl setzt die Zählung nicht zurück.",
       "annualMethod": "Jahressteuer: Steuerfreies Einkommen bestimmt weiterhin den Durchschnittssatz (Art. 12.º-B und 22.º). Ziehen Sie den spezifischen Abzug der Kategorie A vom steuerpflichtigen Anteil bis zu dessen Höhe ab. Wenden Sie den Satz auf steuerpflichtiges plus steuerfreies Einkommen nur auf das steuerpflichtige Einkommen an, danach die Steuerabzüge. Bei Zusammenveranlagung werden beide Personen vor der Teilung durch zwei einbezogen. Umfang: Ansässige auf dem Festland, nur Kategorie A, Einkommen 2026 mit Erklärung 2027.",
-      "payrollMethod": "Lohnabrechnung: Ermitteln Sie den effektiven Satz auf die gesamte Vergütung, auf zwei Prozent-Nachkommastellen gerundet, und wenden Sie ihn auf den nicht befreiten Anteil an. Der Freibetrag je voller Zahlung ist auf {{monthlyCap}} begrenzt (55 × IAS ÷ 14); der endgültige Abzug wird auf volle Euro abgerundet. Urlaubs- und Weihnachtsgeld werden getrennt besteuert, auch anteilig bei Zwölftelzahlungen. Umfang: regelmäßiger Lohn der Kategorie A von einem Arbeitgeber 2026 nach den Tabellen der gewählten Region; unregelmäßige Zahlungen, mehrere Arbeitgeber und die Sonderanpassung im November sind ausgeschlossen.",
+      "payrollMethod": "Lohnabrechnung: Ermitteln Sie den effektiven Satz auf die gesamte Vergütung, auf zwei Prozent-Nachkommastellen gerundet, und wenden Sie ihn auf den nicht befreiten Anteil an. Der Freibetrag je voller Zahlung ist 2026 auf {{monthlyCap}} und 2027 auf {{monthlyCap2027}} begrenzt (55 × IAS ÷ 14); der endgültige Abzug wird auf volle Euro abgerundet. Urlaubs- und Weihnachtsgeld werden getrennt besteuert, auch anteilig bei Zwölftelzahlungen. Umfang: regelmäßiger Lohn der Kategorie A von einem Arbeitgeber 2026 nach den Tabellen der gewählten Region; unregelmäßige Zahlungen, mehrere Arbeitgeber und die Sonderanpassung im November sind ausgeschlossen. Der Rechner bleibt bei 2026, bis die Steuerabzugstabellen für 2027 veröffentlicht sind.",
       "annualExample": "Beispiel: 25 Jahre, Einkommensjahr 5, {{gross}} brutto und {{ss}} Sozialbeiträge, ohne Unterhaltsberechtigte oder Steuerabzüge. Steuerfrei: {{exempt}}; spezifischer Abzug: {{specific}}; steuerpflichtig: {{taxable}}. Der Satz wird auf {{progression}} ermittelt. Jährliche IRS: {{young}}, gegenüber {{standard}} ohne IRS Jovem.",
       "payrollExample": "Beispiel: 25 Jahre, Einkommensjahr 2, ledig ohne Unterhaltsberechtigte, Festland, {{gross}} brutto × 14 ohne Essenszuschuss. Normaler monatlicher Abzug: {{standard}}. Der effektive Satz von {{rate}} gilt nach 75% Befreiung für {{taxable}}: IRS-Jovem-Abzug nach Abrundung {{young}}; netto {{net}}. Sozialbeiträge bleiben {{ss}}.",
-      "reviewed": "Regeln am {{date}} geprüft. Quellen: CIRS, AT-Anweisungen zum Steuerabzug und IRS-Jovem-Broschüre sowie IAS-Verordnung 2026.",
+      "reviewed": "Regeln am {{date}} geprüft, die Grenze für 2027 am {{date2027}}. Quellen: CIRS, AT-Anweisungen zum Steuerabzug und IRS-Jovem-Broschüre sowie IAS-Verordnungen 2026 und 2027.",
       "appLink": "Die Differenz in WonderMoney planen"
     },
     "cryptoTax": {
@@ -9251,6 +9251,7 @@
       "nextStepDescription": "Mit Recibos Verdes schwankt das Einkommen von Monat zu Monat. Erfassen Sie IRS, Sozialversicherung und Steuerberater in einem WonderMoney-Budget und sehen Sie, was jeden Monat bleibt.",
       "nextStepCta": "Ihr Freelancer-Budget planen",
       "fields": {
+        "incomeYear": "Einkommensjahr",
         "revenue": "Jahresumsatz ohne MwSt.",
         "activity": "Tätigkeit",
         "expenses": "Betriebsausgaben in e-fatura",
@@ -9329,6 +9330,8 @@
           "irs": "IRS",
           "socialSecurity": "Sozialversicherung"
         },
+        "incomeYearTerm": "Einkommensjahr",
+        "incomeYearBody": "Der Rechner nimmt die Regeln des gewählten Jahres. Dieser Leitfaden zeigt die von {{year}}. Für Einkünfte aus 2026 gelten die Tarifstufen dieses Jahres, der IAS von {{ias2026}}, der Solidaritätszuschlag über {{surchargeFrom2026}} und eine Bemessungsgrundlage der Sozialversicherung von höchstens {{maxBase2026}} im Monat.",
         "coefficientTerm": "Koeffizient",
         "coefficientBody": "Die vereinfachte Regelung besteuert einen festen Anteil des Umsatzes (CIRS Art. 31 Nr. 1): {{coefficient}} für die Berufe in der Tabelle des Art. 151, {{services}} für andere Dienstleistungen und {{sales}} für den Verkauf von Waren sowie Gastronomie- und Hotelleistungen. Im Jahr des Beginns der Tätigkeit und im folgenden sinken die Koeffizienten {{coefficient}} und {{services}} um 50 % bzw. 25 % (Nr. 10), sofern Sie in dem Jahr nicht auch Lohn- oder Renteneinkünfte haben. Die Kürzung gilt nicht, wenn Sie vor weniger als fünf Jahren eine Tätigkeit beendet haben (Nr. 11); der Rechner geht davon aus, dass das nicht der Fall ist.",
         "contributionsTerm": "Beiträge über 10 %",
@@ -9338,7 +9341,7 @@
         "organisedTerm": "Buchführung",
         "organisedBody": "Mit Buchführung (CIRS Art. 28 und 32) ist der steuerpflichtige Gewinn der Umsatz abzüglich der belegten Ausgaben, hier vereinfacht behandelt: ohne Abschreibungen und ohne weitere Anpassungen. Das Honorar des Steuerberaters ist ebenfalls eine Betriebsausgabe und mindert daher den Gewinn. Sie können sie bei Aufnahme der Tätigkeit oder bis Ende März für das laufende Jahr wählen.",
         "socialSecurityTerm": "Sozialversicherung",
-        "socialSecurityBody": "In der vereinfachten Regelung zahlen Selbstständige {{rate}} auf {{serviceShare}} der Dienstleistungen ({{goodsShare}} bei Verkauf, Gastronomie und Hotellerie), vierteljährlich erklärt: mindestens {{minimum}} im Monat, auf eine Bemessungsgrundlage von höchstens {{maxBase}} im Monat (Código Contributivo Art. 162 und 163). Der Rechner verteilt den Jahresumsatz gleichmäßig auf die Quartale. Mit Buchführung ist die monatliche Bemessungsgrundlage ein Zwölftel des steuerpflichtigen Gewinns, mindestens {{minBase}} (1,5 × IAS) und höchstens {{maxBase}}. Das Gesetz nimmt den Gewinn des Vorjahres; der Rechner verwendet näherungsweise den desselben Jahres. Nach der jährlichen Mitteilung können Sie stattdessen die vierteljährliche Erklärung beantragen (Art. 164 Nr. 3).",
+        "socialSecurityBody": "In der vereinfachten Regelung zahlen Selbstständige {{rate}} auf {{serviceShare}} der Dienstleistungen ({{goodsShare}} bei Verkauf, Gastronomie und Hotellerie), vierteljährlich erklärt: mindestens {{minimum}} im Monat, auf eine Bemessungsgrundlage von höchstens {{maxBase}} im Monat (Código Contributivo Art. 162 und 163). Der Rechner verteilt den Jahresumsatz gleichmäßig auf die Quartale. Mit Buchführung ist die monatliche Bemessungsgrundlage ein Zwölftel des steuerpflichtigen Gewinns, mindestens {{minBase}} und höchstens {{maxBase}}. Das Minimum beträgt 1,5 × IAS 2026, weil die Grundlage für 2027 im Oktober 2026 festgelegt wurde (Art. 163 Nr. 3). Das Gesetz nimmt den Gewinn des Vorjahres; der Rechner verwendet näherungsweise den desselben Jahres. Nach der jährlichen Mitteilung können Sie stattdessen die vierteljährliche Erklärung beantragen (Art. 164 Nr. 3).",
         "firstYearTerm": "Erstes Jahr",
         "firstYearBody": "Bei einer ersten Tätigkeit fallen bis zum ersten Tag des 12. Monats nach Beginn keine Beiträge an (Código Contributivo Art. 145): Der Rechner zählt im ersten Jahr keine und im zweiten ein volles Jahr, wie bei einem Beginn im Januar. Angestellte und Rentner können befreit sein oder weniger zahlen; das berücksichtigt der Rechner nicht.",
         "irsTerm": "IRS",
@@ -9352,10 +9355,12 @@
         "sourceArt28": "Portal das Finanças: CIRS Art. 28 (vereinfachte Regelung und Buchführung)",
         "sourceArt31": "Portal das Finanças: CIRS Art. 31 (Koeffizienten und 15-%-Regel)",
         "sourceArt32": "Portal das Finanças: CIRS Art. 32 (Gewinn mit Buchführung)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, Art. 92 (Tarifstufen, Solidaritätszuschlag und Existenzminimum 2027)",
         "sourceArt68": "Portal das Finanças: CIRS Art. 68 (IRS-Tarif)",
         "sourceArt70": "Portal das Finanças: CIRS Art. 70 (Existenzminimum)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (Art. 145, 162 und 163)",
         "sourceSocialSecurityGuide": "Segurança Social: Praxisleitfaden für Selbstständige",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS 2026)",
         "reviewed": "Regeln für Einkünfte {{year}}, geprüft am {{reviewed}}."
       }

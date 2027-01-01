@@ -114,6 +114,7 @@ items:
     source:
       title: "Portaria n.º 620-F/2026/1, art. 2.º"
       url: https://diariodarepublica.pt/dr/detalhe/portaria/620-f-2026-1208661867
+    relatedCalculator: toolFamilyAllowance
   - id: rendas
     section: housing
     title: "As rendas podem subir até 2,56 %"
