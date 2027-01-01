@@ -35,6 +35,8 @@ describe("llms.txt", () => {
 				toLocalizedPath("pageSelfHostedApps", locale),
 				toLocalizedPath("pageBestAppsPortugal", locale),
 				toLocalizedPath("pageBestAppsSpain", locale),
+				toLocalizedPath("pageBestAppsItaly", locale),
+				toLocalizedPath("pageBestAppsFrance", locale),
 				toLocalizedPath("pageYnabAlternatives", locale),
 				...getComparisonStaticPaths(locale).map(({ props }) => toLocalizedPath(props.routeId, locale)),
 				toToolsHubPath(locale),
