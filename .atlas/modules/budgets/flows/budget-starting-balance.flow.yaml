@@ -6,7 +6,7 @@ steps:
     do:
       - tap: { id: budget-row }
       - scroll: { to: Actions for Groceries }
-      - scroll: down
+      - scroll: { to: Dependents }
       - tap: Actions for Groceries
       - tap: Edit Groceries budget
       - scroll: { to: { id: budget-category-rollover } }
