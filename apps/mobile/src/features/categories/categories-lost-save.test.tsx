@@ -96,9 +96,10 @@ describe('the list of categories after a save without an answer', () => {
     const list = await open(<CategoriesRoute />)
     await fireEvent(list.getByRole('switch'), 'valueChange', false)
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    // What was saved first: until the write fails, nothing is paused and the button is still enabled.
+    await waitFor(() => expect(list.getByRole('switch').props.value).toBe(false))
     await waitFor(() => expect(list.getByRole('button', { name: 'Create category' })).toBeEnabled())
     expect(list.getByRole('switch')).toBeEnabled()
-    expect(list.getByRole('switch').props.value).toBe(false)
     client.clear()
   })
 
