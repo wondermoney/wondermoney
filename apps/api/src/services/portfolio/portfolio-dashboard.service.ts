@@ -648,7 +648,7 @@ export class PortfolioDashboardService {
       );
 
       if (!portfolio) {
-        throw new Error('Portfolio not found');
+        throw new NotFoundError('Portfolio not found');
       }
 
       if (portfolio.benchmarkSymbol) {
