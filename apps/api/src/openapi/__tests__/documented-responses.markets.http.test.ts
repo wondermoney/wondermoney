@@ -77,6 +77,13 @@ describe('the market data responses match the document', () => {
       call: (household) => markets.as(household.appuser).get('/v1/financial-markets/ticker/search?searchTerm=EXMP'),
       route: 'GET /v1/financial-markets/ticker/search',
     },
+    {
+      call: async (household) => {
+        const { asset } = await seedPortfolio(db.em(), household);
+        return markets.as(household.appuser).get(`/v1/financial-markets/ticker/known?symbol=${asset.symbol}`);
+      },
+      route: 'GET /v1/financial-markets/ticker/known',
+    },
     ticker('info'),
     {
       call: (household) => {

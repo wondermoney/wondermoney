@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { forwardRef, type InputHTMLAttributes, useState } from "react";
 
 import {
+  describeListing,
   getTickerAutocompleteItemKey,
+  type TickerAutocompleteItem,
   useTickerAutocomplete,
 } from "@/lib/hooks/use-ticker-autocomplete";
 import { cn } from "@/lib/utils";
@@ -14,16 +16,9 @@ import { getFinancialAssetLogo } from "@/lib/utils/financialAssetLogo";
 import { Input } from "./input";
 import { Text } from "./Typography";
 
-type AutocompleteItem = {
-  currency: string;
-  exchange: string;
-  name: string;
-  symbol: string;
-};
-
 interface ItemProps {
-  hit: AutocompleteItem;
-  onTickerSelected: (ticker: string) => void;
+  hit: TickerAutocompleteItem;
+  onTickerSelected: (ticker: string, listing: TickerAutocompleteItem) => void;
   variant?: "default" | "compact";
 }
 
@@ -56,7 +51,7 @@ const Item: React.FC<ItemProps> = ({ hit, onTickerSelected }) => {
       className={cn(
         "focus-visible:bg-accent focus-visible:text-accent-foreground hover:bg-accent hover:text-accent-foreground relative flex min-h-11 w-full cursor-default items-center rounded-sm sm:min-h-9 px-2 py-2 text-sm outline-hidden select-none",
       )}
-      onClick={() => onTickerSelected(hit.symbol)}
+      onClick={() => onTickerSelected(hit.symbol, hit)}
     >
       <div className="flex min-w-0 items-center gap-2">
         <Image
@@ -76,15 +71,28 @@ const Item: React.FC<ItemProps> = ({ hit, onTickerSelected }) => {
         >
           {hit.name.toLocaleLowerCase()}
         </Text>
+        <Text
+          variant="smallText"
+          className="text-muted-foreground shrink-0 text-xs"
+        >
+          {describeListing({ ...hit, name: "" })}
+        </Text>
       </div>
     </div>
   );
 };
 
+const PROBLEM_MESSAGE_KEYS = {
+  failed: "portfolio-import-external-symbol-search-error",
+  "lookup-failed": "ticker-lookup-failed",
+  unknown: "ticker-unknown-without-market-data",
+} as const;
+
 interface AutoCompleteProps {
-  /** Without market data to search, takes what is typed as the ticker. */
+  /** Without market data to search, looks a typed ticker up among the assets the server has. */
   acceptsTypedTicker?: boolean;
-  onTickerSelected: (ticker: string) => void;
+  /** An empty ticker takes the last pick back: the text was changed. */
+  onTickerSelected: (ticker: string, listing?: TickerAutocompleteItem) => void;
   selectedTicker?: string | null;
   inputProps?: InputHTMLAttributes<HTMLInputElement>;
   variant?: "default" | "compact";
@@ -102,6 +110,7 @@ const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
     useTickerAutocomplete({ acceptsTypedTicker, selectedTicker, onTickerSelected });
 
   const showNoResults =
+    (!searchProblem || searchProblem === "failed") &&
     (autocompleteState?.query?.trim().length ?? 0) > 0 &&
     autocompleteState?.status === "idle" &&
     (autocompleteState?.collections ?? []).every(({ items }) => items.length === 0);
@@ -132,11 +141,11 @@ const TickerAutoComplete: React.FC<AutoCompleteProps> = ({
           className="text-muted-foreground mt-1 text-xs"
         >
           {t(
-            searchProblem === "failed"
-              ? "portfolio-import-external-symbol-search-error"
-              : acceptsTypedTicker
+            searchProblem === "unavailable"
+              ? acceptsTypedTicker
                 ? "ticker-search-unavailable-type-it"
-                : "ticker-search-unavailable",
+                : "ticker-search-unavailable"
+              : PROBLEM_MESSAGE_KEYS[searchProblem],
           )}
         </Text>
       )}

@@ -9,7 +9,7 @@ import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateScreen
 
 // The debounced query itself is covered by the markets tests; here it answers
 // one deterministic match for any typed term.
-const mockSearch = jest.fn((term: string) => ({ isFetching: false, data: term.trim() ? { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } : undefined }))
+const mockSearch = jest.fn((term: string): { isFetching: boolean; isUnavailable?: boolean; data?: unknown } => ({ isFetching: false, data: term.trim() ? { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } : undefined }))
 jest.mock('@/features/markets/use-ticker-search', () => ({ useTickerSearch: (term: string) => mockSearch(term) }))
 
 // The request itself is covered in use-redemption-estimate.test.tsx.
@@ -38,7 +38,7 @@ const choose = async (view: Awaited<ReturnType<typeof renderScreen>>['view'], fi
 
 async function pickAsset(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
   await fireEvent.changeText(view.getByLabelText('Asset'), 'aapl')
-  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ' }))
+  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ, USD' }))
 }
 
 async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
@@ -203,6 +203,22 @@ describe('PortfolioTransactionCreateScreen', () => {
     expect(view.queryByText('Enter a quantity greater than 0.')).not.toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Transaction date'), '2026-8-1')
     expect(view.getByText('Enter a valid date (YYYY-MM-DD).')).toBeOnTheScreen()
+  })
+
+  it('shows what a typed ticker stands for on a server without market data, and says when it is not known there', async () => {
+    const search = mockSearch.getMockImplementation()!
+    mockSearch.mockImplementation(() => ({ data: { results: [{ currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }] }, isFetching: false, isUnavailable: true }))
+    try {
+      const { view } = await renderScreen({ outcome: 'unknown-ticker' })
+      expect(view.getByRole('alert')).toHaveTextContent("This server doesn't know this ticker and has no market data to look it up.")
+      await fireEvent.changeText(view.getByLabelText('Asset'), 'air')
+      expect(view.getByText(/Type the exact ticker, e\.g\. AAPL or VWCE\.DE/)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Airbus SE, AIR.PA, XPAR, EUR' }))
+      expect(view.getByRole('button', { name: /^Asset, AIR\.PA/ })).toBeOnTheScreen()
+      expect(view.getByText('Airbus SE · XPAR · EUR')).toBeOnTheScreen()
+    } finally {
+      mockSearch.mockImplementation(search)
+    }
   })
 
   it('surfaces a server-side outcome as a distinct alert', async () => {

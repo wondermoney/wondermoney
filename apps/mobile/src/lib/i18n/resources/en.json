@@ -5896,6 +5896,8 @@
       "skip": "Skip this group",
       "change": "Change",
       "resolvedAs": "Mapped to {{symbol}}",
+      "otherIsin": "{{symbol}} has the ISIN {{found}}, but the file says {{expected}}. Choose another ticker.",
+      "otherCurrency": "{{symbol}} trades in {{found}}, but the file uses {{expected}}. Check that it's the right listing.",
       "resolvedSkipped": "Skipped — no transactions will be imported for this group",
       "submit": "Confirm asset mappings",
       "submitting": "Confirming…"
@@ -5927,7 +5929,10 @@
   "portfolioTickerSearch": {
     "placeholder": "e.g. AAPL",
     "searching": "Searching…",
-    "noResults": "No matching tickers found"
+    "noResults": "No matching tickers found",
+    "unavailable": "This server has no market data set up, so tickers can't be searched. Type the exact ticker, e.g. AAPL or VWCE.DE, and choose yours from the list.",
+    "lookupFailed": "Couldn't look up this ticker. Try again.",
+    "unknownTicker": "This server doesn't know this ticker and has no market data to look it up."
   },
   "portfolioRedemption": {
     "moreThanHeld": "This is more than the {{amount}} of principal the portfolio holds.",
@@ -5964,6 +5969,7 @@
     "loading": "Loading transaction details",
     "metadataError": "Could not load the details needed to add a transaction",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "Adding transactions is unavailable in demo mode.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "You no longer have access to change this portfolio.",

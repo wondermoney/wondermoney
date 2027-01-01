@@ -124,16 +124,19 @@ class PortfolioImportSessionService {
   }
 
   async getOwnedSession(input: GetOwnedPortfolioImportSessionInput, options: GetOwnedPortfolioImportSessionOptions = {}): Promise<PortfolioImportSession> {
+    const populate = ['portfolioKey', 'tenantKey', 'financialBrokerKey'] as const;
     const em = options.em ?? DI.em;
     const session = await em.findOne(PortfolioImportSession, {
       appuserKey: input.appuser,
       deletedAt: undefined,
       portfolioImportSessionKey: input.importSessionId,
       tenantKey: input.tenant,
-    }, { lockMode: options.lockMode, populate: ['portfolioKey', 'tenantKey', 'financialBrokerKey'] });
+    }, options.lockMode === undefined ? { populate } : { lockMode: options.lockMode, refresh: true });
 
     if (!session) throw new NotFoundError('Import session not found');
-    return session;
+    // Loaded apart: `populate` beside a `lockMode` locks the household and the portfolio as well, with
+    // either loading strategy, and that holds up every write in them.
+    return options.lockMode === undefined ? session : em.populate(session, populate);
   }
 
   isExpired(session: Pick<PortfolioImportSession, 'expiredAt' | 'expiresAt'>) {

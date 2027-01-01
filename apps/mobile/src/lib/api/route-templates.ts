@@ -131,6 +131,7 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/financial-markets/ticker/:param/info',
   '/v1/financial-markets/ticker/:param/news',
   '/v1/financial-markets/ticker/:param/quote',
+  '/v1/financial-markets/ticker/known',
   '/v1/financial-markets/ticker/search',
   '/v1/financial-markets/watchlist',
   '/v1/financial-markets/watchlist/:param',

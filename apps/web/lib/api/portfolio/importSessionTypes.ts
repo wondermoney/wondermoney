@@ -337,7 +337,13 @@ export interface PortfolioImportSessionConfirmColumnMappingRequest {
 
 export type PortfolioImportAssetMappingDecision =
   | { action: "use_candidate"; groupId: number; candidateId: number }
-  | { action: "use_external_symbol"; groupId: number; symbol: string }
+  | {
+      action: "use_external_symbol";
+      /** The asset the person confirmed, where the server shows one instead of search results. */
+      confirmedAssetId?: number;
+      groupId: number;
+      symbol: string;
+    }
   | { action: "use_existing_asset"; groupId: number; financialAssetId: number }
   | { action: "skip_group"; groupId: number; skipReason?: string };
 

@@ -4062,6 +4062,16 @@
         }
       }
     },
+    "/v1/financial-markets/ticker/known": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/financial-markets/ticker/{ticker}/info": {
       "get": {
         "description": "",

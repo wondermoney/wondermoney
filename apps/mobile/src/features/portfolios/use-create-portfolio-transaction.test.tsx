@@ -88,6 +88,7 @@ describe('useCreatePortfolioTransaction', () => {
     expect(classifyCreatePortfolioTransactionFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyCreatePortfolioTransactionFailure(new ApiError('http', 400))).toBe('invalid')
     expect(classifyCreatePortfolioTransactionFailure(new ApiError('network'))).toBe('unknown')
+    expect(classifyCreatePortfolioTransactionFailure(new ApiError('http', 501))).toBe('unknown-ticker')
     expect(classifyCreatePortfolioTransactionFailure(new Error('boom'))).toBe('general')
   })
 })

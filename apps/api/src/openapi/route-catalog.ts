@@ -59,6 +59,7 @@ import {
   getHistoricalPriceRequestSchema,
   getNewsRequestSchema,
   getQuoteRequestSchema,
+  knownTickerRequestSchema,
   searchTickerRequestSchema,
 } from '@validators/financial-markets';
 import {
@@ -1399,6 +1400,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Search tickers',
     request: searchTickerRequestSchema,
     response: marketSchemas.searchTicker,
+  },
+  'GET /v1/financial-markets/ticker/known': {
+    tag: 'Financial markets',
+    summary: 'Look up a ticker this server has',
+    description: 'The listings of a ticker among the assets on this server, without asking a market data provider, so that a person can confirm a typed ticker where tickers can\'t be searched. A ticker without an exchange also finds its listings with one (`AIR.PA` for `AIR`).',
+    request: knownTickerRequestSchema,
+    response: marketSchemas.knownTicker,
   },
   'GET /v1/financial-markets/ticker/:ticker/info': {
     tag: 'Financial markets',

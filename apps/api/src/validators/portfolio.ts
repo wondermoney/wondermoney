@@ -88,6 +88,8 @@ const assetMappingDecisionSchema = z.discriminatedUnion('action', [
   }).strict(),
   z.object({
     action: z.literal('use_external_symbol'),
+    /** The asset the person confirmed for the ticker (`GET /v1/financial-markets/ticker/known`). */
+    confirmedAssetId: positiveIntId.optional(),
     groupId: positiveIntId,
     symbol: tickerSymbolSchema,
   }).strict(),

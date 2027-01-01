@@ -31,6 +31,7 @@ import {
   fundamentalsResponseSchema,
   historicalDividendResponseSchema,
   historicalPriceResponseSchema,
+  knownTickerResponseSchema,
   newsResponseSchema,
   quoteResponseSchema,
   searchTickerResponseSchema,
@@ -2542,5 +2543,6 @@ export const marketSchemas = {
   historicalPrice: historicalPriceResponseSchema.openapi('HistoricalPrice'),
   news: newsResponseSchema.openapi('News'),
   quote: quoteResponseSchema.openapi('Quote'),
+  knownTicker: knownTickerResponseSchema.openapi('KnownTicker'),
   searchTicker: searchTickerResponseSchema.openapi('TickerSearch'),
 } as const;

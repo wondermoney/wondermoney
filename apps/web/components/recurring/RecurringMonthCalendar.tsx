@@ -201,7 +201,7 @@ export function RecurringMonthCalendar({
             <button
               key={day}
               type="button"
-              aria-label={`${formatDay(day, { day: "numeric", month: "long", year: "numeric" })}${dayItems.length ? `: ${labels.paymentCount(dayItems.length)}, ${totalLabelOf(dayItems)}` : ""}`}
+              aria-label={`${formatDay(day, { day: "numeric", month: "long", year: "numeric" })}${dayItems.length ? `: ${[...new Set([labels.paymentCount(dayItems.length), totalLabelOf(dayItems)])].join(", ")}` : ""}`}
               aria-current={isToday ? "date" : undefined}
               aria-pressed={isSelected}
               title={dayItems.map((item) => item.name).join(", ") || undefined}

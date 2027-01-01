@@ -5896,6 +5896,8 @@
       "skip": "Diese Gruppe überspringen",
       "change": "Ändern",
       "resolvedAs": "Zugeordnet: {{symbol}}",
+      "otherIsin": "{{symbol}} hat die ISIN {{found}}, in der Datei steht aber {{expected}}. Wählen Sie einen anderen Ticker.",
+      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, die Datei verwendet aber {{expected}}. Prüfen Sie, ob es die richtige Notierung ist.",
       "resolvedSkipped": "Übersprungen: Für diese Gruppe werden keine Transaktionen importiert",
       "submit": "Zuordnungen bestätigen",
       "submitting": "Wird bestätigt…"
@@ -5927,7 +5929,10 @@
   "portfolioTickerSearch": {
     "placeholder": "z. B. AAPL",
     "searching": "Wird gesucht…",
-    "noResults": "Keine passenden Ticker gefunden"
+    "noResults": "Keine passenden Ticker gefunden",
+    "unavailable": "Auf diesem Server sind keine Marktdaten eingerichtet. Ticker lassen sich hier deshalb nicht suchen. Geben Sie den genauen Ticker ein, z. B. AAPL oder VWCE.DE, und wählen Sie Ihren aus der Liste.",
+    "lookupFailed": "Dieser Ticker konnte nicht nachgeschlagen werden. Versuchen Sie es erneut.",
+    "unknownTicker": "Dieser Server kennt diesen Ticker nicht und hat keine Marktdaten, um ihn nachzuschlagen."
   },
   "portfolioRedemption": {
     "moreThanHeld": "Das ist mehr als der angelegte Betrag von {{amount}} in diesem Portfolio.",
@@ -5964,6 +5969,7 @@
     "loading": "Transaktionsdetails werden geladen",
     "metadataError": "Die Angaben zum Hinzufügen einer Transaktion konnten nicht geladen werden",
     "failures": {
+      "unknown-ticker": "$t(portfolioTickerSearch.unknownTicker)",
       "demo": "In der Demo können Sie keine Transaktionen hinzufügen.",
       "read-only": "$t(common.householdReadOnly)",
       "access": "Sie können dieses Portfolio nicht mehr ändern.",

@@ -16,9 +16,10 @@ const palette = themeTokens.colors.light
 // itself (a real network-backed autocomplete) has its own dedicated test at
 // portfolio-ticker-search-field.test.tsx, so it's stubbed here to a single deterministic pick.
 // (Imports used by a jest.mock factory must be "mock"-prefixed so Jest's hoisting allows them.)
+let mockListing: Record<string, unknown> = { symbol: 'XYZ' }
 jest.mock('./portfolio-ticker-search-field', () => ({
-  PortfolioTickerSearchField: ({ label, onSelect }: { label: string; onSelect: (result: { symbol: string }) => void }) => (
-    <MockPressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect({ symbol: 'XYZ' })}>
+  PortfolioTickerSearchField: ({ label, onSelect }: { label: string; onSelect: (result: object) => void }) => (
+    <MockPressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect(mockListing)}>
       <MockText>{label}</MockText>
     </MockPressable>
   ),
@@ -344,6 +345,40 @@ describe('PortfolioImportScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Skip this group' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm asset mappings' }))
     expect(onResolveAssetGroups).toHaveBeenCalledWith([{ action: 'skip_group', groupId: 1 }])
+  })
+
+  describe('a listing confirmed on a server without market data', () => {
+    const airbus = { currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }
+    const renderGroup = async (identity: { currency?: string; isin?: string }) => {
+      const group = { ...reviewPreview.assetGroups.find(({ id }) => id === 2)!, identity: { brokerAssetName: 'Airbus', ...identity } }
+      const onResolveAssetGroups = jest.fn()
+      const { view } = await renderScreen({ phase: 'review', preview: { ...reviewPreview, assetGroups: [group] } }, { onResolveAssetGroups })
+      await fireEvent.press(view.getByRole('button', { name: 'Search for a ticker' }))
+      return { onResolveAssetGroups, view }
+    }
+    beforeEach(() => { mockListing = airbus })
+    afterEach(() => { mockListing = { symbol: 'XYZ' } })
+
+    it('shows its name, exchange and currency, and is sent as the asset that was shown', async () => {
+      const { onResolveAssetGroups, view } = await renderGroup({ currency: 'EUR', isin: 'NL0000235190' })
+      expect(view.getByText('Airbus SE · XPAR · EUR')).toBeOnTheScreen()
+      expect(view.queryByText(/trades in/)).toBeNull()
+      await fireEvent.press(view.getByRole('button', { name: 'Confirm asset mappings' }))
+      expect(onResolveAssetGroups).toHaveBeenCalledWith([{ action: 'use_external_symbol', confirmedAssetId: 7, groupId: 2, symbol: 'AIR.PA' }])
+    })
+
+    it('warns when it trades in another currency than the file uses', async () => {
+      const { view } = await renderGroup({ currency: 'USD' })
+      expect(view.getByText("AIR.PA trades in EUR, but the file uses USD. Check that it's the right listing.")).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: 'Confirm asset mappings' })).not.toBeDisabled()
+    })
+
+    it('is refused when the file has another ISIN', async () => {
+      const { view } = await renderGroup({ isin: 'US0003611052' })
+      expect(view.getByText('AIR.PA has the ISIN NL0000235190, but the file says US0003611052. Choose another ticker.')).toBeOnTheScreen()
+      expect(view.queryByLabelText('Mapped to AIR.PA')).toBeNull()
+      expect(view.getByRole('button', { name: 'Confirm asset mappings' })).toBeDisabled()
+    })
   })
 
   it('does not ask again about groups the server matched, selected or skipped', async () => {
