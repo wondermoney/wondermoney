@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { SUSTAINABILITY_FACTOR_2026_BP } from "@/lib/calculators/statePension"
 import { formatMoney } from "@/lib/numberFormat"
 import { SUPPORTED_LANGS } from "@/lib/routes"
 import { expectFormulaLinks, expectStableIds, expectTerms } from "./guideTestUtils"
@@ -18,7 +17,7 @@ describe("state pension guide content", () => {
 
 		expectTerms(guide.notes)
 		expect(guide.notes).toHaveLength(9)
-		expect(guide.formulas).toHaveLength(4)
+		expect(guide.formulas).toHaveLength(5)
 		expect(guide.pensionOperators).toHaveLength(guide.pensionFlow.length - 1)
 		expect(guide.gapOperators).toHaveLength(guide.gapFlow.length - 1)
 	})
@@ -53,7 +52,7 @@ describe("state pension guide content", () => {
 		expect(result.netPayCents - result.netPensionCents).toBe(result.gapCents)
 	})
 
-	it.each(SUPPORTED_LANGS)("puts the normal age beside the example's own date in %s", (lang) => {
+	it.each(SUPPORTED_LANGS)("puts the age without penalty beside the example's own date in %s", (lang) => {
 		const guide = buildStatePensionGuide(lang)
 		const comparison = statePensionExampleComparison()
 		const money = (cents: number) => formatMoney(lang, cents / 100, { decimals: 2 })
@@ -68,7 +67,15 @@ describe("state pension guide content", () => {
 
 	it("retires the example early, so the early formula applies to it", () => {
 		expect(result.adjustment).toBe("early")
-		const expected = Math.round((result.statutoryCents * (10_000 - result.penaltyBp) * SUSTAINABILITY_FACTOR_2026_BP) / 100_000_000)
+		expect(result.earlyRoute).toBe("current")
+		const expected = Math.round((result.statutoryCents * (10_000 - result.penaltyBp)) / 10_000)
 		expect(result.monthlyCents).toBe(expected)
+	})
+
+	it("quotes both years' ages, factors and minimum pensions", () => {
+		const text = JSON.stringify(buildStatePensionGuide("en").notes)
+		for (const value of ["66 years and 11 months", "66 years and 9 months", "0.8196", "18.04%", "0.8237", "17.63%", "€369.97", "€408.24", "€510.30", "€357.80", "€394.82", "€493.52", "€555.39", "€537.13"]) {
+			expect(text).toContain(value)
+		}
 	})
 })

@@ -3,21 +3,26 @@ import CalculatorInput from "./CalculatorInput";
 import CalculatorLayout from "./CalculatorLayout";
 import CalculatorResult from "./CalculatorResult";
 import ResultSaveCard from "./ResultSaveCard";
+import { SelectField } from "@/components/ui/selectField";
 import {
-  NORMAL_AGE_2026_MONTHS,
+  EARLY_MIN_CONTRIBUTION_YEARS,
   PENSION_HORIZON_AGE_MONTHS,
-  SUSTAINABILITY_FACTOR_2026_BP,
   STATE_PENSION_COMPARISON_EXAMPLE,
   STATE_PENSION_EXAMPLE,
   STATE_PENSION_LIMITS,
+  STATE_PENSION_RULES,
   STATE_PENSION_SOURCES,
+  STATE_PENSION_YEARS,
+  VERY_LONG_CAREER_YEARS,
   compareStatePension,
   computeStatePension,
+  hadFortyYearsAt60,
   type StatePensionComparison,
   type StatePensionComparisonDate,
   type StatePensionComparisonErrors,
   type StatePensionInput,
   type StatePensionScenario,
+  type StatePensionYear,
 } from "@/lib/calculators/statePension";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
@@ -70,35 +75,56 @@ function StatePensionCalculator() {
     if (!code) return undefined;
     // A date the career cannot reach has its own message: the years are the form's, not the field's.
     if (code === "tooLongForAge") return t(k("compare.unreachable"), { years: String(input.years) });
+    if (code === "notOpen") return t(k("compare.notOpen"), { years: String(input.years), normal: normalAge });
     return t(k(`errors.${code}`), params);
   };
   const l = STATE_PENSION_LIMITS;
   const ageLabel = (months: number) =>
     t(k("ageValue"), { years: String(Math.floor(months / 12)), months: String(months % 12) });
-  const normalAge = ageLabel(NORMAL_AGE_2026_MONTHS);
+  const year = String(input.year);
+  const rules = STATE_PENSION_RULES[input.year];
+  const normalAge = ageLabel(rules.normalAgeMonths);
+  // The regime only turns on the 40 years once the person is 61 or older at retirement.
+  const asksFortyYears =
+    input.years >= EARLY_MIN_CONTRIBUTION_YEARS && input.ageYears * 12 + input.ageMonths >= 61 * 12;
 
   const adjustmentText = (() => {
     if (!result) return "";
+    const months = String(result.adjustmentMonths);
     if (result.adjustment === "early") {
-      return t(k("result.adjustment.early"), {
-        months: String(result.adjustmentMonths),
-        penalty: percent(result.penaltyBp),
-        factor: numberFormatter(locale, { minimumFractionDigits: 4 }).format(SUSTAINABILITY_FACTOR_2026_BP / 10_000),
-        normal: normalAge,
-      });
+      const penalty = percent(result.penaltyBp);
+      return result.earlyRoute === "former"
+        ? t(k("result.adjustment.earlyFormer"), {
+            months, penalty, year,
+            factor: numberFormatter(locale, { minimumFractionDigits: 4 }).format(rules.sustainabilityFactorBp / 10_000),
+          })
+        : t(k("result.adjustment.early"), { months, penalty });
     }
     if (result.adjustment === "late") {
       return t(k(result.bonusCapped ? "result.adjustment.lateCapped" : "result.adjustment.late"), {
-        months: String(result.adjustmentMonths), bonus: percent(result.bonusBp), normal: normalAge,
+        months, bonus: percent(result.bonusBp),
       });
     }
-    return t(k("result.adjustment.none"), { normal: normalAge });
+    return t(k("result.adjustment.none"));
   })();
+  const referenceText = result
+    ? t(k(result.referenceAgeMonths < rules.normalAgeMonths ? "result.agePersonal" : "result.ageNormal"), {
+        reference: ageLabel(result.referenceAgeMonths), normal: normalAge, year,
+      })
+    : "";
 
   return (
     <CalculatorLayout>
       <div className="space-y-5 rounded-card border border-border bg-background p-6">
         <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{t(k("result.estimate"))}</p>
+        <SelectField
+          id="state-pension-year"
+          label={t(k("fields.year"))}
+          value={year}
+          options={STATE_PENSION_YEARS.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) => update("year", Number(value) as StatePensionYear)}
+          help={t(k("help.year"), { normal: normalAge })}
+        />
         <CalculatorInput
           id="state-pension-gross"
           label={t(k("fields.grossMonthly"))}
@@ -128,7 +154,7 @@ function StatePensionCalculator() {
           onChange={(value) => update("ageYears", value)}
           min={60}
           max={70}
-          helpText={t(k("help.age"), { normal: normalAge })}
+          helpText={t(k("help.age"))}
           error={err("ageYears", { min: "60", max: "70" })}
         />
         <CalculatorInput
@@ -140,6 +166,16 @@ function StatePensionCalculator() {
           max={11}
           error={err("ageMonths", { min: "0", max: input.ageYears === 70 ? "0" : "11" })}
         />
+        {asksFortyYears && (
+          <SelectField<"at60" | "later">
+            id="state-pension-forty"
+            label={t(k("fields.fortyYears"))}
+            value={hadFortyYearsAt60(input) ? "at60" : "later"}
+            options={(["at60", "later"] as const).map((value) => ({ value, label: t(k(`fortyOptions.${value}`)) }))}
+            onChange={(value) => update("fortyYearsAt60", value === "at60")}
+            help={t(k("help.fortyYears"))}
+          />
+        )}
         <div className="space-y-5 border-t border-border pt-5">
           <CalculatorInput
             id="state-pension-compare-years"
@@ -148,7 +184,7 @@ function StatePensionCalculator() {
             onChange={(value) => setCompare((current) => ({ ...current, ageYears: value }))}
             min={60}
             max={70}
-            helpText={t(k("compare.help"), { normal: normalAge })}
+            helpText={t(k("compare.help"), { normal: normalAge, year })}
             error={compareErr("compareAgeYears", { min: "60", max: "70" })}
           />
           <CalculatorInput
@@ -175,6 +211,13 @@ function StatePensionCalculator() {
                 {money(result.monthlyCents)}
               </p>
             </>
+          ) : !calculation.ok && calculation.notOpen ? (
+            <div id="state-pension-not-open" className="space-y-2 text-sm">
+              <p className="font-medium text-foreground">
+                {t(k("result.notOpen"), { years: String(input.years), year, normal: normalAge })}
+              </p>
+              <p className="text-muted-foreground">{t(k("result.otherRoutes"))}</p>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t(k("errors.summary"))}</p>
           )}
@@ -197,8 +240,9 @@ function StatePensionCalculator() {
             />
             </div>
             <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-              {adjustmentText}
-              {result.floor === "minimum" ? ` ${t(k("result.floorApplied"))}` : ""}
+              {referenceText} {adjustmentText}
+              {result.adjustment === "early" && input.years >= VERY_LONG_CAREER_YEARS ? ` ${t(k("result.veryLong"))}` : ""}
+              {result.floor === "minimum" ? ` ${t(k("result.floorApplied"), { year })}` : ""}
             </p>
             <p className="text-sm text-muted-foreground">
               {result.gapCents > 0 ? t(k("result.gapSome"), { gap: money(result.gapCents) }) : t(k("result.gapNone"))}
