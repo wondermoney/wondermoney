@@ -12181,6 +12181,143 @@ self.__WM_TRANSLATIONS__.en = {
         "source": "Source: {{link}}, list read on {{date}}.",
         "link": "the PPR comparison"
       }
+    },
+    "portugalApps": {
+      "metaTitle": "The best budgeting apps in Portugal — WonderMoney",
+      "metaDescription": "Six budgeting apps for Portugal: which Portuguese banks they link, their Portuguese, their price, and what bank apps do. Written by WonderMoney, one of them.",
+      "heroTitle": "The best budgeting apps in Portugal",
+      "heroSubtitle": "Six apps you can budget with in Portugal: which Portuguese banks each one links, which Portuguese it speaks and what it costs here. Then what your bank's own app may already do. They are in alphabetical order, not ranked.",
+      "answerTitle": "The short answer",
+      "answerBody": "Look at your bank's own app first: Millennium's sets budgets and shows your spending at other banks too. Of the other apps made in Portugal, Guito has phone apps and follows PPR retirement plans and Certificados de Aforro, the state's savings certificates, and Navefi estimates your deductions in the IRS, Portugal's income tax; both charge for bank sync. WonderMoney, also built in Portugal, is free with bank sync included, but you first register a free key with Enable Banking.",
+      "tableTitle": "The six apps in Portugal",
+      "rows": {
+        "price": "Price in Portugal",
+        "banks": "Portuguese banks",
+        "language": "In Portuguese",
+        "local": "Made for Portugal"
+      },
+      "leftOut": {
+        "ynab": "YNAB isn't in the table: it is a paid subscription, and the App Store lists it in English only:",
+        "finary": "Nor is Finary: its budget comes with its paid plans, and the App Store lists it in German, Spanish, French and English:",
+        "boonzi": "Nor is Boonzi, which is Portuguese too: the App Store dates its phone app's last update to 30 December 2020."
+      },
+      "banksTitle": "What your bank's own app already does",
+      "banksBody": "These are the banks' apps for their own customers. All seven say they show accounts you have at other banks.",
+      "bankRows": {
+        "otherBanks": "Accounts at other banks",
+        "spending": "Spending and budgets"
+      },
+      "banksNote": "The App Store pages of Banco CTT, Banco Montepio, Bankinter and Crédito Agrícola say nothing about accounts at other banks.",
+      "missing": {
+        "bancoCtt": "It can't link Banco CTT, which isn't on Enable Banking's list for Portugal. Navefi names it; in WonderMoney you import the statement.",
+        "irs": "It doesn't estimate your IRS deductions, as Navefi does.",
+        "ppr": "It has no place made for a PPR, as Guito has: you can add one as an asset and update its value yourself.",
+        "payments": "It only reads your accounts. To make a transfer you still need your bank's app."
+      },
+      "linkLine": "Do you live in Portugal?",
+      "apps": {
+        "guito": {
+          "answer": "Made in Portugal, with phone apps, PPR and Certificados de Aforro",
+          "chooseIf": "You want your PPR followed next to your budget, or bank sync with nothing to register, and the Plus plan is worth it to you.",
+          "skipIf": "You want bank sync without a subscription, or an app you can run on your own server.",
+          "rows": {
+            "price": "Free with accounts you fill by hand or from statements. Plus, €7.99 a month or €59.99 a year, adds bank sync",
+            "banks": "In Plus, read-only, up to 10 connections. Its list has 20 names for Portugal, among them Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI and Montepio",
+            "language": "Portuguese, from a company in Portugal; the iPhone app also in English, Spanish, French and Italian",
+            "local": "PPR funds and Certificados de Aforro, up to three of each on the free plan",
+            "platforms": "Web, iPhone and Android",
+            "budgeting": "Monthly budgets by category, for the accounts you choose, with alerts and optional rollover; on the free plan too"
+          }
+        },
+        "navefi": {
+          "answer": "Made in Portugal, in the browser, with IRS deductions",
+          "chooseIf": "You want to see how close your spending is to each IRS deduction limit, budgets that start on your payday, or you bank with Banco CTT.",
+          "skipIf": "You want an app from the App Store or Google Play, or bank sync without a subscription.",
+          "rows": {
+            "price": "Free with entries by hand and PDF or CSV statements. Automático, €69 a year or €7.99 a month, adds bank sync. Património, €129 a year or €14.99 a month, adds forecasts and Interactive Brokers",
+            "banks": "On the paid plans, read-only, with no limit on connections; you link again every 90 days. It names 12 banks, among them Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI, Montepio and Banco CTT",
+            "language": "European Portuguese, support included; its site is also in English",
+            "local": "On the paid plans, an estimate of your IRS deductions against each limit. Also the dates for income, property and car tax (IRS, IMI, IUC), and rules that recognise Multibanco and MB WAY",
+            "platforms": "A web app you can add to your phone's home screen; iOS and Android apps are in preparation",
+            "budgeting": "Monthly budgets by category that start on your payday, with an alert at 90% and optional rollover; on the free plan too"
+          }
+        },
+        "spendee": {
+          "answer": "One simple budget, with Portuguese banks on the paid plan",
+          "chooseIf": "You want one simple budget, an Apple Watch app, or bank sync with nothing to register, and Premium is worth it to you.",
+          "skipIf": "You want more than one budget or wallet, or bank sync, without paying.",
+          "rows": {
+            "price": "Free for one cash wallet and one budget. Plus costs €2.99 a month or €29.99 a year. Premium, with bank sync, costs €6.99 a month, €39.99 a year or €99.99 once",
+            "banks": "In Premium. Its list has 37 names for Portugal, among them Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI and Montepio",
+            "language": "Portuguese; the App Store doesn't say whether it is European or Brazilian"
+          }
+        },
+        "toshl": {
+          "answer": "Budgets for almost any period, with Portuguese banks on the dearer plan",
+          "chooseIf": "You want a budget for a day, a week, a year or a period you set: WonderMoney's are monthly.",
+          "skipIf": "You want European Portuguese, more than two budgets, or bank sync without a subscription.",
+          "rows": {
+            "price": "Free for two accounts and two budgets. In the Portuguese App Store, Pro costs €2.99 a month, and Medici, with bank sync, €4.99 a month",
+            "banks": "In Medici. Its list has 50 connections for Portugal, among them Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI and Montepio",
+            "language": "Portuguese; its website offers only the Brazilian kind"
+          }
+        },
+        "wallet": {
+          "answer": "Budgets on your phone, with bank sync on the paid plan",
+          "chooseIf": "You want an app that also works offline, or to pay once for bank sync rather than every month.",
+          "skipIf": "You want to check your bank is covered before you pay, or to see your budgets in the web app.",
+          "rows": {
+            "price": "Free to track by hand. Premium adds bank sync; the Portuguese App Store lists Lifetime Premium at €29.99",
+            "banks": "In Premium. Its page cites more than 15,000 banks and doesn't list the ones in Portugal",
+            "language": "Portuguese; the App Store doesn't say whether it is European or Brazilian"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Free, with Portuguese banks, investments and phone apps",
+          "chooseIf": "You want a budget for every category, your Portuguese banks and your investments in one place without paying, and registering a key once is fine.",
+          "skipIf": "You'd rather not register a key, or one of the limits below matters to you.",
+          "rows": {
+            "banks": "Free, read-only, through Enable Banking, with a free key you register once. Its list has {{count}} names for Portugal, most of them local Caixas de Crédito Agrícola, and includes Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI and Montepio",
+            "language": "European Portuguese, on the web and in the phone apps",
+            "local": "Certificados de Aforro, with estimated interest for séries D to F. Rules for Portuguese shops and utilities. It reads the statement files of Millennium BCP, ActivoBank, Bankinter, BPI and Montepio in each bank's own format"
+          }
+        }
+      },
+      "bankApps": {
+        "activoBank": {
+          "otherBanks": "Balances, transactions and account details from 17 Portuguese banks",
+          "spending": "A Finance Manager to keep an eye on your spending; no budgets listed"
+        },
+        "bpi": {
+          "otherBanks": "Balances and transactions, and transfers from those accounts",
+          "spending": "Automatic categories, monthly and yearly summaries, and spending limits; it doesn't say whether accounts at other banks count"
+        },
+        "caixadirecta": {
+          "otherBanks": "The current accounts you add, with their balances and transactions"
+        },
+        "millennium": {
+          "otherBanks": "The accounts you link, and transfers from them",
+          "spending": "Overall or category budgets, automatic categories, your own categories and tags, and months compared. Spending at other banks shows too"
+        },
+        "moey": {
+          "otherBanks": "All your bank accounts, with payments from the app",
+          "spending": "Spending by category, and savings goals for all your accounts; no budgets listed"
+        },
+        "novobanco": {
+          "otherBanks": "The accounts you add, on its website and in the app",
+          "spending": "Transactions sorted by type of spending or income, those at other banks included; no budgets listed"
+        },
+        "santander": {
+          "otherBanks": "Accounts at the 27 institutions it names, and transfers from them, in NetBanco. You sign in to the other bank again every 180 days"
+        }
+      },
+      "disclosure": "WonderMoney wrote this page, and WonderMoney is one of the apps on it. Every fact about the other apps was read on that app's own site, docs, app store listing or repository; the links and dates are under Sources.",
+      "tableSubtitle": "Each app as its own pages describe it, read on {{date}}. Where an app's pages don't settle a row, the cell says so.",
+      "textsTitle": "Who each app suits",
+      "chooseOther": "Better than WonderMoney if",
+      "chooseUs": "A good fit if",
+      "missingTitle": "What WonderMoney doesn't do",
+      "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide."
     }
   },
   "article": {

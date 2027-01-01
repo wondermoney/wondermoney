@@ -79,6 +79,11 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					t("lp.selfHostedApps.metaDescription"),
 				),
 				link(
+					t("lp.portugalApps.heroTitle"),
+					copyOf(toLocalizedPath("pageBestAppsPortugal", locale)),
+					t("lp.portugalApps.metaDescription"),
+				),
+				link(
 					t("lp.ynabAlternatives.heroTitle"),
 					copyOf(toLocalizedPath("pageYnabAlternatives", locale)),
 					t("lp.ynabAlternatives.metaDescription"),
