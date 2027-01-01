@@ -1,0 +1,67 @@
+---
+title: Authentification multifacteur
+description: Activez et utilisez l’authentification multifacteur pour vous connecter.
+---
+
+L’authentification multifacteur ajoute une seconde vérification à la connexion. Quand elle est active, la connexion par mot de passe demande aussi le code à 6 chiffres de votre application d’authentification, ou l’un de vos codes de secours si vous n’avez pas l’application avec vous.
+
+## Avant de commencer [#before-you-start]
+
+Gardez l’accès au téléphone et à l’application d’authentification liés au compte. Si vous changez d’appareil, vérifiez que l’ancienne méthode fonctionne encore jusqu’à ce que la nouvelle soit prête.
+
+## L’activer [#turn-it-on]
+
+1. Ouvrez **Réglages → Sécurité** et repérez **Authentification à deux facteurs**.
+2. Sélectionnez **Activer l’authentification à deux facteurs** et saisissez le mot de passe de votre compte.
+3. Scannez le code QR avec votre application d’authentification.
+4. Sous **Enregistrez vos codes de secours**, sélectionnez **Copier les codes** et rangez-les dans un endroit accessible sans votre téléphone, par exemple un gestionnaire de mots de passe. Ils ne s’affichent que cette fois-ci.
+5. Saisissez le code à 6 chiffres que montre votre application d’authentification pour terminer.
+
+Pour la désactiver, sélectionnez **Désactiver l’authentification à deux facteurs** dans la même section et saisissez le mot de passe de votre compte. Pour l’application mobile, consultez [Authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication).
+
+## Étapes [#steps]
+
+1. Connectez-vous avec votre e-mail et votre mot de passe.
+2. Saisissez le code à 6 chiffres de votre application d’authentification.
+3. Si vous n’avez pas l’application, sélectionnez **Utiliser un code de secours** et saisissez l’un de vos codes de secours. **Utiliser plutôt votre application d’authentification** vous ramène au code à 6 chiffres.
+4. Vérifiez que la session s’ouvre normalement.
+
+La connexion avec une clé d’accès (passkey) ne demande pas de code ; consultez [Clés d’accès](/fr/docs/settings-security-privacy/passkeys).
+
+<DocsImage
+  src="/images/docs/start-here/multi-factor-authentication-otp.png"
+  alt="Six cases pour le code à usage unique d’une application d’authentification, avec un lien Utiliser un code de secours en dessous."
+  width={1440}
+  height={900}
+  caption="Saisissez le code de votre application d’authentification, ou utilisez un code de secours."
+/>
+
+## Codes de secours [#backup-codes]
+
+- Chaque code de secours fonctionne une fois. Après une connexion, il n’est plus utilisable.
+- Saisissez le code tel qu’il s’affichait, avec les majuscules et les minuscules. Vous pouvez omettre le tiret.
+- Désactiver puis réactiver l’authentification à deux facteurs vous donne une nouvelle série de codes, et les anciens cessent de fonctionner.
+- L’application mobile propose aussi **Utiliser un code de secours** sur son écran de vérification, dans les versions après la 1.0.3.
+
+## Vérifier votre configuration [#review-your-setup]
+
+Testez la connexion une fois après l’activation, pour savoir que le second facteur fonctionne avant d’en avoir besoin. Rangez vos codes de secours dans un endroit sûr, à part de l’appareil que vous utilisez chaque jour. Avant de remplacer ou de réinitialiser votre téléphone, transférez l’application d’authentification sur le nouvel appareil, ou désactivez puis réactivez l’authentification à deux facteurs pendant que votre session est encore ouverte.
+
+## Problèmes courants [#common-issues]
+
+- Le code a expiré avant d’être saisi.
+- L’application d’authentification se trouve sur un appareil remplacé ou réinitialisé : connectez-vous avec un code de secours, puis configurez de nouveau l’authentification à deux facteurs sur le nouvel appareil.
+- L’horloge de l’appareil qui génère les codes n’est pas à l’heure.
+- **Ce code de secours n’est pas valide ou a déjà été utilisé** : le code contient une faute de frappe, ou il a servi pour une connexion précédente. Essayez-en un autre.
+- **Trop de codes incorrects** : après cinq codes erronés, la connexion s’arrête. Revenez à la page de connexion et recommencez.
+- **Trop de tentatives échouées** : après plusieurs codes erronés de suite, la seconde étape est bloquée pendant environ 15 minutes. Patientez, puis réessayez.
+- Le navigateur demande une nouvelle vérification après une déconnexion.
+
+Sans l’application d’authentification ni code de secours encore utilisable, la seconde étape est impossible.
+
+## Liens utiles [#related-links]
+
+- [Se connecter et récupérer le mot de passe](/fr/docs/start-here/sign-in-password-recovery)
+- [Réglages de l’authentification à deux facteurs](/fr/docs/settings-security-privacy/two-factor-authentication)
+- [Créer un compte](/fr/docs/start-here/create-account)
+- [Comprendre le tableau de bord](/fr/docs/start-here/understand-dashboard)

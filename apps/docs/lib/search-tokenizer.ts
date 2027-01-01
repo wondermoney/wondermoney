@@ -62,3 +62,39 @@ export const germanTokenizer = {
   normalizationCache: new Map<string, string>(),
   tokenize: (text: string) => germanWords(text),
 };
+
+/** The words French shortens before a vowel: "l’autorisation", "qu’un", "jusqu’ici". */
+const FRENCH_ELISION = /(?<!\p{L})(?:[lcdjmnst]|(?:jus|lors|puis|quoi)?qu)['’](?=\p{L})/giu;
+
+/** A plural or feminine word as its shortest form: "comptes" as "compt", "mensuelles" as "mensuel". */
+function frenchStem(word: string): string {
+  return word
+    .replace(/(?<=.{2})eaux$/, 'eau')
+    .replace(/(?<=.{2})aux$/, 'al')
+    .replace(/(?<=.{2})[sx]$/, '')
+    .replace(/(?<=.{2})e{1,2}$/, '')
+    .replace(/(?<=.{3})([lnt])\1$/, '$1');
+}
+
+/**
+ * The words search indexes and looks up in French text: lower case, without accents, elided words
+ * or the endings of a plural or a feminine, and with the parts of a hyphenated word on their own, so
+ * that "autorisation" finds "l’autorisation" and "compte" finds "comptes".
+ */
+export function frenchWords(text: string): string[] {
+  const words = text
+    .replace(FRENCH_ELISION, ' ')
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .match(/[\p{L}\p{N}_]+/gu);
+  return (words ?? []).map(frenchStem);
+}
+
+/** `frenchWords` as a tokenizer for Fumadocs' search. */
+export const frenchTokenizer = {
+  language: 'french',
+  normalizationCache: new Map<string, string>(),
+  tokenize: (text: string) => frenchWords(text),
+};

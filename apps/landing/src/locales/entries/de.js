@@ -11840,7 +11840,7 @@ self.__WM_TRANSLATIONS__.de = {
         "memory": "Es passt nicht auf die kleinsten Server: Es braucht rund 2 GB freien Arbeitsspeicher."
       },
       "installTitle": "WonderMoney selbst betreiben",
-      "installBody": "Die Anleitung auf Englisch behandelt Installation, HTTPS, Updates, Backups und die Bankanbindung.",
+      "installBody": "Die Anleitung behandelt Installation, HTTPS, Updates, Backups und die Bankanbindung.",
       "installLink": "Anleitung zum Selbsthosten lesen",
       "sourcesNote": "Alles, was diese Seite über die anderen Apps sagt, haben wir auf deren eigenen Seiten gelesen, die hier mit Datum aufgeführt sind. Funktionen und Preise ändern sich; prüfen Sie sie dort, bevor Sie sich entscheiden."
     },
@@ -11977,7 +11977,7 @@ self.__WM_TRANSLATIONS__.de = {
         "check": "Prüfen Sie die Zeilen und importieren Sie sie. Zeilen, die schon im Konto sind, werden übersprungen."
       },
       "importNote": "Budgetbeträge und Ziele werden nicht importiert, und der Import läuft im Web, nicht in der Mobile-App.",
-      "importLink": "Anleitung zum YNAB-Import lesen (auf Englisch)",
+      "importLink": "Anleitung zum YNAB-Import lesen",
       "sourcesNote": "Alles, was diese Seite über die anderen Apps sagt, haben wir auf deren eigenen Seiten gelesen, die hier mit Datum aufgeführt sind. Funktionen und Preise ändern sich; prüfen Sie sie dort, bevor Sie sich entscheiden.",
       "linkLine": "Möchten Sie YNAB durch etwas Kostenloses ersetzen?"
     },
@@ -12909,9 +12909,9 @@ self.__WM_TRANSLATIONS__.de = {
       "googlePlay": "Android-App",
       "googlePlayDescription": "WonderMoney für Android bei Google Play",
       "docs": "Dokumentation",
-      "docsDescription": "WonderMoney nutzen, auf dem eigenen Server betreiben und die API verwenden (auf Englisch)",
+      "docsDescription": "WonderMoney nutzen, auf dem eigenen Server betreiben und die API verwenden",
       "selfHosting": "Self-Hosting-Anleitung",
-      "selfHostingDescription": "WonderMoney mit Docker Compose auf dem eigenen Server betreiben (auf Englisch)",
+      "selfHostingDescription": "WonderMoney mit Docker Compose auf dem eigenen Server betreiben",
       "source": "Quellcode",
       "sourceDescription": "Das öffentliche Repository auf GitHub, unter der AGPL"
     }

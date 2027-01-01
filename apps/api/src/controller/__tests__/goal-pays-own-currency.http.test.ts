@@ -74,6 +74,8 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     return { account, me: as(seeded.appuser), seeded };
   }
 
+  const shareKnown = async (person: Appuser, transactionKey: number) => ((await goals.as(person).get(`/v1/goals/left-to-pay?transactionKey=${transactionKey}`).expect(200)).body as { isComplete: boolean }).isComplete;
+
   const exceeds = (max: string, currency: string) => ({ code: 'goal_funding_exceeds_transaction', details: { currency, max }, status: 400 });
 
   it('takes a goal in the account\'s currency, up to what the account paid', async () => {
@@ -208,9 +210,12 @@ describe('paying for a transaction from a goal in one of its currencies', () => 
     const [dollars, euros] = [await goalWith(seeded, 'USD', 500), await goalWith(seeded, 'EUR', 500)];
     const bought = await payment(seeded, account, 100, 90);
     await me.pay(euros, bought, 10).expect(200);
+    await expect(shareKnown(seeded.appuser, bought)).resolves.toBe(true);
     // Their main currency became the pound, and a sync wrote the row again.
     await restate(bought, { appuserCurrencyKey: await currencyFor(db.em(), 'GBP'), appuserSettlementAmount: -80 });
     await expect(me.refused(dollars, bought, 1)).resolves.toEqual(exceeds('0', 'USD'));
+    await expect(me.left(bought)).resolves.toEqual({ GBP: 0, USD: 0 });
+    await expect(shareKnown(seeded.appuser, bought)).resolves.toBe(false);
   });
 
   it('leaves spending as it was, split or not, and gives back what each goal paid when it is deleted', async () => {

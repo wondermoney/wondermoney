@@ -988,6 +988,33 @@
     "privacyTitle": "Cuenta privada",
     "privacyHelper": "Solo tú puedes ver esta cuenta y sus transacciones; las demás personas de tu hogar no la verán en ningún sitio.",
     "privacySwitch": "Cuenta privada",
+    "ownership": {
+      "title": "Titularidad",
+      "description": "Qué parte de esta cuenta entra en el patrimonio neto de cada miembro. Los informes de gastos no se dividen.",
+      "split": "Dividir entre miembros",
+      "splitDescription": "Desactivado: la cuenta suma entera al patrimonio neto de su titular.",
+      "splitDescriptionJoint": "Desactivado: esta cuenta conjunta cuenta como Compartido.",
+      "percentLabel": "Parte de {{name}}, en porcentaje",
+      "total": "Total: {{total}} de 100 %",
+      "invalid": "Introduce cada parte como un porcentaje de 0 a 100, con hasta dos decimales.",
+      "notSplit": "Sin dividir: suma entera al patrimonio neto de {{name}}.",
+      "notSplitJoint": "Sin dividir: esta cuenta conjunta cuenta como Compartido.",
+      "formerMembers": "El {{percent}} pertenece a personas que han dejado el hogar y cuenta como Compartido. Al guardar nuevas partes, pasa a los miembros de arriba.",
+      "managerOnly": "Solo el titular de la cuenta o el titular del hogar pueden cambiar esto.",
+      "loadError": "No se ha podido cargar la titularidad. Puedes guardar los demás cambios.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Las partes deben sumar 100 %.",
+        "general": "No se ha podido guardar la titularidad. Inténtalo de nuevo."
+      }
+    },
     "sharing": {
       "title": "Compartir",
       "screenTitle": "Compartir la cuenta",
@@ -5898,7 +5925,7 @@
       "change": "Cambiar",
       "resolvedAs": "Asociado a {{symbol}}",
       "otherIsin": "{{symbol}} tiene el ISIN {{found}}, pero el archivo indica {{expected}}. Elige otro símbolo.",
-      "otherCurrency": "{{symbol}} cotiza en {{found}}, pero el archivo usa {{expected}}. Comprueba que es la cotización correcta.",
+      "otherCurrency": "{{symbol}} cotiza en {{found}} y el archivo indica {{expected}}. Puede ser correcto, porque algunos brókeres liquidan en otra moneda. Comprueba que es la cotización que compraste.",
       "resolvedSkipped": "Omitido: no se importará ninguna transacción para este grupo",
       "submit": "Confirmar asociaciones de activos",
       "submitting": "Confirmando…"
@@ -5992,6 +6019,34 @@
       "unitPrice": "Introduce un precio unitario válido.",
       "date": "Introduce una fecha válida (AAAA-MM-DD).",
       "currency": "Elige una moneda de liquidación."
+    }
+  },
+  "holdingPrice": {
+    "title": "Historial de precios",
+    "set": "Fijar precio",
+    "setTitle": "Fijar un precio",
+    "editTitle": "Editar precio manual",
+    "description": "Un precio manual está en {{currency}} y solo se aplica a tu hogar. Un precio de mercado más reciente lo sustituye.",
+    "date": "Fecha",
+    "price": "Precio ({{currency}})",
+    "note": "Nota (opcional)",
+    "save": "Guardar precio",
+    "remove": "Quitar precio manual",
+    "removeTitle": "¿Quitar el precio manual del {{date}}?",
+    "removeDescription": "Vuelve a aplicarse el precio de mercado y el historial de la cartera se recalcula desde esa fecha.",
+    "removeConfirm": "Quitar",
+    "loadError": "No se pudo cargar el historial de precios.",
+    "empty": "Todavía no hay historial de precios para esta posición.",
+    "noCurrency": "Este valor no tiene moneda, así que no se le puede fijar un precio.",
+    "manual": "Manual",
+    "manualLegend": "Los precios manuales se marcan con un punto contorneado.",
+    "inheritedManual": "El precio en esta fecha viene de un precio manual anterior.",
+    "marketSources": "Precios de mercado de {{providers}}.",
+    "failures": {
+      "demo": "Esta cuenta de demostración es de solo lectura. No se pueden cambiar los precios manuales.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "No se pudo guardar el precio. Inténtalo de nuevo.",
+      "remove": "No se pudo quitar el precio manual. Inténtalo de nuevo."
     }
   },
   "holdingDetail": {

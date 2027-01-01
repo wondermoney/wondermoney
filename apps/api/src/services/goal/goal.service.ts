@@ -29,7 +29,7 @@ import { compareStrategies } from './debt-projection.service';
 import { goalActivityDelta, goalBalance, SPENDING_TYPES } from './goal-balance';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
 import { isGoalMutable, returnMoneyOfPaymentsDeletedSinceArchived, reverseFunding } from './goal-funding-reversal';
-import { leftToPay, type PaidByGoal, payableIn, type StoredPayment, storedPaymentOf } from './goal-payment';
+import { leftToPay, type PaidByGoal, paidByGoals, payableIn, type StoredPayment, storedPaymentOf } from './goal-payment';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
 export interface ActivityPageInput extends AccountActor { goalKey: number; limit: number; offset: number }
@@ -201,18 +201,21 @@ export class GoalService {
     return { availableToAssign: roundDownDisplay(available, currency), currency, exchangeRateMissing, isComplete, unconvertedAccounts };
   }
 
-  /**
-   * The most that goals can still pay toward a transaction, by currency: what
-   * {@link fundTransactionFromGoal} would refuse more than. For who may pay it, as it tells what goals
-   * already paid. Empty while the transaction has no amount a goal can pay.
-   */
   async getGoal(input: GetGoalInput) {
     const goal = await this.findGoal(input.goalKey, input, ['accountLinks', 'accountLinks.accountKey', 'currencyKey']);
     const activities = await this.em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
     return { goal: this.serializeGoal(goal), summary: await this.buildSummary(goal, activities, input.now ?? new Date(), input) };
   }
 
-  async getLeftToPay(input: LeftToPayInput): Promise<{ amounts: { currency: string; max: number }[] }> {
+  /**
+   * The most that goals can still pay toward a transaction, by currency: what
+   * {@link fundTransactionFromGoal} would refuse more than. For who may pay it, as it tells what goals
+   * already paid. Empty while the transaction has no amount a goal can pay.
+   *
+   * `isComplete` is false when a goal paid in a currency the transaction has no amount in any longer:
+   * nothing more can be paid then, though goals may not have paid for all of it.
+   */
+  async getLeftToPay(input: LeftToPayInput): Promise<{ amounts: { currency: string; max: number }[]; isComplete: boolean }> {
     const transaction = await this.em.findOne(Transaction, { deletedAt: undefined, tenantKey: getRef(this.em, Tenant, input.tenantKey), transactionKey: input.transactionKey }, { populate: ['accountKey.currencyKey', 'appuserCurrencyKey', 'transactionStatusKey'] });
     const account = transaction?.accountKey;
     if (!transaction || !account) throw new NotFoundError('Transaction not found');
@@ -220,11 +223,14 @@ export class GoalService {
     const payment = this.expenseOf(transaction);
     const paid = await this.getStandingFundings(transaction, input);
     const currencies = new Map([transaction.appuserCurrencyKey, account.currencyKey].flatMap((currency) => (currency ? [[currency.currencyKey, currency.code] as const] : [])));
-    const amounts = [...currencies].flatMap(([currency, code]) => {
+    const payables = [...currencies].flatMap(([currency, code]) => {
       const payable = payableIn(transaction, currency);
-      return payable?.gt(0) ? [{ currency: code, max: mostToPay(leftToPay(payment, payable, paid, currency), code) }] : [];
+      return payable?.gt(0) ? [{ code, currency, payable }] : [];
     });
-    return { amounts };
+    return {
+      amounts: payables.map(({ code, currency, payable }) => ({ currency: code, max: mostToPay(leftToPay(payment, payable, paid, currency), code) })),
+      isComplete: payables.every(({ currency }) => paidByGoals(payment, paid, currency).complete),
+    };
   }
 
   /**

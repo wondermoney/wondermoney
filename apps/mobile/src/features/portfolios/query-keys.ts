@@ -62,6 +62,13 @@ export const isRealizedGainsQuery = (queryKey: readonly unknown[], epochId: numb
 export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const
 )
+/** Under `portfolio-analytics`, so a manual price, which changes what a trade does, refreshes it with the rest. */
+export const holdingPriceHistoryKey = (epochId: number, financialAssetKey: number) => (
+  ['portfolio-analytics', epochId, 'holding-prices', financialAssetKey] as const
+)
+export const holdingPriceOnDayKey = (epochId: number, financialAssetKey: number, date: string) => (
+  [...holdingPriceHistoryKey(epochId, financialAssetKey), date] as const
+)
 /** Under `portfolio-analytics`, so a trade write asks for it again. */
 export const redemptionEstimateKey = (epochId: number, request: unknown) => (
   ['portfolio-analytics', epochId, 'redemption-estimate', request] as const
@@ -92,4 +99,13 @@ export const isPortfolioTradeAffectedQuery = (queryKey: readonly unknown[], epoc
   isPortfolioContentQueryForEpoch(queryKey, epochId)
   || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
   || (queryKey[0] === 'reports' && queryKey[1] === epochId && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
+)
+
+/** What is read from the stored history of the portfolios: their charts, returns and risk, and net worth over time. */
+export const isPortfolioHistoryQuery = (queryKey: readonly unknown[], epochId: number): boolean => queryKey[1] === epochId && (
+  queryKey[0] === 'portfolio-performance'
+  || queryKey[0] === 'portfolio-dashboard'
+  || (queryKey[0] === 'portfolio-analytics' && queryKey[2] === 'metrics')
+  || (queryKey[0] === 'net-worth' && queryKey[2] === 'history')
+  || (queryKey[0] === 'reports' && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
 )

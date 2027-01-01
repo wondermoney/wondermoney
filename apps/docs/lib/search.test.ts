@@ -22,6 +22,7 @@ const GET = createLocaleSearch(
         page('es/server.mdx', 'Servidor', 'Guarda el presupuesto.'),
         page('it/server.mdx', 'Server', "Novità sull'archiviazione dei dati."),
         page('de/server.mdx', 'Server', 'So ändern Sie den Enable-Banking-Schlüssel für Ihre Konten.'),
+        page('fr/server.mdx', 'Serveur', 'L’autorisation expire pour les comptes reliés à une clé d’accès mensuelle.'),
       ],
     },
   }),
@@ -46,6 +47,12 @@ describe('createLocaleSearch', () => {
     }
   });
 
+  it('finds French words in another form, behind an elided one, and without accents', async () => {
+    for (const query of ['autorisation', "l'autorisation", 'compte', 'relié', 'reliee', 'cle', 'accès', 'mensuel']) {
+      expect(await urls(query, 'fr'), query).toEqual(['/fr/docs/server']);
+    }
+  });
+
   it('finds accented Portuguese words with and without the accents', async () => {
     expect(await urls('orçamento', 'pt')).toEqual(['/pt/docs/server']);
     expect(await urls('orcamento', 'pt')).toEqual(['/pt/docs/server']);
@@ -54,6 +61,6 @@ describe('createLocaleSearch', () => {
   it('searches one locale only, English unless the request names another', async () => {
     expect(await urls('server')).toEqual(['/en/docs/server']);
     expect(await urls('presupuesto', 'pt')).toEqual([]);
-    expect(await urls('server', 'fr')).toEqual([]);
+    expect(await urls('server', 'nl')).toEqual([]);
   });
 });

@@ -32,7 +32,8 @@ const ENGLISH_ANCHORS = {
 
 /**
  * The heading anchors of `self-hosting/configure` in each docs locale. The docs slug the localized
- * heading, so the anchor differs per language; the Italian and German headings keep the English anchors.
+ * heading, so the anchor differs per language; the Italian, German and French ones keep the
+ * English anchors.
  */
 const CONFIGURE_ANCHORS: Record<
   DocsLocale,
@@ -48,6 +49,7 @@ const CONFIGURE_ANCHORS: Record<
     googleSignIn: "inicio-de-sesión-con-google",
     marketData: "datos-de-mercado",
   },
+  fr: ENGLISH_ANCHORS,
   it: ENGLISH_ANCHORS,
   pt: {
     ai: "funcionalidades-de-ia",

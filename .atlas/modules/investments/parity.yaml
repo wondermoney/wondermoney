@@ -180,6 +180,27 @@ holding-detail:
         - Current value
   notes:
     - Each trade's row menu has Edit and Delete, as in Transactions. Deleting the only trade goes back to the portfolio.
+    - Price history has the same chart, sources and manual prices on every client. People who can change the household set, change or remove a price for a day. Cash and savings certificates have no such section.
+holding-prices:
+  checks:
+    - label: Price history
+      any: [Price history]
+    - label: Set price
+      any: [Set price]
+  notes:
+    - Web has the same section in the holding's details dialog. The app has it on the holding's page, above the transactions. Someone who can only view the household sees the prices and no Set price or Edit.
+    - With a single price the app says there is not enough history to chart. Web draws the chart with that one point.
+holding-price-form:
+  checks:
+    - label: Date
+      any: [Date]
+    - label: Price
+      any: [Price (EUR)]
+    - label: Note
+      any: [Note (optional)]
+  notes:
+    - The app keeps a typed price and note when the date changes. Web clears them.
+    - Remove manual price shows only on a day that has one, which the fixture has not.
 portfolio-settings:
   checks:
     - label: Portfolio settings

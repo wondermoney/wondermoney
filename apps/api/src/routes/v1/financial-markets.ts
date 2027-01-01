@@ -24,7 +24,8 @@ import {
 } from '@validators/financial-markets';
 
 const router = express.Router();
-// Vendor-cost budget for the routes that can reach EODHD. The shared helper keys on the
+// Vendor-cost budget for the routes that can reach EODHD, and for the ticker lookup that takes
+// the search's place on a server without a provider. The shared helper keys on the
 // verified better-auth user (falling back to IP), never on one shared 'anonymous' bucket.
 const marketDataLimiter = marketDataRateLimit();
 
@@ -58,7 +59,7 @@ router.put('/watchlist/:symbol', addToWatchlist);
 router.delete('/watchlist/:symbol', removeFromWatchlist);
 
 router.get('/ticker/search', marketDataLimiter, cacheJson(marketCache, 3 * DAY, searchKey), searchTicker);
-router.get('/ticker/known', getKnownTicker);
+router.get('/ticker/known', marketDataLimiter, getKnownTicker);
 // 1 hour — matches the /quote cache below. This endpoint's DTO carries a
 // real-time-quote-derived price/changePercentage snapshot alongside the
 // company profile, so a longer TTL than /quote would let the two surfaces

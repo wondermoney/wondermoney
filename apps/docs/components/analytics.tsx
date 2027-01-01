@@ -127,6 +127,13 @@ const copy: Record<Locale, { title: string; description: string; analytics: stri
     save: 'Auswahl speichern',
     saved: 'Gespeichert',
   },
+  fr: {
+    title: 'Réglages des statistiques',
+    description: 'Les pages vues nous montrent quelles pages sont lues. Si vous désactivez les statistiques, leur identifiant est supprimé de votre navigateur.',
+    analytics: 'Statistiques',
+    save: 'Enregistrer le choix',
+    saved: 'Enregistré',
+  },
 };
 
 export const ANALYTICS_SETTINGS_HASH = '#analytics-settings';

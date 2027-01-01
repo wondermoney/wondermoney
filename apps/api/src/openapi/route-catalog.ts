@@ -769,8 +769,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     response: z.object({
       amounts: z.array(z.object({
         currency: z.string().describe('The currency of the goals this is for.'),
-        max: z.number().describe('The most a goal in that currency can pay, whatever the goal holds; 0 when goals already pay for all of it.'),
+        max: z.number().describe('The most a goal in that currency can pay, whatever the goal holds; 0 when nothing is left.'),
       })).describe('One entry per currency the transaction has an amount in: its owner\u2019s main one and its account\u2019s. Each is the whole of what is left, so they are not added up.'),
+      isComplete: z.boolean().describe('False when a goal paid in a currency the transaction has no amount in any longer, so its share is not known: nothing more can be paid then. Otherwise a `max` of 0 means that goals already pay for all of it.'),
     }).passthrough().openapi('GoalLeftToPay'),
   },
   'GET /v1/goals/:goalKey/activity': {

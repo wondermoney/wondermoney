@@ -86,6 +86,15 @@ export function isOtherCode(found: string | null | undefined, expected: string |
   return Boolean(found?.trim() && expected?.trim()) && found?.trim().toUpperCase() !== expected?.trim().toUpperCase()
 }
 
+/** Prices in a currency's hundredths, as London's in pence, and the currency they are in. */
+const MINOR_UNITS: Readonly<Record<string, string>> = { GBX: 'GBP', ILA: 'ILS', ZAC: 'ZAR' }
+const wholeCurrency = (code: string | null | undefined) => MINOR_UNITS[code?.trim().toUpperCase() ?? ''] ?? code
+
+/** Whether two currencies are both known and differ. Pence and pounds are one. */
+export function isOtherCurrency(found: string | null | undefined, expected: string | null | undefined): boolean {
+  return isOtherCode(wholeCurrency(found), wholeCurrency(expected))
+}
+
 /** Requests of at most the API's per-request limit, in the order given. */
 export function decisionBatches(decisions: readonly PortfolioImportAssetMappingDecision[]): PortfolioImportAssetMappingDecision[][] {
   const batches: PortfolioImportAssetMappingDecision[][] = []

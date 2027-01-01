@@ -62,7 +62,7 @@ export function FundFromGoalScreen({ transaction, locale, onClose, onOpenGoals }
   const whole = useMemo(() => fundableAmounts(transaction), [transaction])
   const isConvertible = whole.length > 0
   const left = useGoalLeftToPay(transaction.id, { enabled: isConvertible })
-  const amounts = useMemo(() => stillFundable(whole, left.data), [left.data, whole])
+  const amounts = useMemo(() => stillFundable(whole, left.data?.amounts), [left.data, whole])
   const isPaid = isConvertible && amounts.every(({ max }) => max <= 0)
   const payableBy = ({ currencyCode }: GoalListItemDto) => amounts.find(({ currency }) => currency === null || currency === currencyCode)
   const openGoals = (query.data?.goals ?? []).filter(({ status }) => status === 'active' || status === 'paused')
@@ -112,7 +112,10 @@ export function FundFromGoalScreen({ transaction, locale, onClose, onOpenGoals }
     }
   }
 
-  const description = !isConvertible ? 'goals.fundTransaction.noAmount' : isPaid ? 'goals.fundTransaction.paid' : 'goals.fundTransaction.description'
+  const nothingLeft = left.data?.isComplete ? 'goals.fundTransaction.paid' : 'goals.fundTransaction.nothingLeft'
+  const description = !isConvertible ? 'goals.fundTransaction.noAmount' : isPaid ? nothingLeft : 'goals.fundTransaction.description'
+  // Only the first time: reading it again must not take the form away.
+  const isReadingLeft = left.isFetching && !left.isFetched
   return (
     <Modal animationType="slide" onRequestClose={() => void close()} presentationStyle="fullScreen" visible>
       <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -131,7 +134,7 @@ export function FundFromGoalScreen({ transaction, locale, onClose, onOpenGoals }
         <FormScrollView contentContainerStyle={styles.content}>
           <Text variant="metaStrong">{transactionTitle(transaction, t) ?? t('transactions.unnamed')}</Text>
           <Text tone="muted" variant="meta">{t(description)}</Text>
-          {!isConvertible || isPaid ? null : query.isPending || left.isLoading ? (
+          {!isConvertible || isPaid ? null : query.isPending || isReadingLeft ? (
             <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('goals.loading')}</Text>
           ) : query.isInitialFailure ? (
             <>

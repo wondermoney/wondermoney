@@ -988,6 +988,33 @@
     "privacyTitle": "Privates Konto",
     "privacyHelper": "Nur Sie sehen dieses Konto und seine Transaktionen. Andere Personen in Ihrem Haushalt sehen es nirgends.",
     "privacySwitch": "Privates Konto",
+    "ownership": {
+      "title": "Anteil je Mitglied",
+      "description": "Welcher Teil dieses Kontos im Nettovermögen jedes Mitglieds zählt. Ausgabenberichte werden nicht aufgeteilt.",
+      "split": "Unter Mitgliedern aufteilen",
+      "splitDescription": "Aus: Das Konto zählt ganz bei der Person, der es gehört.",
+      "splitDescriptionJoint": "Aus: Dieses Gemeinschaftskonto zählt als „Gemeinsam“.",
+      "percentLabel": "Anteil von {{name}} in Prozent",
+      "total": "Summe: {{total}} von 100 %",
+      "invalid": "Geben Sie jeden Anteil als Prozentwert von 0 bis 100 mit höchstens zwei Nachkommastellen ein.",
+      "notSplit": "Nicht aufgeteilt: Es zählt ganz bei {{name}}.",
+      "notSplitJoint": "Nicht aufgeteilt: Dieses Gemeinschaftskonto zählt als „Gemeinsam“.",
+      "formerMembers": "{{percent}} gehören Personen, die den Haushalt verlassen haben, und zählen als „Gemeinsam“. Wenn Sie neue Anteile speichern, gehen sie an die Mitglieder oben.",
+      "managerOnly": "Das kann nur ändern, wem das Konto oder der Haushalt gehört.",
+      "loadError": "Die Anteile konnten nicht geladen werden. Ihre anderen Änderungen können Sie trotzdem speichern.",
+      "failures": {
+        "demo": "$t(accountEdit.failures.demo)",
+        "read-only": "$t(common.householdReadOnly)",
+        "account-read-only": "$t(common.accountReadOnly)",
+        "manager-required": "$t(accountEdit.ownership.managerOnly)",
+        "access": "$t(accountEdit.failures.access)",
+        "cancelled": "$t(accountEdit.failures.cancelled)",
+        "not-found": "$t(accountEdit.failures.not-found)",
+        "network-ambiguous": "$t(accountEdit.failures.network-ambiguous)",
+        "invalid": "Die Anteile müssen zusammen 100 % ergeben.",
+        "general": "Die Anteile konnten nicht gespeichert werden. Versuchen Sie es erneut."
+      }
+    },
     "sharing": {
       "title": "Freigabe",
       "screenTitle": "Konto teilen",
@@ -5898,7 +5925,7 @@
       "change": "Ändern",
       "resolvedAs": "Zugeordnet: {{symbol}}",
       "otherIsin": "{{symbol}} hat die ISIN {{found}}, in der Datei steht aber {{expected}}. Wählen Sie einen anderen Ticker.",
-      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, die Datei verwendet aber {{expected}}. Prüfen Sie, ob es die richtige Notierung ist.",
+      "otherCurrency": "{{symbol}} wird in {{found}} gehandelt, in der Datei steht {{expected}}. Das kann stimmen, denn manche Broker rechnen in einer anderen Währung ab. Prüfen Sie, ob es die Notierung ist, die Sie gekauft haben.",
       "resolvedSkipped": "Übersprungen: Für diese Gruppe werden keine Transaktionen importiert",
       "submit": "Zuordnungen bestätigen",
       "submitting": "Wird bestätigt…"
@@ -5992,6 +6019,34 @@
       "unitPrice": "Geben Sie einen gültigen Stückpreis ein.",
       "date": "Geben Sie ein gültiges Datum ein (JJJJ-MM-TT).",
       "currency": "Wählen Sie eine Abrechnungswährung."
+    }
+  },
+  "holdingPrice": {
+    "title": "Kursverlauf",
+    "set": "Kurs festlegen",
+    "setTitle": "Kurs festlegen",
+    "editTitle": "Manuellen Kurs bearbeiten",
+    "description": "Ein manueller Kurs ist in {{currency}} und gilt nur für Ihren Haushalt. Ein neuerer Marktkurs ersetzt ihn.",
+    "date": "Datum",
+    "price": "Kurs ({{currency}})",
+    "note": "Notiz (optional)",
+    "save": "Kurs speichern",
+    "remove": "Manuellen Kurs entfernen",
+    "removeTitle": "Den manuellen Kurs vom {{date}} entfernen?",
+    "removeDescription": "Der Marktkurs gilt wieder, und der Verlauf des Portfolios wird ab diesem Datum neu berechnet.",
+    "removeConfirm": "Entfernen",
+    "loadError": "Der Kursverlauf konnte nicht geladen werden.",
+    "empty": "Für diese Position gibt es noch keinen Kursverlauf.",
+    "noCurrency": "Dieses Wertpapier hat keine Währung, deshalb lässt sich kein Kurs festlegen.",
+    "manual": "Manuell",
+    "manualLegend": "Manuelle Kurse sind mit einem umrandeten Punkt markiert.",
+    "inheritedManual": "Der Kurs an diesem Tag stammt von einem früheren manuellen Kurs.",
+    "marketSources": "Marktkurse von {{providers}}.",
+    "failures": {
+      "demo": "In diesem Demokonto können Sie nichts ändern, auch keine manuellen Kurse.",
+      "read-only": "$t(common.householdReadOnly)",
+      "save": "Der Kurs konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+      "remove": "Der manuelle Kurs konnte nicht entfernt werden. Versuchen Sie es erneut."
     }
   },
   "holdingDetail": {

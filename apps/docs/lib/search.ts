@@ -1,10 +1,14 @@
 import { createFromSource } from 'fumadocs-core/search/server';
 import type { LoaderConfig, LoaderOutput } from 'fumadocs-core/source';
 import { defaultLocale, locales, type Locale } from './i18n';
-import { germanTokenizer, italianTokenizer } from './search-tokenizer';
+import { frenchTokenizer, germanTokenizer, italianTokenizer } from './search-tokenizer';
 
 /** Locales whose words need more than the default tokenizer's splitting at spaces. */
-const TOKENIZERS: Partial<Record<Locale, typeof italianTokenizer>> = { de: germanTokenizer, it: italianTokenizer };
+const TOKENIZERS: Partial<Record<Locale, typeof italianTokenizer>> = {
+  de: germanTokenizer,
+  fr: frenchTokenizer,
+  it: italianTokenizer,
+};
 
 /**
  * The search endpoint, with an index for each locale. Fumadocs' own index for every locale takes a
