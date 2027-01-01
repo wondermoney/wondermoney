@@ -2786,6 +2786,7 @@
     "householdMember": "Famiglia",
     "outsideHousehold": "Esterno alla famiglia",
     "addPerson": "Aggiungi persona",
+    "personAdded": "Ora {{name}} è nel gruppo.",
     "create": {
       "title": "Nuovo gruppo",
       "save": "Crea",

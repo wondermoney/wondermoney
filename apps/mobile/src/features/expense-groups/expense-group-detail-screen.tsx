@@ -471,13 +471,17 @@ function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readon
   const blocked = pending || saveCheck.blocksSave
   // A save for someone of the household sends nothing of what is typed here.
   const [sentTyped, setSentTyped] = useState(false)
+  const typed = name !== '' || email !== ''
+  // Household members added while something typed kept this open; the group's own list may still be on its way.
+  const [added, setAdded] = useState<typeof candidates>([])
   const unsent = useChangedSinceSent([name, email], sentTyped && maybeSaved(saveCheck))
+  const leave = () => { setName(''); setEmail(''); setError(null); setAdded([]); onClose() }
   const close = useDiscardOnClose({
-    dirty: (name !== '' || email !== '') && unsent,
+    dirty: typed && unsent,
     busy: pending,
-    onClose: () => { setName(''); setEmail(''); setError(null); onClose() },
+    onClose: leave,
   })
-  const add = async (member: () => ReturnType<typeof freezePerson>, typed = false) => {
+  const add = async (member: () => ReturnType<typeof freezePerson>, candidate?: (typeof candidates)[number]) => {
     let payload: ReturnType<typeof freezePerson>
     try {
       payload = member()
@@ -485,40 +489,41 @@ function AddPersonSheet({ visible, candidates, onAdd, isSaved, onClose }: Readon
       setError(t('expenseGroups.create.emailInvalid'))
       return
     }
-    setSentTyped(typed)
+    setSentTyped(!candidate)
     setPending(true)
     setError(null)
     try {
       await saveCheck.watch(() => onAdd(payload), () => isSaved(payload))
       setPending(false)
-      setName('')
-      setEmail('')
-      onClose()
+      if (candidate && typed) setAdded([...added, candidate])
+      else leave()
     } catch (caught) {
       setPending(false)
       if (!mayHaveBeenSaved(caught)) setError(t(`expenseGroups.errors.${classifyGroupFailure(caught)}`))
     }
   }
+  const offered = candidates.filter(({ appuserKey }) => !added.some((person) => person.appuserKey === appuserKey))
   return (
     <Sheet
       closeLabel={t('common.close')}
-      footer={<Button disabled={blocked || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }), true)} />}
+      footer={<Button disabled={blocked || name.trim() === ''} label={t('expenseGroups.addPerson')} loading={pending} onPress={() => void add(() => freezePerson({ name, email }))} />}
       onClose={() => void close()}
       title={t('expenseGroups.addPerson')}
       visible={visible}
     >
       <View style={styles.stack}>
         <SaveCheckNotice saveCheck={saveCheck} />
-        {candidates.length > 0 ? (
+        {added.length > 0 ? <Text accessibilityRole="alert" variant="meta">{t('expenseGroups.personAdded', { name: added.at(-1)?.name })}</Text> : null}
+        {offered.length > 0 ? (
           <View style={styles.stack}>
             <Text variant="metaStrong">{t('expenseGroups.create.household')}</Text>
-            {candidates.map((candidate) => (
+            {offered.map((candidate) => (
               <Button
                 disabled={blocked}
                 icon="plus"
                 key={candidate.appuserKey}
                 label={candidate.name}
-                onPress={() => void add(() => freezeHouseholdPerson(candidate.appuserKey))}
+                onPress={() => void add(() => freezeHouseholdPerson(candidate.appuserKey), candidate)}
                 size="sm"
                 style={styles.hug}
                 variant="secondary"
