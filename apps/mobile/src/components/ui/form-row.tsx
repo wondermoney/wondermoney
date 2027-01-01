@@ -194,9 +194,10 @@ export function FormTextRow({
   const largerText = fontScale > 1 && !multiline
   const shown = input.value || (input.placeholder ?? '')
   const withToggle = Boolean(secureTextEntry) && !multiline
-  // What the field needs to show its text. A row without that much room beside the label wraps.
+  // What the field needs to show its text. A row without that much room beside the label wraps, and
+  // the field is as wide as the row at most: `flex` alone doesn't let it shrink.
   const room = largerText
-    ? { flexBasis: Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0) }
+    ? { maxWidth: '100%' as const, flexBasis: Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0) }
     : null
   const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
   const field = (
@@ -245,6 +246,7 @@ export function FormTextRow({
         style={[
           multiline ? styles.stacked : styles.row,
           largerText && styles.wrapping,
+          largerText && withToggle && styles.eyeInset,
           focused && rowFocus(palette, Boolean(error)),
           !editable && styles.disabled,
         ]}
@@ -254,7 +256,7 @@ export function FormTextRow({
         </Text>
         {withToggle ? (
           // Together, so that the eye never goes below without its field.
-          <View style={[styles.secure, room]} testID={testID ? `${testID}-secure` : undefined}>
+          <View style={[styles.secure, room, largerText && styles.secureInside]} testID={testID ? `${testID}-secure` : undefined}>
             {typed}
             <PasswordVisibilityToggle
               disabled={!editable}
@@ -361,6 +363,9 @@ const styles = StyleSheet.create({
   // own 12pt of padding. The view around both reaches into the inset, as Android
   // gives a control no touches outside its parent.
   secure: { alignSelf: 'stretch', flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[4], marginRight: -themeTokens.spacing[3] },
+  // Where the row can wrap, its own inset makes that room instead: the field's limit, the row's width, leaves out a margin.
+  eyeInset: { paddingRight: themeTokens.layout.fieldInset - themeTokens.spacing[3] },
+  secureInside: { marginRight: 0 },
   secureToggle: { marginLeft: -themeTokens.spacing[3] },
   note: { paddingHorizontal: themeTokens.layout.fieldInset, paddingBottom: themeTokens.spacing[3] },
   disabled: { opacity: 0.5 },

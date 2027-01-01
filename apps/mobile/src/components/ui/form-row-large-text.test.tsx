@@ -58,7 +58,7 @@ describe('a field in a form', () => {
     const view = await showField()
     const field = view.getByTestId('field')
     expect(rowOf(field)).toMatchObject({ flexWrap: 'wrap', alignContent: 'center' })
-    // Takes the room its text needs, then the rest of the line, and never more than the row.
+    // Takes the room its text needs, then the rest of the line.
     expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, textAlign: 'right' })
     expect(Number(styleOf(field).flexBasis)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', scale))
   })
@@ -89,7 +89,25 @@ describe('a field in a form', () => {
     expect(rowOf(both).flexWrap).toBe('wrap')
     expect(both).toContainElement(view.getByTestId('field'))
     expect(both).toContainElement(view.getByTestId('password-visibility-toggle'))
+    // The eye's room comes from the row's inset, at the same place as at the normal size.
+    expect(rowOf(both).paddingRight).toBe(4)
     expect(Number(styleOf(both).flexBasis)).toBeGreaterThanOrEqual(textWidth('secret words', 'input', VERY_LARGE) + 44)
+  })
+
+  // `flex: 1` lets a view grow, not shrink: without the limit, a long value pushed the field out of the row.
+  it.each(['ios', 'android'] as const)('is never wider than the row, whatever is in it, on %s', async (os) => {
+    jest.replaceProperty(Platform, 'OS', os)
+    mockFontScale = VERY_LARGE
+    const long = 'maria.fernandes.de.oliveira@example.com'
+    for (const props of [{ value: long }, { value: '', placeholder: long }, { value: long, secureTextEntry: true }]) {
+      const view = await showField(props)
+      const limited = view.getByTestId(props.secureTextEntry ? 'field-secure' : os === 'android' ? 'field-slot' : 'field')
+      // On the element that asks for the text's width, and with no margin that would move it out again.
+      expect(Number(styleOf(limited).flexBasis)).toBeGreaterThan(360)
+      expect(styleOf(limited)).toMatchObject({ maxWidth: '100%' })
+      expect(styleOf(limited).marginRight ?? 0).toBe(0)
+      await view.unmount()
+    }
   })
 
   it('stays beside its label at the normal size, however long its text', async () => {
@@ -98,6 +116,7 @@ describe('a field in a form', () => {
     expect(rowOf(field).flexWrap).toBeUndefined()
     expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' })
     expect(styleOf(field).flexBasis).toBeUndefined()
+    expect(styleOf(field).maxWidth).toBeUndefined()
   })
 
   it('leaves a note, which is below its label at any size, as it is', async () => {
