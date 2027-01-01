@@ -2,7 +2,7 @@ import { DEFAULT_MARKET_DATA_PROVIDERS, type MarketDataProviderId, parseMarketDa
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
-import { isMarketDataNotFound } from './errors';
+import { isMarketDataNotFound, MarketDataProviderError } from './errors';
 import { createCoinGeckoProvider } from './providers/coingecko.provider';
 import { createEodhdProvider } from './providers/eodhd.provider';
 import { createStooqProvider } from './providers/stooq.provider';
@@ -70,8 +70,11 @@ const CAPABILITY_FEATURE: Record<MarketDataCapability, string> = {
   splits: 'Market data splits',
 };
 
-/** A list answer, read defensively: anything but an array is an empty one. */
-const asList = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+/** A list answer. Anything else (a notice sent with a 200) is a failed call, not "nothing for this symbol". */
+function asList<T>({ id }: MarketDataProvider, value: unknown): T[] {
+  if (!Array.isArray(value)) throw new MarketDataProviderError(id, 'parse_error', 'Answer is not a list');
+  return value as T[];
+}
 const isEmptyList = (value: readonly unknown[]) => value.length === 0;
 const hasNoPrice = (quote: MarketQuote | undefined) => {
   const close: unknown = quote?.close;
@@ -127,8 +130,8 @@ export function createMarketDataRegistry<TId extends MarketDataProviderId>(ids: 
 
   // `ask` only calls a provider that has the method; the optional calls just satisfy the types.
   return {
-    dailyHistory: (symbol, range) => ask('dailyHistory', symbol, async (provider) => asList<DailyBar>(await provider.dailyHistory?.(symbol, range)), isEmptyList),
-    dividends: (symbol, range) => ask('dividends', symbol, async (provider) => asList<DividendEvent>(await provider.dividends?.(symbol, range)), isEmptyList),
+    dailyHistory: (symbol, range) => ask('dailyHistory', symbol, async (provider) => asList<DailyBar>(provider, await provider.dailyHistory?.(symbol, range)), isEmptyList),
+    dividends: (symbol, range) => ask('dividends', symbol, async (provider) => asList<DividendEvent>(provider, await provider.dividends?.(symbol, range)), isEmptyList),
     has: (capability) => providers.some((provider) => provider.capabilities.includes(capability) && provider.isConfigured()),
     providers,
     quote: (symbol) => ask('quote', symbol, async (provider) => await provider.quote?.(symbol), hasNoPrice) as Promise<MarketDataAnswer<MarketQuote>>,
@@ -136,8 +139,8 @@ export function createMarketDataRegistry<TId extends MarketDataProviderId>(ids: 
       if (!provider.reports) throw new FeatureDisabledError(CAPABILITY_FEATURE.reports);
       return provider.reports(symbol);
     }, (value) => !value.earnings.length && !value.financials.length),
-    search: (query, exchange) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query, exchange)), isEmptyList),
-    splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)), isEmptyList),
+    search: (query, exchange) => ask('search', null, async (provider) => asList<SecurityMatch>(provider, await provider.search?.(query, exchange)), isEmptyList),
+    splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(provider, await provider.splits?.(symbol, range)), isEmptyList),
   };
 }
 

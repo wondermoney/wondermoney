@@ -93,6 +93,20 @@ describe('the registry falls through its ordered list', () => {
     await expect(registry.search('nothing')).resolves.toEqual({ provider: 'eodhd', value: [] });
   });
 
+  it.each<['dailyHistory' | 'dividends' | 'search' | 'splits', (registry: ReturnType<typeof registryOf>) => Promise<unknown>]>([
+    ['dailyHistory', (registry) => registry.dailyHistory('AAPL', { from: '2026-01-01' })],
+    ['dividends', (registry) => registry.dividends('AAPL')],
+    ['search', (registry) => registry.search('apple')],
+    ['splits', (registry) => registry.splits('AAPL')],
+  ])('counts an answer to %s that is not a list as a failure, not as nothing', async (capability, ask) => {
+    const answering = (id: MarketDataProviderId, value: unknown) => fake(id, { [capability]: () => Promise.resolve(value) });
+    const notice = answering('eodhd', { message: 'Not available on this plan' });
+
+    await expect(ask(registryOf(notice))).rejects.toMatchObject({ code: 'parse_error', provider: 'eodhd' });
+    await expect(ask(registryOf(notice, answering('stooq', [])))).rejects.toMatchObject({ code: 'parse_error' });
+    await expect(ask(registryOf(notice, answering('stooq', [{ date: '2026-01-02' }])))).resolves.toMatchObject({ provider: 'stooq' });
+  });
+
   it('skips a provider that is not set up here without logging it', async () => {
     const registry = registryOf(fake('eodhd', { quote: () => Promise.reject(new FeatureDisabledError('Market data')) }), fake('stooq', { quote: () => Promise.resolve(quote(3)) }));
 
