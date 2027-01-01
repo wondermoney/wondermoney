@@ -803,8 +803,9 @@ const PortfolioTransactionImportModal: React.FC<
         duration: 9000,
       });
       // A refused direction is out of the suggestion now: read again, its picker is empty, and the
-      // same answer is not sent back as if the person had chosen it.
-      void refetchPreview();
+      // same answer is not sent back as if the person had chosen it. The step waits for this to
+      // move the focus to what is missing then.
+      await refetchPreview();
       return;
     }
 
@@ -1038,13 +1039,15 @@ const PortfolioTransactionImportModal: React.FC<
         initialTransformations={initialTransformations}
         isSubmitting={isSubmitting}
         recovery={
-          stepRecovery?.step === "columnMapping" ? (submit) => (
+          stepRecovery?.step === "columnMapping" ? ({ missingMessageKeys, ref, submit }) => (
             <PortfolioImportStepRecoveryAlert
               descriptionKey={stepRecovery.descriptionKey}
               disabled={isSubmitting}
+              missingMessageKeys={missingMessageKeys}
               onDiscard={stepRecovery.onDiscard}
               onRetry={stepRecovery.onRetry ?? submit}
               primaryActionKey={stepRecovery.primaryActionKey}
+              ref={ref}
               secondaryActionKey={stepRecovery.secondaryActionKey}
               titleKey={stepRecovery.titleKey}
             />

@@ -351,7 +351,7 @@ export function validatePortfolioImportColumnMapping(
   };
 }
 
-const PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS: (keyof PortfolioColumnMapping)[] = [
+export const PORTFOLIO_IMPORT_STANDALONE_OPTIONAL_COLUMN_FIELDS: (keyof PortfolioColumnMapping)[] = [
   "brokerExchange",
   "feeAmount",
   "externalTransactionId",
