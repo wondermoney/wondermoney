@@ -2632,6 +2632,7 @@
     "assign-money-no-rate": "Non puoi ancora assegnare tutto il tuo denaro a questo obiettivo, perché manca un tasso di cambio da o verso {currency}.",
     "add-note": "Aggiungi una nota",
     "note-readers": "Tutti i membri della famiglia che vedono questo obiettivo possono leggere la nota.",
+    "note-too-long": "La nota può avere al massimo {max} caratteri. Ne ha {count}.",
     "move-money-insufficient": "Inserisci un importo non superiore a {amount}.",
     "move-money-error": "Impossibile spostare denaro fuori da questo obiettivo. Riprova.",
     "confirm-archive-with-balance": "Sposta i {amount} rimanenti prima di archiviare questo obiettivo.",

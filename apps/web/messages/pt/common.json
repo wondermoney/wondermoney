@@ -2632,6 +2632,7 @@
     "assign-money-no-rate": "Ainda não podes atribuir todo o teu dinheiro a este objetivo, porque falta uma taxa de câmbio de ou para {currency}.",
     "add-note": "Adicionar uma nota",
     "note-readers": "Todos no teu agregado que veem este objetivo podem ler a nota.",
+    "note-too-long": "A nota pode ter até {max} caracteres. Tem {count}.",
     "move-money-insufficient": "Introduz um valor não superior a {amount}.",
     "move-money-error": "Não foi possível mover dinheiro para fora deste objetivo. Tenta novamente.",
     "confirm-archive-with-balance": "Move os {amount} restantes antes de arquivares este objetivo.",

@@ -2632,6 +2632,7 @@
     "assign-money-no-rate": "You can't assign all of your money to this goal yet, because an exchange rate from or to {currency} is missing.",
     "add-note": "Add a note",
     "note-readers": "Everyone in your household who can see this goal can read the note.",
+    "note-too-long": "Keep the note to {max} characters. It has {count}.",
     "move-money-insufficient": "Enter an amount no greater than {amount}.",
     "move-money-error": "Could not move money out of this goal. Try again.",
     "confirm-archive-with-balance": "Move the remaining {amount} before archiving this goal.",
