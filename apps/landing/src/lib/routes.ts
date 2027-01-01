@@ -962,6 +962,14 @@ const ROUTE_SLUGS = {
 		de: "selbst-gehostete-finanz-apps",
 		it: "app-finanza-personale-self-hosted",
 	},
+	pageYnabAlternatives: {
+		pt: "alternativas-gratis-ynab-europa",
+		en: "free-ynab-alternatives-europe",
+		es: "alternativas-gratis-ynab-europa",
+		fr: "alternatives-gratuites-ynab-europe",
+		de: "kostenlose-ynab-alternativen-europa",
+		it: "alternative-gratuite-ynab-europa",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -1149,6 +1157,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"guideMoneyCheckin",
 	"pageBestBudgetingApps",
 	"pageSelfHostedApps",
+	"pageYnabAlternatives",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the

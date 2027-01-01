@@ -11841,6 +11841,143 @@ self.__WM_TRANSLATIONS__.en = {
       "installLink": "Read the self-hosting guide",
       "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide."
     },
+    "ynabAlternatives": {
+      "metaTitle": "Free YNAB alternatives in Europe — WonderMoney",
+      "metaDescription": "Eight apps with a free way to budget in Europe, compared on YNAB's method, bank sync and bringing your data. Written by WonderMoney, one of them.",
+      "heroTitle": "Free YNAB alternatives in Europe",
+      "heroSubtitle": "Eight apps that give you a free way to budget and that you can use in Europe: what each one keeps of YNAB's method, and what it can't do. They are in alphabetical order, not ranked.",
+      "answerTitle": "The short answer",
+      "answerBody": "YNAB is a paid subscription. If its method is what you want to keep, Actual Budget is the closest of these eight: you budget only money you already have, until nothing is left to give out. Its phone apps are still in testing, and bank sync needs a server you run. If a simpler monthly budget is enough, WonderMoney is free, with phone apps and European bank sync through a free key you register once.",
+      "disclosure": "WonderMoney wrote this page, and WonderMoney is one of the apps on it. Every fact about the other apps was read on that app's own site, docs, app store listing or repository; the links and dates are under Sources.",
+      "methodTitle": "What each app keeps of YNAB",
+      "methodBody": "YNAB has you give every euro you already have a job: you assign it to categories until Ready to Assign reaches zero. What's left in a category stays there the next month, and targets help you plan ahead. The table shows how each app handles those three, and what it takes from a YNAB export.",
+      "tableSubtitle": "Each app as its own pages describe it, read on {{date}}. Where an app's pages don't settle a row, the cell says so.",
+      "rows": {
+        "free": "What's free",
+        "everyEuro": "Every euro gets a job",
+        "rollover": "What's left rolls over",
+        "goals": "Goals",
+        "ynabData": "Your YNAB data"
+      },
+      "leftOut": {
+        "compareFinary": "Finary isn't in the table because its budget comes with its paid plans, not the free one:",
+        "compareWalletBudgetbakers": "Wallet by BudgetBakers has a free tier for tracking by hand, but the pages we could read don't say whether budgets are part of it, so it isn't in the table either:"
+      },
+      "textsTitle": "Who each app suits",
+      "chooseOther": "Better than WonderMoney if",
+      "chooseUs": "A good fit if",
+      "apps": {
+        "actualBudget": {
+          "answer": "YNAB's method, if you run a server or budget on one computer",
+          "chooseIf": "You want to keep giving every euro a job, or to bring your whole YNAB budget and not only its transactions. It also works offline.",
+          "skipIf": "You want finished phone apps, several currencies in one budget, or bank sync without running a server.",
+          "rows": {
+            "free": "Everything. You run the server yourself or pay a host, or use one computer or browser with no server",
+            "everyEuro": "Yes: you budget only money you already have, until the amount left to budget is zero",
+            "rollover": "Yes: what's left stays in the category. An overspend comes out of next month's money, or stays in the category if you choose",
+            "goals": "Goal templates, such as an amount by a date, in a feature its docs call experimental",
+            "ynabData": "Imports whole budgets from YNAB 4 and the current YNAB. From the current one you first download a JSON file, with a community tool or a YNAB access token; credit card payment categories don't come along"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Budgets for any period, in a double-entry web app you run yourself",
+          "chooseIf": "You want double-entry bookkeeping on your own server, with budgets for periods from a day to a year: WonderMoney's are monthly.",
+          "skipIf": "You want to give every euro a job, which its docs rule out, or a phone app by the same team: Firefly III's are made by others.",
+          "rows": {
+            "free": "Everything, on a server you run yourself or pay a host for",
+            "everyEuro": "No: its docs say it isn't possible. You set what you plan to spend, and don't need to budget down to zero",
+            "rollover": "Optional: an automatic budget can keep what you don't spend, and make up for an overspend the next month",
+            "goals": "Piggy banks: parts of a savings account you set aside, with a target amount if you want one",
+            "ynabData": "Imports CSV files from any source, YNAB included, through the separate Data Importer"
+          }
+        },
+        "gnucash": {
+          "answer": "Double-entry accounts on your own computer, with envelopes only by hand",
+          "chooseIf": "You want your accounts in a file on your own computer, with no server and no connection, and double-entry bookkeeping suits you.",
+          "skipIf": "You want envelopes without extra bookkeeping, or a phone or web app.",
+          "rows": {
+            "free": "Everything",
+            "everyEuro": "Not built in: envelopes need extra accounts you keep by hand",
+            "ynabData": "Its wiki has steps for YNAB 4: you edit the export in a spreadsheet, then import it as CSV"
+          }
+        },
+        "goodbudget": {
+          "answer": "Envelopes on the web and your phone, for one account",
+          "chooseIf": "You want envelopes filled only with money you already have, with nothing to run, and adding transactions by hand or from a file is fine.",
+          "skipIf": "You want sync with a European bank, which it doesn't have, or more than one account or a year of history without paying.",
+          "rows": {
+            "free": "10 regular envelopes and 10 more for goals or yearly costs, 1 account, 2 devices and 1 year of history",
+            "platforms": "Web, iPhone and Android; the App Store lists the iPhone app in English only",
+            "europeanBanks": "None: bank sync comes with Premium and covers US banks only. You can import files from your bank",
+            "everyEuro": "Nearly: you fill envelopes from the money in your accounts, but its guide suggests leaving some unassigned",
+            "rollover": "Optional: when you fill an envelope, you add to what's left or top it up to its amount",
+            "goals": "Envelopes with a target amount and a due date, among the 10 extra ones in the free plan",
+            "ynabData": "Imports QFX, OFX and CSV files; no YNAB import listed"
+          }
+        },
+        "spendee": {
+          "answer": "One budget, for cash spending you log by hand",
+          "chooseIf": "You mostly want to log cash spending and see how much you can still spend each day.",
+          "skipIf": "You want a budget for each category, a second wallet or bank sync without a subscription.",
+          "rows": {
+            "free": "One cash wallet and one budget",
+            "everyEuro": "Not on the free plan: it has one budget, for all your spending or for the categories you choose. Category budgets need Plus or Premium",
+            "ynabData": "Imports CSV and Excel files into a cash wallet, in the web app; no YNAB import listed"
+          }
+        },
+        "sure": {
+          "answer": "Category budgets next to synced brokers, on your own server",
+          "chooseIf": "You run your own server and want holdings from brokers such as Trading 212 and Trade Republic to sync, which WonderMoney can't do.",
+          "skipIf": "You'd rather not run a server, or you want phone apps from the App Store and Google Play: Sure's are still test versions.",
+          "rows": {
+            "free": "Everything, on a server you run yourself or pay a host for",
+            "everyEuro": "Not required: you split the income you expect between categories, and what you don't split counts as uncategorised spending",
+            "rollover": "Optional: what's left carries over, an overspend never does",
+            "goals": "A target amount, with a date if you want one, in a preview feature you turn on in its settings",
+            "ynabData": "Imports YNAB's register export, with its accounts and categories"
+          }
+        },
+        "toshl": {
+          "answer": "Two budgets for almost any period, filled by hand or from a file",
+          "chooseIf": "You want a budget for a day, a week, a year or a period you set: WonderMoney's are monthly.",
+          "skipIf": "You want more than two accounts or two budgets, or bank sync, without a subscription.",
+          "rows": {
+            "free": "Two accounts and two budgets, with entries added by hand or from a file",
+            "everyEuro": "Not on the free plan: it has two budgets, for all your spending or the categories you choose. The amount can follow your income",
+            "rollover": "Optional, for what's left and for an overspend",
+            "ynabData": "Imports CSV, Excel, OFX, QFX and QIF files in the web app; no YNAB import listed"
+          }
+        },
+        "wonderMoney": {
+          "answer": "A monthly budget by category, with European bank sync, investments and phone apps",
+          "chooseIf": "You want a budget for every category, European bank sync and iOS and Android apps without paying, with your investments in the same place.",
+          "skipIf": "You want YNAB's strict method, an app that works offline, or one of the other limits below matters to you.",
+          "rows": {
+            "everyEuro": "Not strictly: Left to plan shows how much of your income you haven't planned yet, but nothing has to reach zero. It counts the income you enter, not the money in your accounts",
+            "rollover": "Optional for each category: what's left carries over, and so does an overspend unless you turn that off",
+            "goals": "A target amount, with a date or a monthly contribution if you want them, to save up or pay off a debt",
+            "ynabData": "Imports the register export of the current YNAB and of YNAB 4, with its accounts and categories; not budget amounts or goals"
+          }
+        }
+      },
+      "missingTitle": "What WonderMoney doesn't do",
+      "missing": {
+        "method": "It doesn't make you give every euro a job. If that discipline is why YNAB works for you, Actual Budget is a better match.",
+        "plan": "It doesn't bring over your YNAB budget amounts or goals: you set those up again.",
+        "offline": "It doesn't work offline, while YNAB's phone apps can open your plan without a connection."
+      },
+      "importTitle": "Bring your YNAB history to WonderMoney",
+      "importSteps": {
+        "export": "In YNAB, export your budget and unzip the file. Keep the one whose name ends in Register.csv.",
+        "open": "In WonderMoney on the web, open any account and choose Import transactions, then Import from YNAB.",
+        "match": "Choose where each YNAB account goes, or have a new account created for it, and a category for each YNAB category.",
+        "check": "Check the rows and import them. Rows already in the account are skipped."
+      },
+      "importNote": "Budget amounts and goals aren't imported, and the import runs on the web, not in the phone app.",
+      "importLink": "Read the YNAB import guide",
+      "sourcesNote": "Everything this page says about the other apps was read on their own pages, listed here with the date. Features and prices change, so check them there before you decide.",
+      "linkLine": "Want to leave YNAB for something free?"
+    },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: which to choose — WonderMoney",
       "metaDescription": "Sure, the Maybe Finance fork, and WonderMoney are both free under the AGPL. Hosting, bank sync, apps and investments, checked against Sure's own docs.",

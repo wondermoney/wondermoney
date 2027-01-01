@@ -78,6 +78,11 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 					copyOf(toLocalizedPath("pageSelfHostedApps", locale)),
 					t("lp.selfHostedApps.metaDescription"),
 				),
+				link(
+					t("lp.ynabAlternatives.heroTitle"),
+					copyOf(toLocalizedPath("pageYnabAlternatives", locale)),
+					t("lp.ynabAlternatives.metaDescription"),
+				),
 				...COMPARISON_ROUTE_IDS.map((routeId) => {
 					const { ns } = getComparison(routeId)
 					return link(t(`lp.${ns}.heroTitle`), copyOf(toLocalizedPath(routeId, locale)), t(`lp.${ns}.metaDescription`))
