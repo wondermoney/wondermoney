@@ -49,7 +49,7 @@ export type { BudgetRow } from "@/lib/budget/rows";
 
 type LineProps = Pick<
   BudgetTableProps,
-  "budgetKey" | "year" | "month" | "currency" | "noActions"
+  "budgetKey" | "year" | "month" | "currency" | "noActions" | "carriedFrom"
 > & { onDelete: (row: BudgetSubRow) => void };
 
 const tileOf = (row: BudgetSubRow) => ({
@@ -133,6 +133,7 @@ function MobileLine({
   month,
   currency,
   noActions,
+  carriedFrom,
   onDelete,
 }: LineProps & { row: BudgetSubRow; child?: boolean; index: number }) {
   const t = useTranslations();
@@ -177,7 +178,11 @@ function MobileLine({
               ),
             })}
           </span>
-          <RolloverCarryLine row={row} currency={currency} />
+          <RolloverCarryLine
+            row={row}
+            currency={currency}
+            carriedFrom={carriedFrom}
+          />
           <AdjustmentLine row={row} currency={currency} />
           {child && (row.recurrency ?? 12) !== 12 ? (
             <span>{t("times-per-year", { count: row.recurrency ?? 12 })}</span>
@@ -301,6 +306,8 @@ interface BudgetTableProps {
   month: number;
   currency: SupportedCurrencyCodes;
   noActions?: boolean;
+  /** The year before, when the rows cover a whole year and not a month. */
+  carriedFrom?: number;
 }
 
 const BudgetTable: React.FC<BudgetTableProps> = React.memo(
@@ -311,6 +318,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     month,
     currency,
     noActions = false,
+    carriedFrom,
   }) => {
     const t = useTranslations();
     const notifyIfRateLimited = useRateLimitToast();
@@ -494,7 +502,11 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                 )}
                 currency={currency}
               />
-              <RolloverCarryLine row={row.original} currency={currency} />
+              <RolloverCarryLine
+                row={row.original}
+                currency={currency}
+                carriedFrom={carriedFrom}
+              />
               <AdjustmentLine row={row.original} currency={currency} />
             </CellNumeric>
           ),
@@ -553,6 +565,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         year,
         month,
         currency,
+        carriedFrom,
       ],
     );
 
@@ -580,6 +593,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           month={month}
           currency={currency}
           noActions={noActions}
+          carriedFrom={carriedFrom}
           onDelete={onDeleteRow}
         />
         {hasOver ? <MeasureKey className="mt-4" /> : null}

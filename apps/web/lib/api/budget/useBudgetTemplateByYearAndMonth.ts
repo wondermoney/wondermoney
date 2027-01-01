@@ -29,14 +29,13 @@ export interface BudgetCategory {
   category_bg_color: string;
   category_key: number;
   /**
-   * Rollover fields: sent by the month endpoints (`/:year/:month`, `/full`),
-   * absent from the year endpoint.
-   *
-   * What last month left over (negative when it overspent); 0 when rollover is
-   * off or nothing carries. A parent row sums its subcategories'.
+   * Rollover fields. In a month, what last month left over (negative when it
+   * overspent); over a year, what the year before left to its first month; 0
+   * when rollover is off or nothing carries. A parent row sums its
+   * subcategories'. Older servers leave them out of a year.
    */
   category_rolled_over?: number;
-  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. */
+  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. Over a year, its months' added up. */
   category_adjustment?: number;
   /** `category_budgeted_amount + category_rolled_over + category_adjustment`, on the raw (entered) amount. */
   category_available?: number;

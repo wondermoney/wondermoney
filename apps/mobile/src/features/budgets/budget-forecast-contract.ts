@@ -19,16 +19,18 @@ export const budgetForecastMonthSchema = z.object({
   /** The adjustments set for the month, net; an older server sends none. */
   adjustment: money.default(0),
   budgeted: money,
-  /** What rollover carries in; in a later month, a projected overspend carried forward. */
+  /** What rollover carries in; in a later month, what the month before is expected to leave or overspend. */
   carriedIn: money,
   /** False when some spending, carry or recurring item could not be converted. */
   complete: z.boolean(),
   expectedSpend: money,
+  /** What is planned for goals, in the budget that counts them. Never spending; an older server sends none. */
+  goals: money.default(0),
   income: money,
   /** `current` has actual spending so far; `future` is projected only. */
   kind: z.enum(['current', 'future']),
   month: z.number().int().min(1).max(12),
-  /** Planned income less expected spending. */
+  /** Planned income less expected spending and goals. */
   net: money,
   /** What recurring items are expected to take for the rest of the month. */
   projectedSpend: money,

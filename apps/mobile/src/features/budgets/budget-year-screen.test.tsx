@@ -2,6 +2,7 @@ import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider } from '@/test/privacy-mode'
 
 import { BudgetYearScreen, type BudgetYearViewState } from './budget-year-screen'
 import { mapBudgetYear } from './budgets-view-model'
@@ -30,6 +31,72 @@ describe('BudgetYearScreen', () => {
     expect(lead.getByText('€24,000.00')).toBeOnTheScreen()
     expect(lead.getByText('Yearly result planned')).toBeOnTheScreen()
     expect(lead.getByText('€22,800.00')).toBeOnTheScreen()
+  })
+
+  const withExtras = (extras: { planned: number; spent: number; rolledOver?: number; adjustment?: number }, rolloverComplete = true) => mapBudgetYear({
+    ...budgetYearFixture,
+    categories: budgetYearFixture.categories.map((row) => ({
+      ...row, category_amount: extras.spent, category_budgeted_amount: extras.planned, category_rolled_over: extras.rolledOver ?? 0, category_adjustment: extras.adjustment ?? 0,
+    })),
+    rolloverComplete,
+  }, fixtureT)
+
+  it('counts an adjustment in what the year has left, on a line of its own, and not in its plan', async () => {
+    const { view } = await renderScreen({ status: 'loaded', year: withExtras({ planned: 50, adjustment: 400, spent: 90 }), toDate: null })
+    expect(view.getByLabelText(/^€360\.00 left to spend in 2026$/)).toBeOnTheScreen()
+    const lead = within(view.getByTestId('budget-lead'))
+    expect(lead.getByText('Adjustments')).toBeOnTheScreen()
+    expect(lead.getByText('€50.00')).toBeOnTheScreen()
+    expect(lead.getByText('€400.00')).toBeOnTheScreen()
+    expect(lead.getByText('€23,950.00')).toBeOnTheScreen()
+    expect(lead.getByText('20% of the available amount spent')).toBeOnTheScreen()
+    expect(lead.queryByText('Carried in')).toBeNull()
+    expect(view.queryByLabelText(/^Annual remaining, .*overspent/i)).toBeNull()
+  })
+
+  it('counts what the year before carried in, and names that year', async () => {
+    const { view } = await renderScreen({
+      status: 'loaded',
+      year: withExtras({ planned: 600, rolledOver: 400, adjustment: -300, spent: 600 }),
+      toDate: withExtras({ planned: 50, rolledOver: 400, adjustment: -300, spent: 50 }),
+    })
+    expect(view.getByLabelText(/^€100\.00 left to spend in 2026$/)).toBeOnTheScreen()
+    expect(within(view.getByTestId('budget-lead')).getByText('Carried in')).toBeOnTheScreen()
+    expect(view.getAllByText('+€400.00 from 2025').length).toBeGreaterThan(0)
+    expect(view.getByLabelText('Year to date, Spent €50.00, Budgeted €50.00, Remaining €100.00')).toBeOnTheScreen()
+    expect(view.getByLabelText('Full year, Spent €600.00, Budgeted €600.00, Remaining €100.00')).toBeOnTheScreen()
+  })
+
+  it('shows no line for either in a year that has neither', async () => {
+    const { view } = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, spent: 90 }), toDate: null })
+    expect(view.queryByText(/Carried in|djustment|from 2025/)).toBeNull()
+  })
+
+  it('shows no line for adjustments and carries that cancel out', async () => {
+    // Added up as doubles these leave a sliver of a cent below zero.
+    const cancelled = -150.3 + 100.1 + 50.2
+    expect(cancelled).not.toBe(0)
+    const { view } = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, rolledOver: cancelled, adjustment: cancelled, spent: 90 }), toDate: null })
+    expect(view.getByLabelText(/^€510\.00 left to spend in 2026$/)).toBeOnTheScreen()
+    expect(view.queryByText(/Carried in|djustment|2025/)).toBeNull()
+  })
+
+  it('says when the amount carried in may be too high', async () => {
+    const note = "Some earlier spending couldn't be converted, so a carried amount may be too high."
+    const complete = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, rolledOver: 40, spent: 0 }), toDate: null })
+    expect(complete.view.queryByText(note)).toBeNull()
+    await complete.view.unmount()
+    const { view } = await renderScreen({ status: 'loaded', year: withExtras({ planned: 600, rolledOver: 40, spent: 0 }, false), toDate: null })
+    expect(view.getByText(note)).toBeOnTheScreen()
+  })
+
+  it('hides both with hidden amounts', async () => {
+    const i18n = await initMobileI18n('en')
+    const year = withExtras({ planned: 600, rolledOver: 421, adjustment: -317, spent: 90 })
+    const view = await render(<PrivacyModeProvider><I18nextProvider i18n={i18n}><BudgetYearScreen onBack={jest.fn()} onRetry={jest.fn()} state={{ status: 'loaded', year, toDate: null }} /></I18nextProvider></PrivacyModeProvider>)
+    expect((await view.findAllByText('+€••••• from 2025')).length).toBeGreaterThan(0)
+    expect(view.getByText('Carried in')).toBeOnTheScreen()
+    expect(view.queryByText(/421|317/)).toBeNull()
   })
 
   it('shows a distinct year-to-date row alongside the full-year row', async () => {

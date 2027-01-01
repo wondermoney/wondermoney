@@ -12,28 +12,36 @@ import { shareOf } from "@/lib/utils/budget";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import { useFormatShare } from "@/lib/utils/useFormatShare";
 
+import { YearExtraStats } from "./YearExtraStats";
+
 /**
- * The whole year beside one of its months. What is left as a share of the plan
- * shows only when there is a plan to be a share of.
+ * The whole year beside one of its months. What is left is measured against what
+ * the year may spend: its plans, what the year before carried in and the
+ * adjustments. Its share shows only when there is something to be a share of.
  */
 export function BudgetYearSummary({
   year,
   planned,
+  rolledOver,
+  adjustment,
   spent,
   currency,
   children,
 }: {
   year: number;
   planned: number;
+  rolledOver: number;
+  adjustment: number;
   spent: number;
   currency: SupportedCurrencyCodes;
   children?: ReactNode;
 }) {
   const t = useTranslations("budgetPage");
   const formatShare = useFormatShare();
-  const left = zeroIfUnshown(planned - spent, currency);
-  const leftShare = shareOf(left, planned);
-  const spentShare = shareOf(spent, planned);
+  const available = planned + rolledOver + adjustment;
+  const left = zeroIfUnshown(available - spent, currency);
+  const leftShare = shareOf(left, available);
+  const spentShare = shareOf(spent, available);
 
   return (
     <Section
@@ -60,6 +68,11 @@ export function BudgetYearSummary({
         <LeadStat label={t("planned")}>
           <Amount value={planned} currency={currency} />
         </LeadStat>
+        <YearExtraStats
+          rolledOver={rolledOver}
+          adjustment={adjustment}
+          currency={currency}
+        />
         <LeadStat label={t("left")}>
           <Amount value={left} currency={currency} tone="threshold" />
         </LeadStat>

@@ -1846,18 +1846,18 @@
         "properties": {
           "adjustment": {
             "type": "number",
-            "description": "The adjustments set for the month, added up."
+            "description": "The adjustments set for the month, added up. One that adds money is not expected to be spent: what is left of it is in the next month's `carriedIn`."
           },
           "available": {
             "type": "number",
-            "description": "`budgeted` plus `carriedIn` plus `adjustment`."
+            "description": "What the month may spend: `budgeted` plus `carriedIn` plus `adjustment`. It can be more than `expectedSpend`: money set aside stays in its category until it is used."
           },
           "budgeted": {
             "type": "number"
           },
           "carriedIn": {
             "type": "number",
-            "description": "What rollover carries in. After the current month, what the month before is expected to overspend, when the budget carries an overspend."
+            "description": "What rollover carries in. After the current month, what the month before is expected to leave, such as a starting balance not used yet, or to overspend (negative) when the budget carries an overspend."
           },
           "complete": {
             "type": "boolean",
@@ -1865,7 +1865,7 @@
           },
           "expectedSpend": {
             "type": "number",
-            "description": "Each category's available amount, or what it has spent plus its upcoming recurring payments where that is more, added up."
+            "description": "What each category is expected to spend, added up: the lower of its plan and its available amount, or what it has spent plus its upcoming recurring payments where that is more."
           },
           "goals": {
             "type": "number",
@@ -2595,9 +2595,29 @@
           "parent_category_name": {
             "type": "string"
           },
+          "category_adjustment": {
+            "type": "number",
+            "description": "The adjustments of the months covered, added up, 0 for none. Part of neither the plan nor `category_rolled_over`."
+          },
+          "category_available": {
+            "type": "number",
+            "description": "What the months covered may spend: their plans (as the monthly equivalents of `category_budgeted_amount`) plus `category_rolled_over` and `category_adjustment`."
+          },
           "category_budgeted_amount": {
             "type": "number",
             "description": "The plans of the months covered, added up as entered: multiply by the times `category_recurrency` falls in a year and divide by 12 for what they plan (1440 with `QUARTERLY` is 480). A subcategory whose recurrence changed between those months has its monthly equivalents added up instead, with `MONTHLY`, and a parent row adds up its subcategories' monthly equivalents."
+          },
+          "category_rolled_over": {
+            "type": "number",
+            "description": "What rollover carries from the year before into the first month covered, negative when it overspent; 0 without rollover. What the months of the year carry to each other is not added."
+          },
+          "category_rollover_enabled": {
+            "type": "boolean",
+            "description": "Whether the category rolls over in any of the months covered; on a parent row, whether any of its subcategories does."
+          },
+          "category_rollover_incomplete": {
+            "type": "boolean",
+            "description": "Whether `category_rolled_over` rests on a month with spending that could not be converted, which is left out."
           }
         },
         "required": [
@@ -2611,7 +2631,12 @@
           "child_category_name",
           "parent_category_key",
           "parent_category_name",
-          "category_budgeted_amount"
+          "category_adjustment",
+          "category_available",
+          "category_budgeted_amount",
+          "category_rolled_over",
+          "category_rollover_enabled",
+          "category_rollover_incomplete"
         ],
         "additionalProperties": {}
       },
@@ -2623,11 +2648,16 @@
           },
           "completeness": {
             "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "rolloverComplete": {
+            "type": "boolean",
+            "description": "False when some `category_rolled_over` rests on spending that could not be converted."
           }
         },
         "required": [
           "budget",
-          "completeness"
+          "completeness",
+          "rolloverComplete"
         ],
         "additionalProperties": {}
       },

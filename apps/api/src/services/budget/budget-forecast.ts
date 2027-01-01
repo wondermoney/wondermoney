@@ -37,14 +37,16 @@ export interface ForecastMonth {
   budgeted: number;
   /**
    * What rollover carries in. In the current month the carry the budget month shows; later, a
-   * projection: what the month before is expected to overspend (when the budget carries overspend).
+   * projection: what the month before is expected to leave (money set aside, until it is used), or
+   * to overspend (negative, when the budget carries overspend).
    */
   carriedIn: number;
   /** False when some spending, carry or recurring item behind the month could not be converted. */
   complete: boolean;
   /**
-   * What the month is expected to spend: per category, its available amount, or more where spending
-   * so far plus the upcoming recurring items exceed it. Never below zero.
+   * What the month is expected to spend: per category, its plan or what it has available, whichever
+   * is lower, or more where spending so far plus the upcoming recurring items exceed that. Never
+   * below zero.
    */
   expectedSpend: number;
   /** What the budget plans to put into goals (`budget-goals.service.ts`): 0 when it doesn't count them. Never spending. */
@@ -85,15 +87,17 @@ interface CategoryState {
  * The forecast of a budget over a window of months starting at the current one.
  *
  * Per category, a month may spend `available = budgeted + carry + adjustment` and is expected to spend
- * `max(available, spent + projected, 0)`: its plan, unless what it has spent plus what recurring
- * items will take is already more. A carry into a future month follows the rollover rule
+ * `max(min(budgeted, available), spent + projected, 0)`: its plan, or less where a carried overspend
+ * or an adjustment took money out of it, unless what it has spent plus what recurring items will take
+ * is already more. Money set aside (a surplus carried in, a starting balance) is not expected to be
+ * spent: it stays in its category until something uses it. A carry into a future month follows the rollover rule
  * (`budget-rollover.ts`: both months have rollover on) applied to that expectation:
  *
  *   carry(n) = available(n-1) - expected(n-1)
  *
- * which is never positive (a month is expected to use its whole plan), so only a projected
- * overspend carries, and only when the budget carries overspend. Net is the month's planned income
- * less its expected spending and what is planned for goals.
+ * which is the money still set aside, or a projected overspend (carried only when the budget carries
+ * overspend). Net is the month's planned income less its expected spending and what is planned for
+ * goals.
  */
 export function computeForecast(months: readonly ForecastMonthInput[], options: { carryOverspend: boolean }): ForecastMonth[] {
   let previous = new Map<number, CategoryState>();
@@ -126,7 +130,8 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
       const adjustment = big(row.rolloverEnabled ? row.adjustment : 0);
       const rowAvailable = big(row.budgeted).plus(carry).plus(adjustment);
       const committed = big(isCurrent ? row.spent : 0).plus(row.projected);
-      const rowExpected = maxOf(rowAvailable, committed, big(0));
+      const plannedSpend = rowAvailable.lt(row.budgeted) ? rowAvailable : big(row.budgeted);
+      const rowExpected = maxOf(plannedSpend, committed, big(0));
       states.set(row.categoryKey, { available: rowAvailable, expected: rowExpected, incomplete, rolloverEnabled: row.rolloverEnabled });
 
       budgeted = budgeted.plus(row.budgeted);
