@@ -12,6 +12,7 @@ import { bankConnectionResourceId, bankSyncConnectionId, buildAccountInitialSync
 import { bankSyncEnvironment, canonicalBankSyncDistinctId } from '@service/bank-sync/bank-sync-producer-policy';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
+import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 import { isCanonicalUuidV4 } from '@validators/shared';
 
@@ -182,18 +183,19 @@ class AccountInitialSyncEnqueueService {
 
   private safeError(stage: string, message: string, error?: unknown) {
     try {
+      const reported = scrubDatabaseError(error);
       const errorInfo =
-        error instanceof Error
-          ? { errorMessage: error.message, errorName: error.name, errorStack: error.stack }
-          : error === undefined
+        reported instanceof Error
+          ? { errorMessage: reported.message, errorName: reported.name, errorStack: reported.stack }
+          : reported === undefined
             ? {}
-            : { errorValue: String(error) };
+            : { errorValue: String(reported) };
       logger.error({ stage, ...errorInfo }, message);
       // Also surface the underlying pg-boss failure in Sentry. Pino logs alone are easy to
       // miss, and the user only ever sees a generic `queue_unavailable` redirect — without
       // this, a queue outage has no visible, groupable root cause on the dashboard.
       if (error !== undefined) {
-        Sentry.captureException(error, { extra: { message }, tags: { stage, subsystem: 'account-initial-sync-enqueue' } });
+        Sentry.captureException(reported, { extra: { message }, tags: { stage, subsystem: 'account-initial-sync-enqueue' } });
       }
     } catch {
       return;

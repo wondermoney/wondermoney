@@ -23,6 +23,7 @@ import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-c
 import { householdCan } from '@service/household/household-permissions';
 import { accountNameOrNull } from '@utils/account-name';
 import { ERROR } from '@utils/constants';
+import { errorText } from '@utils/database-error';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -285,7 +286,7 @@ export async function completeOnboardingStep(req: Request, res: Response, next: 
 
     return res.sendStatus(200);
   } catch (error) {
-    next(new InternalServerError(`Failed to complete onboarding step: ${error}`));
+    next(new InternalServerError(`Failed to complete onboarding step: ${errorText(error)}`));
     return;
   }
 }

@@ -1,10 +1,11 @@
 import * as Sentry from '@sentry/node';
 import type { NextFunction, Request, Response } from 'express';
+import { getReasonPhrase } from 'http-status-codes';
 import { ZodError } from 'zod';
 
 import { APP_ENV } from '@config/env';
 import { ERROR } from '@utils/constants';
-import { isDatabaseError } from '@utils/database-error';
+import { isDatabaseError, scrubDatabaseError } from '@utils/database-error';
 import { sanitizeRequestForLogging } from '@utils/error-sanitizer';
 import { ERROR_CODE, statusToErrorCode } from '@utils/errors';
 import logger from '@utils/logger';
@@ -24,6 +25,17 @@ function errorStatus(err: unknown): number {
   if (err instanceof ZodError) return 422;
   const status = (err as HttpError | undefined)?.status;
   return typeof status === 'number' && status >= 400 ? status : 500;
+}
+
+/** The kinds of error `body-parser` gives: `entity.parse.failed`, `charset.unsupported`... */
+const BODY_PARSER_ERROR = /^(?:charset|encoding|entity|parameters|querystring|request|stream)\./u;
+const INVALID_JSON = 'The request body is not valid JSON';
+
+/** What a body the server could not read is called: the parser's own message quotes the body or a header. */
+function unreadableBodyText(err: unknown, status: number): string | undefined {
+  const type = (err as undefined | { type?: unknown })?.type;
+  if (typeof type !== 'string' || !BODY_PARSER_ERROR.test(type)) return undefined;
+  return type === 'entity.parse.failed' ? INVALID_JSON : `${getReasonPhrase(status)} (${type})`;
 }
 
 /**
@@ -55,10 +67,12 @@ export function errorHandler(err: HttpError, req: Request, res: Response, next: 
       headers: req.headers,
       query: req.query,
     });
-    Sentry.captureException(err, { extra: { request: sanitized } });
+    // The driver's message and `detail` can quote the whole row: only the reason and the place are reported.
+    const reported = scrubDatabaseError(err);
+    Sentry.captureException(reported, { extra: { request: sanitized } });
     logger.error(
       {
-        error: err,
+        error: reported,
         request: {
           ...sanitized,
           method: req.method,
@@ -81,7 +95,7 @@ export function errorHandler(err: HttpError, req: Request, res: Response, next: 
         user: req.user?.appuserKey,
         ...(err instanceof ZodError ? { validationErrors: err.issues } : {}),
       },
-      `${req.method} ${req.path} ${status}: ${err.message ?? code}`,
+      `${req.method} ${req.path} ${status}: ${unreadableBodyText(err, status) ?? err.message ?? code}`,
     );
   }
 
@@ -96,11 +110,13 @@ export function errorHandler(err: HttpError, req: Request, res: Response, next: 
   // every status — including 5xx, where the message is deliberately withheld — because a client
   // branching on the reason must not have to parse English prose. See `ERROR_CODE`.
 
+  // The sender knows what it sent: the answer need not quote a part of a body that is not JSON.
+  const answer = unreadableBodyText(err, status) === INVALID_JSON ? INVALID_JSON : err.message || ERROR.SERVER;
   const details = status < 500 && err.details ? { details: err.details } : {};
   // In production/staging: hide details for 5xx, show message for 4xx
   if (APP_ENV === 'production' || APP_ENV === 'staging') {
-    const message = status >= 500 ? ERROR.SERVER : err.message || ERROR.SERVER;
+    const message = status >= 500 ? ERROR.SERVER : answer;
     return res.status(status).json({ code, message, ...details });
   }
-  return res.status(status).json({ code, message: fromDatabase ? ERROR.SERVER : err.message || ERROR.SERVER, ...details });
+  return res.status(status).json({ code, message: fromDatabase ? ERROR.SERVER : answer, ...details });
 }

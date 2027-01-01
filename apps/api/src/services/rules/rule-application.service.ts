@@ -21,6 +21,7 @@ import { findOrCreateHouseholdMerchant } from '@service/transaction/household-me
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
@@ -272,7 +273,7 @@ export async function applyRulesToNewTransactions(em: CoreEntityManager, tenantK
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- MikroORM fork returns a PostgreSQL manager through its core EntityManager type.
     applied = await applyRulesToTransactions(em.fork({ keepTransactionContext: true }) as EntityManager, tenantKey, transactionKeys, source);
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), source, tenantKey, transactions: transactionKeys.length }, 'Applying rules to new transactions failed; left as stored');
+    logger.warn({ error: errorText(error), source, tenantKey, transactions: transactionKeys.length }, 'Applying rules to new transactions failed; left as stored');
     return [];
   }
   // The sync categorizer reads its own fresh pages. Refreshing this throwaway
@@ -281,7 +282,7 @@ export async function applyRulesToNewTransactions(em: CoreEntityManager, tenantK
   try {
     await em.find(Transaction, { transactionKey: { $in: applied.map((evaluation) => evaluation.transactionKey) } }, { filters: { [HIDDEN_FILTER]: false }, refresh: true });
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), source, tenantKey }, 'Reloading transactions after rules failed');
+    logger.warn({ error: errorText(error), source, tenantKey }, 'Reloading transactions after rules failed');
   }
   logger.info({ changed: applied.length, source, tenantKey, transactions: transactionKeys.length }, 'Applied rules to new transactions');
   return applied;

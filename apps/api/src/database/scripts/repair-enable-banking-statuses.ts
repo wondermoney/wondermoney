@@ -39,6 +39,7 @@ import { loadChainRows, recalculateChainFromAccountBalance } from '@service/tran
 import { bankDatedIn, bankDateOf } from '@service/transaction/bank-transaction-date';
 import { planStatusRepair, type ReportedRow, type StatusRepairPlan } from '@service/transaction/enable-banking-status-repair.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 import config from '../../mikro-orm.config';
@@ -80,7 +81,7 @@ export async function runStatusRepair(orm: MikroORM, options: { apply: boolean; 
       try {
         response = await fetchTransactions(connection, account.accountId, { dateFrom, dateTo });
       } catch (error) {
-        logger.warn({ accountKey: account.accountKey, error: error instanceof Error ? error.message : String(error) }, 'Re-fetch failed; account skipped');
+        logger.warn({ accountKey: account.accountKey, error: errorText(error) }, 'Re-fetch failed; account skipped');
         continue;
       }
       // One transaction per account, so a failure leaves every other account consistent.

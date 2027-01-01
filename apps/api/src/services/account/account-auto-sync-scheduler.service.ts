@@ -9,6 +9,7 @@ import { BankSyncIncidentService } from '@service/bank-sync/bank-sync-incident.s
 import { accountAutoSyncConnectionSingletonKey, bankConnectionResourceId, bankSyncConnectionId, buildAccountAutoSyncRequisitionJobPayload } from '@service/bank-sync/bank-sync-job-payload';
 import { bankSyncEnvironment, canonicalBankSyncDistinctId } from '@service/bank-sync/bank-sync-producer-policy';
 import backgroundOperationService from '@service/operations/background-operation.service';
+import { errorText } from '@utils/database-error';
 
 import { bankSyncMinIntervalHours } from './account-sync-interval';
 
@@ -85,7 +86,8 @@ export default {
     const connections = moreDue ? read.slice(0, limit) : read;
     const scheduleRunId = input.scheduleRunId ?? String(now.getTime());
     if (!scheduleRunId.trim()) throw new Error('scheduleRunId is required');
-    const failures: { error: unknown; requisitionId: string }[] = [];
+    // Saved as the scan's progress, so never the error itself, which can quote a row.
+    const failures: { error: string; requisitionId: string }[] = [];
     let preparationFailures = 0;
     const eligible = new Map<string, EligibleSyncTarget>();
     for (const connection of connections) {
@@ -109,7 +111,7 @@ export default {
         // Isolate invalid connection records before enqueueing too: one malformed owner must
         // not prevent every later household in this scan from reaching its bank.
         preparationFailures += 1;
-        failures.push({ error, requisitionId: bankConnectionResourceId(connectionKey) });
+        failures.push({ error: errorText(error), requisitionId: bankConnectionResourceId(connectionKey) });
       }
     }
     let enqueued = 0;
@@ -142,13 +144,13 @@ export default {
         const jobId = await enqueueAccountAutoSyncRequisitionJob(job, { send, singletonKey: target.singletonKey });
         if (jobId) {
           const attached = await bg.attachQueueJob(target.correlationId, String(jobId));
-          if (!attached) failures.push({ error: new Error('attach returned false'), requisitionId: target.requisitionId });
+          if (!attached) failures.push({ error: 'attach returned false', requisitionId: target.requisitionId });
           else enqueued += 1;
         } else {
-          failures.push({ error: new Error('enqueue returned null'), requisitionId: target.requisitionId });
+          failures.push({ error: 'enqueue returned null', requisitionId: target.requisitionId });
         }
       } catch (error) {
-        failures.push({ error, requisitionId: target.requisitionId });
+        failures.push({ error: errorText(error), requisitionId: target.requisitionId });
       }
     }
     // `moreDue`: more connections were due than this scan reads; the rest wait for a later scan.

@@ -28,6 +28,7 @@ import { type JobLease, JobLeaseError } from '@service/operations/job-lease';
 import { finishLeasedJob, type JobLeaseService, releaseLeasedJob, runWithJobLease } from '@service/operations/leased-job';
 import type { Enqueue } from '@service/queue/enqueue';
 import type { PgBossLike } from '@service/queue/pgboss-client';
+import { errorText } from '@utils/database-error';
 import { EnableBankingCredentialInvalidError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -142,7 +143,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
   } catch (error) {
     if (error instanceof AccountAutoSyncOutcomeError || error instanceof JobLeaseError) throw error;
     await releaseClaim();
-    throw new AccountAutoSyncPersistenceError(String(error));
+    throw new AccountAutoSyncPersistenceError(errorText(error));
   }
   const finalize = async (result: 'failed' | 'full_success' | 'partial', errorCode?: string, nonRetryable = false, accountResult?: { accountsTotal?: number; institutionIds?: string[] }, retryAfterSeconds?: number) => {
     let final = result === 'full_success' || nonRetryable || job.retryCount >= job.retryLimit;
@@ -167,7 +168,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
     } catch (error) {
       if (error instanceof JobLeaseError) throw error;
       await releaseClaim();
-      throw new AccountAutoSyncPersistenceError(String(error));
+      throw new AccountAutoSyncPersistenceError(errorText(error));
     }
     return final;
   };
@@ -181,7 +182,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
     try {
       await syncState.markAttempt(key);
     } catch (error) {
-      log.warn({ bankConnectionKey: key, error: error instanceof Error ? error.message : String(error) }, 'Could not record the bank sync attempt time');
+      log.warn({ bankConnectionKey: key, error: errorText(error) }, 'Could not record the bank sync attempt time');
     }
   };
   // A rate limit is final for this run: a pg-boss retry a minute later would only spend more of a
@@ -191,7 +192,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
     try {
       await syncState.deferNextSync(key, retryAfterSeconds);
     } catch (error) {
-      log.warn({ bankConnectionKey: key, error: error instanceof Error ? error.message : String(error) }, 'Could not defer the next sync after a rate limit');
+      log.warn({ bankConnectionKey: key, error: errorText(error) }, 'Could not defer the next sync after a rate limit');
     }
     await finalize(result, 'rate_limited', true, accountResult, retryAfterSeconds);
     return false;
@@ -202,7 +203,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
     try {
       return await syncState.checkConsent(key) === 'ended';
     } catch (error) {
-      log.warn({ bankConnectionKey: key, error: error instanceof Error ? error.message : String(error) }, 'Bank consent check failed');
+      log.warn({ bankConnectionKey: key, error: errorText(error) }, 'Bank consent check failed');
       return false;
     }
   };
@@ -274,7 +275,7 @@ export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ co
       // serves it (a joint account both linked), so the scan syncs it through that one, and only
       // that one. Best-effort: a failure here never holds up the rest of the scan.
       await (deps.promoteStandbys ?? (() => promoteStandbyConnections(DI.em)))().catch((error: unknown) => {
-        (deps.logger ?? logger).warn({ errorMessage: error instanceof Error ? error.message : undefined }, 'Moving accounts onto standby connections failed; scheduling the rest');
+        (deps.logger ?? logger).warn({ errorMessage: errorText(error) }, 'Moving accounts onto standby connections failed; scheduling the rest');
       });
       const result = await (deps.schedulerService ?? schedulerService).enqueueDueAccountSyncs({ boss: deps.boss, scheduleRunId: job.id });
       await bg.heartbeatJobLease(lease, { progress: result, stage: 'account.auto-sync.schedule:scan-complete' });

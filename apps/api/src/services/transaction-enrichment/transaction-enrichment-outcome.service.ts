@@ -2,6 +2,7 @@ import type { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
 import { TransactionEnrichment, TransactionEnrichmentOutcome, TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 interface StampTransactionEnrichmentOutcomeDeps {
@@ -41,7 +42,7 @@ export async function stampTransactionEnrichmentOutcome(
     await em.flush();
   } catch (error) {
     log.warn(
-      { errorMessage: error instanceof Error ? error.message : 'unknown', transactionKey },
+      { errorMessage: errorText(error), transactionKey },
       'Transaction enrichment outcome stamping failed',
     );
   }

@@ -17,6 +17,7 @@ import { MCP_OAUTH_READ_SCOPE, MCP_OAUTH_SCOPES, mcpOAuthResourceIfEnabled, prot
 import { verifyMcpOAuthAccessToken } from '@service/mcp/mcp-oauth-token.service';
 import type { McpCredential } from '@service/mcp/mcp-types';
 import { recordLastUsed } from '@service/user/last-used';
+import { errorText } from '@utils/database-error';
 import { ERROR_CODE, ForbiddenError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -130,7 +131,7 @@ async function authenticateWithApiToken(req: Request, res: Response, outcome: Mc
   try {
     authenticated = await authenticateApiToken(bearer, { ip: req.ip });
   } catch (error) {
-    logger.error(`MCP token lookup failed: ${error}`);
+    logger.error(`MCP token lookup failed: ${errorText(error)}`);
     setChallenge(res, oauthResource, 'invalid_token');
     await outcome.rejected(false, new UnauthorizedError('Invalid API token'));
     return;

@@ -8,6 +8,7 @@ const { createMock, multerMock, singleMock } = vi.hoisted(() => ({
 const { getEntityManagerMock } = vi.hoisted(() => ({ getEntityManagerMock: vi.fn() }));
 
 vi.mock('@mikro-orm/core', () => ({
+  DriverException: class DriverException extends Error {},
   RequestContext: {
     create: createMock,
     getEntityManager: getEntityManagerMock,
