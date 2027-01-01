@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import type { ListRenderItemInfo } from 'react-native'
@@ -254,16 +254,23 @@ export function TransactionsScreen(props: Props) {
     setMerchant({ applied: merchantFilter, sent: merchantFilter })
     if (merchant.sent !== merchantFilter) setMerchantDraft(merchantFilter)
   }
+  const searchMerchant = useEffectEvent(async (next: string) => {
+    let sent = false
+    await discardBefore(() => {
+      sent = true
+      setMerchant((current) => ({ ...current, sent: next }))
+      onFiltersChange({ ...filters, merchantSearch: next || undefined })
+    })
+    // The person stays with the changed row: the field says what the list is searched by.
+    if (!sent) setMerchantDraft(merchantFilter)
+  })
   // The merchant text is sent once typing pauses.
   useEffect(() => {
     const next = merchantDraft.trim()
     if (next === merchantFilter) return
-    const timer = setTimeout(() => {
-      setMerchant((current) => ({ ...current, sent: next }))
-      onFiltersChange({ ...filters, merchantSearch: next || undefined })
-    }, MERCHANT_SEARCH_DELAY_MS)
+    const timer = setTimeout(() => void searchMerchant(next), MERCHANT_SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
+  }, [merchantDraft, merchantFilter])
   const activeCount = countSheetFilters(filters, props)
   const clearFilters = () => {
     if (activeCount === 0) { setMerchantDraft(''); return }
@@ -451,13 +458,14 @@ function TransactionsContent({
   const scopeLocked = mutationPending || confirmation !== null
   useEffect(() => { onScopeLockedChange(scopeLocked) }, [onScopeLockedChange, scopeLocked])
   const loaded = useMemo(() => 'transactions' in state ? state.transactions : [], [state])
-  // A new merchant search is a new set of rows: what was selected or shown of the last one goes.
+  // A new merchant search is a new set of rows: what was selected, edited or shown of the last one goes.
   const [searchedMerchant, setSearchedMerchant] = useState(merchantFilter)
   if (searchedMerchant !== merchantFilter) {
     setSearchedMerchant(merchantFilter)
     setSelectedIds(new Set())
     setAllMatching(false)
     setVisibleCount(50)
+    setEditingAmountId(null)
   }
   const categoryChoices = useMemo(() => categories.status === 'loaded'
     ? categories.categories.flatMap((category) => [category, ...category.children])
@@ -476,15 +484,6 @@ function TransactionsContent({
       return next
     })
   }, [])
-  const markReviewed = useCallback((id: number) => {
-    void (async () => {
-      setReviewingId(id)
-      setRowRefusal(null)
-      const result = await onMarkReviewed(id)
-      setRowRefusal(result === 'success' ? null : { transactionId: id, result })
-      setReviewingId(null)
-    })()
-  }, [onMarkReviewed])
   const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
   const editDirty = editedRow !== undefined && (amountDraft !== opened.amount || descriptionDraft !== opened.description || dateDraft !== opened.date)
   useReportDirty(editDirty, onEditDirtyChange)
@@ -513,6 +512,18 @@ function TransactionsContent({
     setAmountDraft('')
     setDescriptionDraft('')
   }, [])
+  const markReviewed = useCallback((id: number) => {
+    const review = async () => {
+      setReviewingId(id)
+      setRowRefusal(null)
+      const result = await onMarkReviewed(id)
+      setRowRefusal(result === 'success' ? null : { transactionId: id, result })
+      setReviewingId(null)
+    }
+    // A reviewed row leaves the list of rows to review, and with it what was typed in it.
+    if (filters.needsReview && editingAmountId === id) void discardBefore(() => { cancelEditAmount(); void review() })
+    else void review()
+  }, [cancelEditAmount, discardBefore, editingAmountId, filters.needsReview, onMarkReviewed])
   // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
   const amountWire = parseAmountInput(amountDraft, locale, editedRow && editedCurrency(editedRow))
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
