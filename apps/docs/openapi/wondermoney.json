@@ -9936,7 +9936,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(?:[1-9]\\d*|shared)$/u"
+              "pattern": "^(?:[1-9]\\d*|shared)$"
             },
             "required": false,
             "name": "member",
@@ -16938,7 +16938,7 @@
                 "properties": {
                   "color": {
                     "type": "string",
-                    "pattern": "^#[0-9a-f]{6}$/i"
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
                   },
                   "countsAsSpending": {
                     "type": "boolean"
@@ -17058,7 +17058,7 @@
                 "properties": {
                   "color": {
                     "type": "string",
-                    "pattern": "^#[0-9a-f]{6}$/i"
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
                   },
                   "countsAsSpending": {
                     "type": "boolean"
@@ -17633,7 +17633,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-z]{3}$/i"
+              "pattern": "^[A-Za-z]{3}$"
             },
             "required": false,
             "name": "currencyCode",
@@ -18044,7 +18044,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18126,7 +18126,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18208,7 +18208,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18290,7 +18290,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18372,7 +18372,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18485,7 +18485,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18567,7 +18567,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -18679,7 +18679,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "ticker",
@@ -19892,7 +19892,8 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note."
+                    "pattern": "^[^\\u202A-\\u202E\\u2066-\\u2069]*$",
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note."
                   }
                 },
                 "required": [
@@ -20144,7 +20145,8 @@
                       "null"
                     ],
                     "maxLength": 200,
-                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note."
+                    "pattern": "^[^\\u202A-\\u202E\\u2066-\\u2069]*$",
+                    "description": "What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note."
                   }
                 },
                 "required": [
@@ -22190,7 +22192,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(?:[1-9]\\d*|shared)$/u"
+              "pattern": "^(?:[1-9]\\d*|shared)$"
             },
             "required": false,
             "name": "member",
@@ -22290,7 +22292,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(?:[1-9]\\d*|shared)$/u"
+              "pattern": "^(?:[1-9]\\d*|shared)$"
             },
             "required": false,
             "name": "member",
@@ -23432,7 +23434,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "symbol",
@@ -23524,7 +23526,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$"
             },
             "required": true,
             "name": "symbol",
@@ -25247,7 +25249,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i",
+              "pattern": "^[A-Za-z0-9][\\w.:\\-/]{0,19}$",
               "description": "The série, such as `CA-SERIE-F`."
             },
             "required": true,
@@ -30001,7 +30003,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-z]{2}(?:[-_][a-z]{2})?$/i"
+              "pattern": "^[A-Za-z]{2}(?:[-_][A-Za-z]{2})?$"
             },
             "required": false,
             "name": "language",
@@ -30010,7 +30012,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-z]{2}$/i"
+              "pattern": "^[A-Za-z]{2}$"
             },
             "required": false,
             "name": "region",
@@ -30090,7 +30092,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^[a-z]{2}(?:-[a-z]{2})?$/i"
+              "pattern": "^[A-Za-z]{2}(?:-[A-Za-z]{2})?$"
             },
             "required": true,
             "name": "code",

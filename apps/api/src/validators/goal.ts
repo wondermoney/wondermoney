@@ -130,12 +130,17 @@ const currencyCodeSchema = z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes
 const goalAmountCurrencySchema = currencyCodeSchema.optional()
   .describe('The currency `amount` is in. It has to be the goal’s, which is also what an amount sent without it is in.');
 
-/** One line: a pasted tab or line break becomes a space, as does a NUL, which Postgres refuses. */
+/**
+ * One line: a pasted tab or line break becomes a space, as does a NUL, which Postgres refuses. Marks
+ * that turn the direction of text are refused: they can make a note read as something else.
+ */
 const goalMoneyNoteSchema = z.string().overwrite((note) => note.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').trim()).max(200)
+  .regex(/^[^\u202A-\u202E\u2066-\u2069]*$/, 'note cannot hold marks that change the direction of text')
   .nullable()
   .optional()
-  .transform((note) => note || undefined)
-  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty or null is no note.');
+  // One with nothing to see (spaces, zero-width characters) is no note.
+  .transform((note) => (note && /[^\p{Default_Ignorable_Code_Point}\p{Cf}\p{Z}]/u.test(note) ? note : undefined))
+  .describe('What the money is for: one line, shown in the goal’s activity to everyone in the household. Line breaks and tabs become spaces, and spaces around it are dropped; empty, without a visible character or null is no note.');
 
 export const availableToAssignRequestSchema = z.object({
   query: z.object({

@@ -63,6 +63,36 @@ describe('public API OpenAPI contract', () => {
     }
   });
 
+  it('publishes patterns a client can use: no flags in them, and the same values accepted', async () => {
+    const { document } = await buildPublicSpec();
+    const patterns = new Map<string, RegExp>();
+    const collect = (value: unknown, path: string): void => {
+      if (typeof value !== 'object' || value === null) return;
+      for (const [key, entry] of Object.entries(value)) {
+        // JSON Schema patterns are read as Unicode ones.
+        if (key === 'pattern' && typeof entry === 'string') patterns.set(path, new RegExp(entry, 'u'));
+        else collect(entry, `${path}/${key}`);
+      }
+    };
+    collect(document, '');
+
+    expect([...patterns.values()].filter(({ source }) => /\/[a-z]+$/.test(source))).toEqual([]);
+    const published = (end: string) => {
+      const found = [...patterns].filter(([path]) => path.endsWith(end));
+      expect(found).not.toEqual([]);
+      return found.map(([, pattern]) => pattern);
+    };
+    for (const pattern of [...published('goals/{goalKey}/assign/post/requestBody/content/application/json/schema/properties/note'), ...published('goals/{goalKey}/move-out/post/requestBody/content/application/json/schema/properties/note')]) {
+      expect(pattern.test('Férias: voo + hotel 🏖️')).toBe(true);
+      expect(pattern.test('')).toBe(true);
+      expect(pattern.test('\u202Efdp.exe')).toBe(false);
+    }
+    for (const pattern of published('category/post/requestBody/content/application/json/schema/properties/color')) {
+      expect(['#a1b2cf', '#A1B2CF'].every((color) => pattern.test(color))).toBe(true);
+      expect(pattern.test('#a1b2cg')).toBe(false);
+    }
+  });
+
   it('documents MCP as JSON-RPC with the dedicated scope', async () => {
     const { document } = await buildPublicSpec();
     const paths = document['paths'] as Record<string, Record<string, Record<string, unknown>>>;

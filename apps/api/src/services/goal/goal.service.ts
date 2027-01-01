@@ -450,7 +450,6 @@ export class GoalService {
     return activity;
   }
 
-  /** A refused insert is thrown without the row: its text quotes the member's note, and the error is logged. */
   private async buildSummary(goal: Goal, activities: GoalActivity[], now: Date, input: GoalContext, em: EntityManager = this.em, spending?: SpendingByGoal) {
     const thisMonth = activities.filter(({ occurredAt }) => occurredAt.getUTCFullYear() === now.getUTCFullYear() && occurredAt.getUTCMonth() === now.getUTCMonth());
     const isDebt = goal.type === GoalType.DEBT_PAYDOWN;
@@ -481,6 +480,7 @@ export class GoalService {
     });
   }
 
+  /** A refused insert is thrown without the row: its text quotes the member's note, and the error is logged. */
   private async saveMoneyEntry(em: EntityManager, goal: Goal, activity: GoalActivity): Promise<void> {
     em.persist([goal, activity]);
     await em.flush().catch((error: unknown) => { throw scrubDatabaseError(error); });

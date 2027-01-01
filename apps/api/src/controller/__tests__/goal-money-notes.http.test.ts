@@ -59,16 +59,16 @@ describe('a note on money assigned to a goal or moved out', () => {
   it.each(['assign', 'move-out'])('takes none, an empty one or null as no note on %s', async (action) => {
     const { goalKey, notes, owner } = await setUp();
     await owner.post(`/v1/goals/${goalKey}/assign`).send({ amount: 100 }).expect(200);
-    for (const body of [{}, { note: '' }, { note: '   ' }, { note: null }]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, ...body }).expect(200);
+    for (const body of [{}, { note: '' }, { note: '   ' }, { note: '\u200B \u2060' }, { note: null }]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, ...body }).expect(200);
 
-    expect((await notes()).map(([, note]) => note)).toEqual([null, null, null, null, null]);
+    expect((await notes()).map(([, note]) => note)).toEqual([null, null, null, null, null, null]);
     expect(await db.em().count(GoalActivity, { note: '' })).toBe(0);
   });
 
   it.each(['assign', 'move-out'])('takes one line of at most 200 characters on %s', async (action) => {
     const { goalKey, notes, owner } = await setUp();
     await owner.post(`/v1/goals/${goalKey}/assign`).send({ amount: 100 }).expect(200);
-    for (const note of ['x'.repeat(201), 7]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note }).expect(400);
+    for (const note of ['x'.repeat(201), 'invoice \u202Efdp.exe', '\u2066Flights\u2069', 7]) await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note }).expect(400);
     expect(await notes()).toEqual([['assigned', null]]);
 
     const longest = `${'é'.repeat(199)}!`;
@@ -77,6 +77,9 @@ describe('a note on money assigned to a goal or moved out', () => {
     // A cell copied from a spreadsheet, or a few lines of an email.
     await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note: 'Flights\t\r\nand\u2028hotel\u0000\n' }).expect(200);
     expect((await notes())[0]![1]).toBe('Flights and hotel');
+    // Joined emoji keep what joins them.
+    await owner.post(`/v1/goals/${goalKey}/${action}`).send({ amount: 1, note: '👨\u200D👩\u200D👧' }).expect(200);
+    expect((await notes())[0]![1]).toBe('👨\u200D👩\u200D👧');
   });
 
   it('is out of reach of another household', async () => {
