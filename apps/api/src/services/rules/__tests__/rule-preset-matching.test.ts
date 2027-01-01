@@ -23,6 +23,12 @@ function matched(code: string, text: string, direction: 'in' | 'out' = 'out'): s
   return matchedRuleKeys.map((key) => rules[key]?.name ?? '');
 }
 
+describe.each(['fr-FR', 'de-DE'])('%s repayments between people', (code) => {
+  it.each(['VIR INST', 'WERO', 'ÜBERWEISUNG', 'UEBERWEISUNG', 'TRANSFER'])('leaves %s alone even with a shop in the memo', (rail) => {
+    expect(matched(code, rail + ' ALEX MARTIN NETFLIX')).toEqual([]);
+  });
+});
+
 describe('the French preset', () => {
   it.each([
     ['CARTE 12/03 CARREFOUR CITY PARIS', 'Carrefour'],
