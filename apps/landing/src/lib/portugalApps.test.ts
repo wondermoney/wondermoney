@@ -44,7 +44,7 @@ const OWN_PAGES: Record<string, ReadonlyArray<string>> = {
 	"Banco CTT, Banco Montepio, Bankinter, Crédito Agrícola": ["apps.apple.com/pt/app/"],
 	YNAB: ["apps.apple.com/pt/app/ynab-budget-money-planner/"],
 	Finary: ["finary.com/", "apps.apple.com/pt/app/finary-budget-money-tracker/"],
-	Boonzi: ["www.boonzi.pt/", "apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/"],
+	Boonzi: ["apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/"],
 }
 
 describe("the registry", () => {

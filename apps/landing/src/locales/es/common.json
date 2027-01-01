@@ -12198,7 +12198,7 @@
       "leftOut": {
         "ynab": "YNAB no está en la tabla: es una suscripción de pago, y la App Store solo lo indica en inglés:",
         "finary": "Finary tampoco: su presupuesto viene con los planes de pago, y la App Store la indica en alemán, español, francés e inglés:",
-        "boonzi": "Tampoco Boonzi, que también es portuguesa: su sitio aún ofrece un programa para descargar, pero, según la App Store, su app móvil se actualizó por última vez el 30 de diciembre de 2020."
+        "boonzi": "Tampoco Boonzi, que también es portuguesa: según la App Store, su app móvil se actualizó por última vez el 30 de diciembre de 2020."
       },
       "banksTitle": "Lo que ya hace la app de tu banco",
       "banksBody": "Estas son las apps de los bancos para sus propios clientes. Las siete dicen que muestran las cuentas que tengas en otros bancos.",

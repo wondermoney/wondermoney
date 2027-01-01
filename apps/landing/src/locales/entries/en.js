@@ -12200,7 +12200,7 @@ self.__WM_TRANSLATIONS__.en = {
       "leftOut": {
         "ynab": "YNAB isn't in the table: it is a paid subscription, and the App Store lists it in English only:",
         "finary": "Nor is Finary: its budget comes with its paid plans, and the App Store lists it in German, Spanish, French and English:",
-        "boonzi": "Nor is Boonzi, which is Portuguese too: its site still offers a program to download, but the App Store dates its phone app's last update to 30 December 2020."
+        "boonzi": "Nor is Boonzi, which is Portuguese too: the App Store dates its phone app's last update to 30 December 2020."
       },
       "banksTitle": "What your bank's own app already does",
       "banksBody": "These are the banks' apps for their own customers. All seven say they show accounts you have at other banks.",

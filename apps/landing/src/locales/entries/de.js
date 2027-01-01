@@ -12200,7 +12200,7 @@ self.__WM_TRANSLATIONS__.de = {
       "leftOut": {
         "ynab": "YNAB steht nicht in der Tabelle: Es ist ein kostenpflichtiges Abo, und der App Store nennt nur Englisch:",
         "finary": "Finary auch nicht: Das Budget gehört zu den kostenpflichtigen Tarifen, und der App Store nennt Deutsch, Spanisch, Französisch und Englisch:",
-        "boonzi": "Auch Boonzi nicht, ebenfalls aus Portugal: Die Website bietet noch ein Programm zum Herunterladen an, aber laut App Store wurde die Mobile-App zuletzt am 30. Dezember 2020 aktualisiert."
+        "boonzi": "Auch Boonzi nicht, ebenfalls aus Portugal: Laut App Store wurde die Mobile-App zuletzt am 30. Dezember 2020 aktualisiert."
       },
       "banksTitle": "Was die App Ihrer Bank schon kann",
       "banksBody": "Das sind die Apps der Banken für ihre eigenen Kunden. Alle sieben geben an, Ihre Konten bei anderen Banken anzuzeigen.",

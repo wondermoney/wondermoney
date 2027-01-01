@@ -260,7 +260,6 @@ export const PORTUGAL_APPS_LEFT_OUT: ReadonlyArray<PortugalAppLeftOut> = [
 		routeId: null,
 		checked: "2027-01-01",
 		sources: [
-			{ title: "Boonzi (in Portuguese)", url: "https://www.boonzi.pt/" },
 			{ title: "Boonzi on the Portuguese App Store (last update)", url: "https://apps.apple.com/pt/app/boonzi-finan%C3%A7as-pessoais/id808920979" },
 		],
 	},

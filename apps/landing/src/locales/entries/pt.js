@@ -12202,7 +12202,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "leftOut": {
         "ynab": "O YNAB não está na tabela: é uma subscrição paga, e a App Store só o indica em inglês:",
         "finary": "A Finary também não: o orçamento faz parte dos planos pagos, e a App Store indica-a em alemão, espanhol, francês e inglês:",
-        "boonzi": "Nem o Boonzi, que também é português: o site ainda oferece um programa para descarregar, mas, segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
+        "boonzi": "Nem o Boonzi, que também é português: segundo a App Store, a app para telemóvel foi atualizada pela última vez a 30 de dezembro de 2020."
       },
       "banksTitle": "O que a app do teu banco já faz",
       "banksBody": "Estas são as apps dos bancos para os seus próprios clientes. As sete dizem que mostram contas que tenhas noutros bancos.",

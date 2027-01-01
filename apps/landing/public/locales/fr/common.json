@@ -12198,7 +12198,7 @@
       "leftOut": {
         "ynab": "YNAB n'est pas dans le tableau : c'est un abonnement payant, et l'App Store ne l'indique qu'en anglais :",
         "finary": "Finary non plus : son budget fait partie des offres payantes, et l'App Store l'indique en allemand, espagnol, français et anglais :",
-        "boonzi": "Boonzi non plus, portugaise elle aussi : son site propose toujours un programme à télécharger, mais, d'après l'App Store, son appli mobile a été mise à jour pour la dernière fois le 30 décembre 2020."
+        "boonzi": "Boonzi non plus, portugaise elle aussi : d'après l'App Store, son appli mobile a été mise à jour pour la dernière fois le 30 décembre 2020."
       },
       "banksTitle": "Ce que fait déjà l'appli de votre banque",
       "banksBody": "Ce sont les applis des banques pour leurs propres clients. Les sept disent afficher les comptes que vous avez dans d'autres banques.",
