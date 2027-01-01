@@ -239,6 +239,10 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         [onPortfolioFilterChange],
       );
 
+      const dateRangeLabel =
+        transactionDateRange?.from || transactionDateRange?.to
+          ? undefined
+          : t("all-time");
       const onDateRangeFilterChange = useCallback(
         (dateRange: DateRange | undefined) => {
           setTransactionDateRange?.(dateRange);
@@ -686,6 +690,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                       compactOnMobile
                       onSelect={onDateRangeFilterChange}
                       value={transactionDateRange}
+                      displayLabel={dateRangeLabel}
                     />
                   )}
                   <Sheet>
@@ -722,6 +727,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                     compactOnMobile
                     onSelect={onDateRangeFilterChange}
                     value={transactionDateRange}
+                    displayLabel={dateRangeLabel}
                   />
                 )}
                 <DrawerDialog

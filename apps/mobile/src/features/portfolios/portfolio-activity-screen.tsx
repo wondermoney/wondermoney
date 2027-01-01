@@ -100,6 +100,8 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const visibleRows = state.rows
   const groups = groupByMonth(visibleRows, locale)
   const filtered = activeRowFilterCount(rowFilters) > 0
+  // The choices name every asset ever traded, whatever the dates: trades exist, only not in these.
+  const onOtherDates = !filtered && Boolean(filters.fromDate || filters.toDate) && (filterChoices?.tickers?.length ?? 0) > 0
   const paging = state.paging
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
@@ -116,8 +118,9 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
           {state.status === 'refresh-error' ? <Notice message={t('portfolioActivity.stale')} /> : null}
           {visibleRows.length === 0 ? (
             <View style={styles.empty}>
-              <UiText variant="bodyStrong">{t('portfolioActivity.emptyTitle')}</UiText>
-              <UiText tone="muted" variant="meta">{t(filtered ? 'portfolioActivity.emptyFiltered' : 'portfolioActivity.empty')}</UiText>
+              <UiText variant="bodyStrong">{t(onOtherDates ? 'portfolioActivity.otherDatesTitle' : 'portfolioActivity.emptyTitle')}</UiText>
+              <UiText tone="muted" variant="meta">{t(filtered ? 'portfolioActivity.emptyFiltered' : onOtherDates ? 'portfolioActivity.otherDates' : 'portfolioActivity.empty')}</UiText>
+              {onOtherDates ? <View style={styles.emptyAction}><Button label={t('portfolioActivity.showAllDates')} onPress={() => onApplyFilters({}, { all: true })} size="sm" testID="portfolio-activity-all-dates" variant="outline" /></View> : null}
               {filtered ? <View style={styles.emptyAction}><Button label={t('transactions.clearFilters')} onPress={() => setRowFilters({ type: null, ticker: null, portfolio: null })} size="sm" variant="outline" /></View> : null}
             </View>
           ) : (

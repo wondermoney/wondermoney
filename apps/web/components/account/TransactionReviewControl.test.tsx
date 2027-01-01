@@ -274,7 +274,10 @@ test("offers to remove only the tags a selected row carries", async () => {
   });
 });
 
-test("asks once about the entries added with the selected transfers, and sends the answer", async () => {
+test.each([
+  ["several transfers", true, /these transfers/],
+  ["the one transfer among the rows", false, /this transfer of €50\.00\./],
+])("asks once about the entries added with %s, and sends the answer", async (_case, several, text) => {
   const user = userEvent.setup();
   state.remove
     .mockRejectedValueOnce(
@@ -284,7 +287,12 @@ test("asks once about the entries added with the selected transfers, and sends t
       }),
     )
     .mockResolvedValueOnce({ deletedTransactionIds: [11, 12, 21, 22], skipped: [] });
-  renderControl([row(11), row(12)]);
+  const transfer = {
+    settlementAmount: -50,
+    settlementCurrencyKey: { code: "EUR" },
+    transactionTypeKey: { name: "TRANSFER_OUT" },
+  } as Partial<Transaction>;
+  renderControl([row(11, transfer), row(12, several ? transfer : {})]);
 
   await user.click(screen.getByRole("button", { name: "Delete" }));
   await user.click(
@@ -295,6 +303,7 @@ test("asks once about the entries added with the selected transfers, and sends t
   const question = await screen.findByRole("alertdialog", {
     name: "Keep the incoming transaction?",
   });
+  assert.match(question.textContent ?? "", text);
   await user.click(within(question).getByRole("button", { name: "Delete" }));
 
   await waitFor(() =>

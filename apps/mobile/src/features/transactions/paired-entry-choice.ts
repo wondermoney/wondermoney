@@ -16,8 +16,9 @@ export class PairedEntryUndecided extends ApiError {
 
 const isAsked = (error: unknown): error is ApiError => error instanceof ApiError && error.serverCode === 'transfer_decision_required'
 
-const askOnUndo = (t: TFunction) => new Promise<PairedChoice>((resolve, reject) => {
-  Alert.alert(t('transactions.transfer.pairTitle'), t('transactions.transfer.pairDescription'), [
+/** `amount` names the payment when the question is about a single one. */
+const askOnUndo = (t: TFunction, amount?: string) => new Promise<PairedChoice>((resolve, reject) => {
+  Alert.alert(t('transactions.transfer.pairTitle'), amount ? t('transactions.transfer.pairDescriptionOne', { amount }) : t('transactions.transfer.pairDescription'), [
     { text: t('common.cancel'), style: 'cancel', onPress: () => reject(new PairedEntryUndecided()) },
     { text: t('transactions.transfer.keep'), onPress: () => resolve('keep') },
     { text: t('transactions.transfer.remove'), style: 'destructive', onPress: () => resolve('delete') },
@@ -25,12 +26,12 @@ const askOnUndo = (t: TFunction) => new Promise<PairedChoice>((resolve, reject) 
 })
 
 /** Retry only a refused (rolled back) write, after an explicit choice about the added entry. */
-export async function withPairedEntryChoice<T>(t: TFunction, save: (choice?: PairedChoice) => Promise<T>): Promise<T> {
+export async function withPairedEntryChoice<T>(t: TFunction, save: (choice?: PairedChoice) => Promise<T>, amount?: string): Promise<T> {
   try {
     return await save()
   } catch (error) {
     if (!isAsked(error)) throw error
-    return save(await askOnUndo(t))
+    return save(await askOnUndo(t, amount))
   }
 }
 

@@ -131,7 +131,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
   const queryClient = useQueryClient();
   // Giving a split transaction one category removes its split, so that is asked first. The
   // picker remounts while asking, so a cancelled choice does not stay on screen.
-  const paired = usePairedEntryChoice();
+  const paired = usePairedEntryChoice(allMatching ? [] : persisted);
   const { confirm: confirmReplaceSplit, dialog: replaceSplitDialog } =
     useConfirmReplaceSplit();
   const [categoryPickerKey, setCategoryPickerKey] = useState(0);

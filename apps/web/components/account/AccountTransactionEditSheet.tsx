@@ -276,7 +276,7 @@ export function AccountTransactionEditSheet({
     { transfer: isTransfer, destination: transferDestination },
   );
   const transferChanged = Object.keys(transferEdit).length > 0;
-  const paired = usePairedEntryChoice();
+  const paired = usePairedEntryChoice([transaction]);
   const accountTarget = transferEdit.transferDestination?.type === "account"
     ? transferEdit.transferDestination.key : undefined;
   const draftDate = useWatch({ control: form.control, name: "transactionDate" });

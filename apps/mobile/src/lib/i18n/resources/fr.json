@@ -1436,6 +1436,7 @@
       "noteOnly": "Seule une note est enregistrée. Aucun argent ne change de compte.",
       "pairTitle": "Conserver la transaction entrante ?",
       "pairDescription": "Choisissez le sort des entrées ajoutées pour ces virements. Celles que vous conservez comptent comme des revenus.",
+      "pairDescriptionOne": "Une entrée a été ajoutée pour ce virement de {{amount}}. Si vous la conservez, elle compte comme un revenu.",
       "keep": "Conserver",
       "remove": "Supprimer",
       "changed": {
@@ -4468,6 +4469,9 @@
       "message": "L’activité du portefeuille reçue n’a pas pu être vérifiée"
     },
     "emptyTitle": "Aucune activité pour l’instant",
+    "otherDatesTitle": "Aucune activité à ces dates",
+    "otherDates": "Il y en a à d’autres dates",
+    "showAllDates": "Afficher toutes les dates",
     "addTransaction": "Ajouter une transaction"
   },
   "portfolioAnalytics": {

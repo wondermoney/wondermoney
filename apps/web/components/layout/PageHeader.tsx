@@ -47,7 +47,7 @@ export function PageHeader({
         {provenance ? <div className="text-xs">{provenance}</div> : null}
       </div>
       {actions ? (
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 empty:hidden sm:gap-2">
           {actions}
         </div>
       ) : null}
