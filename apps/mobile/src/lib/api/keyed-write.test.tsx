@@ -1,6 +1,6 @@
 import { focusManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { z } from 'zod'
 
@@ -31,14 +31,14 @@ const lost = () => Promise.reject(new TypeError('The network connection was lost
 /** The real client, with a server that answers a save as `answer` says and lists `there`. */
 const server = (answer: (request: HttpRequest, nth: number) => Promise<HttpResponse>) => {
   const sent: { key?: string; body: unknown }[] = []
-  const state = { there: [] as string[], listFails: false, lists: 0 }
+  const state = { there: [] as string[], listFails: false, listStatus: 200, lists: 0 }
   const client = createApiClient({
     transport: {
       request: async (request) => {
         if (request.method === 'GET') {
           state.lists += 1
           if (state.listFails) throw new TypeError('The network connection was lost.')
-          return { status: 200, body: state.there }
+          return { status: state.listStatus, body: state.there }
         }
         sent.push({ key: request.headers[REQUEST_KEY_HEADER], body: request.body })
         return answer(request, sent.length)
@@ -135,17 +135,17 @@ let check: SaveCheck
 let errors: unknown[] = []
 
 /** A form with what it holds in a button to change it, and the list of what is there behind it. */
-function LoanForm({ api, hasCheck = true, name = 'Car', onDone }: { api: Api; hasCheck?: boolean; name?: string; onDone?: () => void }) {
-  const [value, setValue] = useState(name)
+function LoanForm({ api, hasCheck = true, isTappedTwice, onDone, staysOpen }: { api: Api; hasCheck?: boolean; isTappedTwice?: boolean; onDone?: () => void; staysOpen?: boolean }) {
+  const [value, setValue] = useState('Car')
   const keyedWrite = useKeyedWrite()
   const saveCheck = useSaveCheck()
-  check = saveCheck
-  const save = () => keyedWrite(api.client, add, { body: { name: value }, commit: () => undefined, lists: LISTS })
+  useEffect(() => { check = saveCheck })
+  const save = () => keyedWrite(api.client, add, { body: { name: value }, commit: () => undefined, lists: LISTS, staysOpen })
   const submit = () => {
     const sent = hasCheck ? saveCheck.watch(save, async () => (await api.client.read(list)).includes(value)) : save()
     void sent.then(() => onDone?.(), (error: unknown) => { errors.push(error) })
   }
-  return <FormBar closeLabel="Close" onClose={() => setValue('Boat')} onSave={submit} saveCheck={saveCheck} testID="form" />
+  return <FormBar closeLabel="Close" onClose={() => setValue('Boat')} onSave={isTappedTwice ? () => { submit(); submit() } : submit} saveCheck={saveCheck} testID="form" />
 }
 
 const Screen = ({ api }: { api: Api }) => {
@@ -258,13 +258,11 @@ describe('the key of a form', () => {
     let answer: (response: HttpResponse) => void = () => undefined
     const api = server(() => new Promise((resolve) => { answer = resolve }))
     const onDone = jest.fn()
-    await show(<LoanForm api={api} hasCheck={false} onDone={onDone} />)
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('form-save'))
-      fireEvent.press(screen.getByTestId('form-save'))
-    })
+    await show(<LoanForm api={api} hasCheck={false} isTappedTwice onDone={onDone} />)
+    await pressSave()
     expect(api.sent).toHaveLength(1)
     await act(async () => { answer(saved) })
+    // Both are told that it is saved.
     expect(onDone).toHaveBeenCalledTimes(2)
     await pressSave()
     expect(api.sent).toHaveLength(2)
@@ -288,6 +286,56 @@ describe('the key of a form', () => {
     const api = server((_request, nth) => (nth === 1 ? lost() : Promise.resolve(saved)))
     await show(<LoanForm api={api} hasCheck={false} />)
     await pressSave()
+    await pressSave()
+    expect(new Set(api.keys()).size).toBe(2)
+  })
+})
+
+describe('a form without a check that stays open after a server error', () => {
+  beforeEach(() => { errors = [] })
+  const failedOnce = (second: HttpResponse = saved) => server(async (_request, nth) => (nth === 1 ? refused(500, 'internal_error') : nth === 2 ? second : saved))
+
+  it('sends the same save with the same key', async () => {
+    const api = failedOnce()
+    await show(<LoanForm api={api} hasCheck={false} staysOpen />, undefined, <Screen api={api} />)
+    await pressSave()
+    await pressSave()
+    await pressSave()
+    const [first, second, third] = api.keys()
+    expect(second).toBe(first)
+    expect(third).not.toBe(first)
+  })
+
+  it('stays with a refusal of the repeat', async () => {
+    const api = failedOnce(refused(429, 'rate_limited'))
+    await show(<LoanForm api={api} hasCheck={false} staysOpen />, undefined, <Screen api={api} />)
+    await pressSave()
+    await pressSave()
+    await pressSave()
+    expect(api.sent).toHaveLength(3)
+    expect(new Set(api.keys()).size).toBe(1)
+  })
+
+  it('reads the lists before a changed one, and hears when the first arrived', async () => {
+    const api = failedOnce(reused)
+    await show(<LoanForm api={api} hasCheck={false} staysOpen />, undefined, <Screen api={api} />)
+    await pressSave()
+    await change()
+    const before = api.state.lists
+    await pressSave()
+    expect(api.state.lists).toBe(before + 1)
+    expect(api.keys()[1]).toBe(api.keys()[0])
+    // As for any lost answer: the form has the person look first.
+    expect(errors[1]).toEqual(new ApiError('network'))
+    await pressSave()
+    expect(api.keys()[2]).not.toBe(api.keys()[0])
+  })
+
+  it('adds another one once the lists showed the first', async () => {
+    const api = failedOnce()
+    const { queryClient } = await show(<LoanForm api={api} hasCheck={false} staysOpen />, undefined, <Screen api={api} />)
+    await pressSave()
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['loans'] }) })
     await pressSave()
     expect(new Set(api.keys()).size).toBe(2)
   })
@@ -340,6 +388,18 @@ describe('the same form opened again', () => {
     await pressSave()
     expect(new Set(api.keys()).size).toBe(2)
     expect(api.sent).toHaveLength(2)
+  })
+
+  it('does not wait for a list that the server refuses', async () => {
+    const api = server((_request, nth) => (nth === 1 ? lost() : Promise.resolve(saved)))
+    const { showing } = await show(<LoanForm api={api} hasCheck={false} key="1" />, undefined, <Screen api={api} />)
+    await pressSave()
+    await showing(null)
+    await showing(<LoanForm api={api} hasCheck={false} key="2" />)
+    api.state.listStatus = 403
+    await pressSave()
+    expect(api.sent).toHaveLength(2)
+    expect(new Set(api.keys()).size).toBe(2)
   })
 
   it('does not take the key of a save that was still on its way when it closed', async () => {

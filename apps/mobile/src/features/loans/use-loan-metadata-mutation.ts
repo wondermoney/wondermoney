@@ -88,10 +88,10 @@ export function useLoanMetadataMutation() {
           ])
         }
         if (kind === 'adjustment') {
-          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addAdjustment), { body: loanAdjustmentWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)] })
+          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addAdjustment), { body: loanAdjustmentWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)], staysOpen: true })
         }
         if (kind === 'rate') {
-          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addRate), { body: loanRateWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)] })
+          return await keyedWrite(runtime.apiClient, onDeviceCalendar(loanHistoryEndpoints(loanId).addRate), { body: loanRateWriteSchema.parse(value), commit, lists: [loanHistoryKey(runtime.epochId, loanId)], staysOpen: true })
         }
         return await runtime.apiClient.write(onDeviceCalendar(createLoanWriteEndpoint(loanId)), { body: loanWriteSchema.parse(value), commit })
       } catch (error) {

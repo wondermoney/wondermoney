@@ -114,6 +114,7 @@ export function useGoalMutations() {
         return await keyedWrite(runtime.apiClient, endpoint, {
           body,
           commit,
+          staysOpen: true,
           lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId)],
         })
       } catch (error) {

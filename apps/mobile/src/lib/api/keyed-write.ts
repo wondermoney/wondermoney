@@ -1,4 +1,4 @@
-import { type QueryClient, type QueryKey, useQueryClient } from '@tanstack/react-query'
+import { type Query, type QueryClient, type QueryKey, useQueryClient } from '@tanstack/react-query'
 import { uuid } from 'expo'
 import { useRef } from 'react'
 
@@ -20,10 +20,20 @@ export type LostSave = Readonly<{
   end: () => void
 }>
 
-type KeptSave = { key?: string; isChecked: boolean; isHeld: boolean }
+type KeptSave = { content: string; key?: string; isChecked: boolean; isHeld: boolean }
 
 /** A save without an answer that the lists on screen may not show yet. */
-type UnreadSave = { lists: readonly QueryKey[]; lostAt: number; hasCheck: boolean }
+type UnreadSave = { lists: readonly QueryKey[]; before: WeakMap<Query, Query['state']>; hasCheck: boolean }
+
+type KeyedWriteOptions = Readonly<{
+  /** Key prefixes of the queries that show what was added. */
+  lists: readonly QueryKey[]
+  /**
+   * The form has no save check and stays open after a server error, saying that it was not saved. Sent
+   * again before the lists were read, it is the same save: nobody can have seen the first one there.
+   */
+  staysOpen?: boolean
+}>
 
 // Beside the error and not on it, so that no report of the error can hold a key.
 const lostSaves = new WeakMap<object, LostSave>()
@@ -44,15 +54,27 @@ function unreadOf(queryClient: QueryClient): Map<string, UnreadSave> {
   return unread
 }
 
-/** A read the server answered without the list: it would answer the same again, so nothing waits for it. */
+const queriesOf = (queryClient: QueryClient, lists: readonly QueryKey[], type: 'active' | 'all') => (
+  lists.flatMap((queryKey) => queryClient.getQueryCache().findAll({ queryKey, type }))
+)
+
+/** An answer without the list: the server would give the same one again, so nothing waits for it. */
 const isRefusedRead = (error: unknown) => error instanceof ApiError && (error.code === 'invalid-response' || (error.code === 'http' && !mayHaveBeenSaved(error)))
 
+const unreadSave = (queryClient: QueryClient, lists: readonly QueryKey[]): UnreadSave => ({
+  lists,
+  before: new WeakMap(queriesOf(queryClient, lists, 'all').map((query) => [query, query.state])),
+  hasCheck: false,
+})
+
 /** Whether the lists on screen were read since. One that is not on screen is read when it opens. */
-const wasRead = (queryClient: QueryClient, { lists, lostAt }: UnreadSave) => lists.every((queryKey) => (
-  queryClient.getQueryCache().findAll({ queryKey, type: 'active' }).every(({ state }) => (
-    state.status === 'error' ? state.errorUpdatedAt >= lostAt && isRefusedRead(state.error) : state.dataUpdatedAt >= lostAt && !state.isInvalidated
-  ))
-))
+const wasRead = (queryClient: QueryClient, { before, lists }: UnreadSave) => (
+  queriesOf(queryClient, lists, 'active').every((query) => {
+    const { dataUpdateCount = 0, errorUpdateCount = 0 } = before.get(query) ?? {}
+    return query.state.dataUpdateCount > dataUpdateCount
+      || (query.state.errorUpdateCount > errorUpdateCount && isRefusedRead(query.state.error))
+  })
+)
 
 /**
  * Sends a request that adds something each time it is sent (`keyedWriteEndpoint`): a transaction, a
@@ -65,6 +87,7 @@ const wasRead = (queryClient: QueryClient, { lists, lostAt }: UnreadSave) => lis
  *   of the first one, so that keeps the key too.
  * - Changed since, the save goes with the kept key. The API refuses it if the first one did arrive:
  *   the save check then says that it is there, and the next save gets a key of its own.
+ * - A form that stays open after a server error (`staysOpen`) keeps it until the lists were read.
  * - Anything else is a new entry with a new key: the form was closed and opened again, or it has no
  *   way to send a lost save again. First the lists on screen must have been read since the lost
  *   answer. A form with a save check has the person look; for the others they are read here.
@@ -94,60 +117,71 @@ export function useKeyedWrite() {
     return error
   }
 
-  const send = async <Value>(apiClient: ApiClient, endpoint: KeyedWriteEndpoint<Value>, path: string, lists: readonly QueryKey[], options: WriteOptions<Value>): Promise<Value> => {
+  const send = async <Value>(apiClient: ApiClient, endpoint: KeyedWriteEndpoint<Value>, path: string, content: string, { lists, staysOpen, ...options }: WriteOptions<Value> & KeyedWriteOptions): Promise<Value> => {
     const unread = unreadOf(queryClient)
+    const readLists = async (since: UnreadSave) => {
+      await Promise.all(lists.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+      if (!wasRead(queryClient, since)) throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+    }
     let save = kept.current.get(path)
     if (save && !save.isHeld) {
-      kept.current.delete(path)
-      save = undefined
+      const lostSave = unread.get(path)
+      if (staysOpen && lostSave && !wasRead(queryClient, lostSave)) {
+        if (save.content !== content) await readLists(lostSave)
+        save.isChecked = true
+      } else {
+        kept.current.delete(path)
+        save = undefined
+      }
     }
     const earlier = save ? undefined : unread.get(path)
     if (earlier && !wasRead(queryClient, earlier)) {
       if (earlier.hasCheck) {
-        save = { isChecked: false, isHeld: false }
+        save = { content, isChecked: false, isHeld: false }
         kept.current.set(path, save)
       } else {
-        await Promise.all(lists.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
-        if (!wasRead(queryClient, earlier)) throw new ApiError('network', undefined, { writeDispatchState: 'pre-dispatch' })
+        await readLists(earlier)
       }
     }
     if (save && !save.isChecked) throw unanswered(path, save, new ApiError('network'), { isUnsaved: true })
-    unread.delete(path)
 
     const key = save?.key ?? uuid.v4()
     try {
       // Here the endpoint has its key.
       const value = await apiClient.write(endpoint as unknown as WriteEndpoint<Value>, { ...options, requestKey: key })
       kept.current.delete(path)
+      unread.delete(path)
       return value
     } catch (error: unknown) {
       if (isRequestKeyReused(error)) {
         kept.current.delete(path)
-        throw unanswered(path, { isChecked: true, isHeld: false }, new ApiError('network'), { hasArrived: true, isUnsaved: true })
+        unread.delete(path)
+        throw unanswered(path, { content, isChecked: true, isHeld: false }, new ApiError('network'), { hasArrived: true, isUnsaved: true })
       }
       if (error instanceof ApiError && mayHaveBeenSaved(error)) {
-        const lost: KeptSave = { key, isChecked: false, isHeld: false }
+        const lost: KeptSave = { content, key, isChecked: false, isHeld: false }
         kept.current.set(path, lost)
-        unread.set(path, { lists, lostAt: Date.now(), hasCheck: false })
+        unread.set(path, unreadSave(queryClient, lists))
         unanswered(path, lost, error)
-      } else if (save && !save.key) {
+      } else if (!save?.key) {
+        // Refused at the first try. A repeat stays what it was.
         kept.current.delete(path)
+        unread.delete(path)
       }
       throw error
     }
   }
 
-  /** `lists`: key prefixes of the queries that show what was added. */
   return <Value>(
     apiClient: ApiClient,
     endpoint: KeyedWriteEndpoint<Value>,
-    { lists, ...options }: Omit<WriteOptions<Value>, 'requestKey'> & Readonly<{ lists: readonly QueryKey[] }>,
+    options: Omit<WriteOptions<Value>, 'requestKey'> & KeyedWriteOptions,
   ): Promise<Value> => {
     const path = endpoint.path.split('?')[0]!
     const content = `${path} ${JSON.stringify(options.body)}`
     const current = sending.current.get(content)
     if (current) return current as Promise<Value>
-    const request = send(apiClient, endpoint, path, lists, options).finally(() => { sending.current.delete(content) })
+    const request = send(apiClient, endpoint, path, content, options).finally(() => { sending.current.delete(content) })
     sending.current.set(content, request)
     return request
   }
