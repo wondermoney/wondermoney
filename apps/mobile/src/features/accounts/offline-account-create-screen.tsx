@@ -36,8 +36,11 @@ import type { OfflineAccountCreateFailure, OfflineAccountUnknownGuard } from './
 
 export type OfflineAccountCreateScreenProps = {
   currencies: readonly AccountCurrencyDto[]
+  /** Set while there are no currencies, which a form that opens on an account without an answer can lack. */
+  currencyStatus?: 'loading' | 'error'
   institutionStatus?: 'loading' | 'error'
-  onRetryInstitutions?: () => void | Promise<void>
+  /** Loads the currencies and the banks again. */
+  onRetryOptions?: () => void | Promise<void>
   institutions: readonly AccountFinancialInstitutionDto[]
   pending: boolean
   quickAdd?: boolean
@@ -50,12 +53,15 @@ export type OfflineAccountCreateScreenProps = {
   onCheckAccounts: () => Promise<void>
   /** Reads the accounts after one got no answer: whether one has this name, or a rejection when they can't be read. */
   onReadAccounts: (name: string) => Promise<boolean>
+  /** The person saw what was read, and goes on to another account. */
+  onCreateAnother: () => void
 }
 
 export function OfflineAccountCreateScreen({
   currencies,
+  currencyStatus,
   institutionStatus,
-  onRetryInstitutions,
+  onRetryOptions,
   institutions,
   pending,
   quickAdd = false,
@@ -66,6 +72,7 @@ export function OfflineAccountCreateScreen({
   onConfirm,
   onCheckAccounts,
   onReadAccounts,
+  onCreateAnother,
 }: OfflineAccountCreateScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
@@ -147,6 +154,7 @@ export function OfflineAccountCreateScreen({
 
   // Back to the form with what was typed: the account may not be there, and has to be sent again.
   const createAnother = () => {
+    onCreateAnother()
     setOpened({ name: defaultName, currencyId: defaultCurrencyId })
     setReviewed(null)
     setFailure(null)
@@ -158,7 +166,7 @@ export function OfflineAccountCreateScreen({
   // keeps the ✓ disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
   const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.openingBalanceError') : null
-  const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
+  const currencyError = currencyId !== null && currencyStatus === undefined && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
   // The lost account turned up just before this one was sent. Looking at the details again comes before sending.
   const arrived = failure === 'arrived'
@@ -218,7 +226,7 @@ export function OfflineAccountCreateScreen({
               />
               <FormSelectRow
                 key="currency"
-                disabled={pending}
+                disabled={pending || currencyStatus !== undefined}
                 error={currencyError}
                 label={t('offlineAccount.currency')}
                 onChange={(value) => setCurrencyId(value)}
@@ -228,12 +236,19 @@ export function OfflineAccountCreateScreen({
                 value={currencyId}
               />
             </FormGroup>
-            {institutionStatus === 'loading' ? (
+            {currencyStatus === 'loading' ? (
+              <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('offlineAccount.loading')}</UiText>
+            ) : currencyStatus === 'error' ? (
+              <Notice
+                message={t('offlineAccount.optionsError')}
+                action={onRetryOptions ? <Button label={t('common.retry')} onPress={onRetryOptions} size="sm" variant="outline" /> : undefined}
+              />
+            ) : institutionStatus === 'loading' ? (
               <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('offlineAccount.institutionsLoading')}</UiText>
             ) : institutionStatus === 'error' ? (
               <Notice
                 message={t('offlineAccount.institutionsError')}
-                action={onRetryInstitutions ? <Button label={t('common.retry')} onPress={onRetryInstitutions} size="sm" variant="outline" /> : undefined}
+                action={onRetryOptions ? <Button label={t('common.retry')} onPress={onRetryOptions} size="sm" variant="outline" /> : undefined}
               />
             ) : null}
             <InstitutionSheet

@@ -50,6 +50,7 @@ jest.mock('./portfolios-screen', () => ({
   PortfoliosScreen: ({ onRefresh }: { onRefresh: () => Promise<void> }) => { refreshPage = onRefresh; return null },
 }))
 
+const ANOTHER = { name: 'Create another portfolio' }
 const MAY_EXIST = 'The portfolio may have been created'
 const ARRIVED = /^This portfolio wasn't sent\. One with the same name/
 
@@ -62,6 +63,14 @@ const setup = async () => {
     await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' }))
     await fireEvent.press(view.getByRole('button', { name: 'Create portfolio' }))
   }
+  /** Opens the form on the one without an answer and goes on to another, for which everything is still filled in. */
+  const another = async () => {
+    const form = await show('form')
+    await waitFor(() => expect(form.getByRole('button', ANOTHER)).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', ANOTHER))
+    expect(form.getByLabelText('Portfolio name').props.value).toBe('Pension')
+    return form
+  }
   /** Loses the answer to the first "Pension", and closes the form. */
   const loseFirst = async () => {
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
@@ -72,7 +81,7 @@ const setup = async () => {
     expect(view.queryByRole('button', { name: 'Create portfolio' })).not.toBeOnTheScreen()
     await view.unmount()
   }
-  return { client, create, loseFirst, show }
+  return { another, client, create, loseFirst, show }
 }
 
 describe('creating a portfolio after one without an answer', () => {
@@ -84,9 +93,9 @@ describe('creating a portfolio after one without an answer', () => {
   })
 
   it('can be done once the portfolios have been read, without signing in again', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
-    await create(await show('form'), 'Pension')
+    await create(await another(), 'Pension')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
     client.clear()
   })
@@ -98,11 +107,12 @@ describe('creating a portfolio after one without an answer', () => {
     const form = await show('form')
     await waitFor(() => expect(form.getByText(/^Your portfolios could not be refreshed/)).toBeOnTheScreen())
     expect(form.queryByLabelText('Portfolio name')).not.toBeOnTheScreen()
+    expect(form.queryByRole('button', ANOTHER)).toBeNull()
     client.clear()
   })
 
-  it('can be done again once the portfolios page itself has read them, by itself or when refreshed', async () => {
-    const { client, loseFirst, show } = await setup()
+  it('shows the one without an answer again after the portfolios page has read them', async () => {
+    const { another, client, loseFirst, show } = await setup()
     mockList = new ApiError('network')
     await loseFirst()
     const page = await show('list')
@@ -110,16 +120,15 @@ describe('creating a portfolio after one without an answer', () => {
     mockList = before
     await act(async () => { await refreshPage() })
     await page.unmount()
-    const form = await show('form')
-    expect(form.getByLabelText('Portfolio name')).toBeOnTheScreen()
+    await another()
     client.clear()
   })
 
   it('sends nothing when one with the same name has appeared, says so, and sends it when asked again', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
+    const form = await another()
     mockList = arrived
-    const form = await show('form')
     await create(form, 'Pension')
     await waitFor(() => expect(form.getByText(ARRIVED)).toBeOnTheScreen())
     expect(mockWrite).toHaveBeenCalledTimes(1)
@@ -133,16 +142,36 @@ describe('creating a portfolio after one without an answer', () => {
   })
 
   it('sends nothing, and can be confirmed again, when the portfolios cannot be read before the second one', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
+    const form = await another()
     mockList = new ApiError('network')
-    const form = await show('form')
     await create(form, 'Pension')
     await waitFor(() => expect(form.getByRole('button', { name: 'Create portfolio' })).toBeEnabled())
     expect(mockWrite).toHaveBeenCalledTimes(1)
     mockList = before
     await fireEvent.press(form.getByRole('button', { name: 'Create portfolio' }))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('shows the one without an answer again when the form was closed before the portfolios were read', async () => {
+    const { another, client, create, show } = await setup()
+    let answer: (portfolios: typeof arrived) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    mockHold = new Promise((resolve) => { answer = resolve as typeof answer })
+    const closed = await show('form')
+    await create(closed, 'Pension')
+    await waitFor(() => expect(closed.getByText('Refreshing your portfolios…')).toBeOnTheScreen())
+    expect(closed.queryByRole('button', ANOTHER)).toBeNull()
+    await closed.unmount()
+    mockList = arrived
+    await act(async () => { answer(arrived) })
+    const form = await show('form')
+    expect(form.getByText(MAY_EXIST)).toBeOnTheScreen()
+    await form.unmount()
+    await another()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
     client.clear()
   })
 

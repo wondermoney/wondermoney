@@ -44,7 +44,7 @@ export function useCreateBudget() {
     entries: ({ budgets }) => budgets.map(({ budgetKey }) => ({ id: budgetKey, name: '' })),
     nameOf: () => '',
   })
-  /** Reads the budgets after one got no answer, which lets another be created: the ones that are new since. */
+  /** Reads the budgets after one got no answer: the ones that are new since. */
   const checkBudgets = async () => {
     const before = new Set(lost.getBlocked()?.payload.before)
     try {
@@ -87,5 +87,5 @@ export function useCreateBudget() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, lostBudget: lost.blocked?.payload ?? null, checkBudgets }
+  return { ...mutation, lostBudget: lost.blocked?.payload ?? null, checkBudgets, createAnother: lost.createAnother }
 }

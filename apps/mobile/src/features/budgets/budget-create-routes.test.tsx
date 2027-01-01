@@ -15,7 +15,7 @@ import { budgetFixture } from './test-fixtures'
 const mockCreatePayload: BudgetCreateWrite = { houseHoldSize: 2, dependentsNum: 0, incomes: [] }
 const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBudgeted: 80, recurrency: 'MONTHLY' }
 const mockDraft: BudgetDraft = { household: 2, dependents: 0, incomes: [], visibility: 'household' }
-const mockCreate = { isPending: false, lostBudget: null, checkBudgets: jest.fn(), mutateAsync: jest.fn() }
+const mockCreate = { isPending: false, lostBudget: null, checkBudgets: jest.fn(), createAnother: jest.fn(), mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
 let mockReadOnly = false

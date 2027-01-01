@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ahora mismo no tienes acceso para crear una cuenta.",
       "mfa": "Se necesita una verificación adicional antes de crear una cuenta.",
-      "cancelled": "La creación de la cuenta se canceló antes del envío. No se ha creado ninguna cuenta.",
+      "cancelled": "Esta cuenta no se envió. Puedes intentarlo de nuevo.",
       "unknown": "No se sabe si se creó la cuenta.",
       "general": "No se pudo crear la cuenta. Revisa los datos antes de intentarlo de nuevo."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Moneda",
     "profileCurrency": "Moneda de tu perfil",
     "notSet": "Sin definir",
+    "createAnother": "Crear otro objetivo",
     "edit": "Editar detalles",
     "confirm": "Confirmar y crear",
     "creating": "Creando objetivo",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Tu acceso cambió antes de que se pudiera crear este objetivo",
       "mfa": "Completa la autenticación multifactor antes de crear un objetivo",
-      "cancelled": "La creación se canceló antes de enviar la solicitud. No se creó ningún objetivo",
+      "cancelled": "Este objetivo no se envió. Puedes intentarlo de nuevo",
       "general": "No se pudo crear el objetivo. Revisa los detalles o vuelve a Objetivos",
       "arrived": "Este objetivo no se envió. En tus objetivos hay ahora uno con el mismo nombre que el que se quedó sin respuesta. Mira allí antes de enviar este"
     },
@@ -4238,6 +4239,7 @@
     "review": "Revisar cartera",
     "reviewTitle": "Revisar creación",
     "reviewHelper": "Comprueba estos datos antes de crear la cartera",
+    "createAnother": "Crear otra cartera",
     "edit": "Editar",
     "confirm": "Crear cartera",
     "creating": "Creando cartera",

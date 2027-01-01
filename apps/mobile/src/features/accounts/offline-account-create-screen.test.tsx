@@ -24,6 +24,7 @@ async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}, l
     onConfirm: jest.fn().mockResolvedValue(null),
     onCheckAccounts: jest.fn().mockResolvedValue(undefined),
     onReadAccounts: jest.fn().mockResolvedValue(false),
+    onCreateAnother: jest.fn(),
     ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><OfflineAccountCreateScreen {...props} /></I18nextProvider>)
@@ -108,12 +109,12 @@ describe('OfflineAccountCreateScreen', () => {
   })
 
   it('offers to retry the unavailable bank list while keeping a bankless account ready to review', async () => {
-    const onRetryInstitutions = jest.fn()
-    const { view } = await setup({ institutions: [], institutionStatus: 'error', onRetryInstitutions, quickAdd: true })
+    const onRetryOptions = jest.fn()
+    const { view } = await setup({ institutions: [], institutionStatus: 'error', onRetryOptions, quickAdd: true })
     expect(view.getByText('Could not load financial institutions. You can still add the account.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Review account' })).not.toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
-    expect(onRetryInstitutions).toHaveBeenCalledTimes(1)
+    expect(onRetryOptions).toHaveBeenCalledTimes(1)
   })
 
   it('filters the institution list without changing the selected institution', async () => {
@@ -163,6 +164,19 @@ describe('OfflineAccountCreateScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Create another account' }))
     expect(view.getByLabelText('Account name').props.value).toBe('Cash')
     expect(view.getByLabelText('Opening/current balance').props.value).toBe('10')
+  })
+
+  it('loads the currencies again when they are missing after an account without an answer', async () => {
+    const onRetryOptions = jest.fn()
+    const { view } = await setup({
+      currencies: [], currencyStatus: 'error', onRetryOptions,
+      unknownGuard: { payload: { name: 'Cash', currentBalance: 10, currencyId: 151 } },
+    })
+    await fireEvent.press(await view.findByRole('button', { name: 'Create another account' }))
+    expect(view.getByText('Could not load account options')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: /^Currency/ })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryOptions).toHaveBeenCalledTimes(1)
   })
 
   it('opens as a flow with close and save in the form bar and labelled 44dp rows', async () => {

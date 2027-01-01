@@ -29,6 +29,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => {
   return { useProductRuntime: () => value }
 })
 
+const ANOTHER = { name: 'Create another goal' }
 const MAY_EXIST = 'The goal may have been created'
 const ARRIVED = /^This goal wasn't sent\. One with the same name/
 
@@ -42,7 +43,16 @@ const setup = async () => {
     await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm and create' }))
   }
-  /** Loses the answer to the first "Reserve", and opens the form again. */
+  /** Opens the form on the one without an answer and goes on to another, for which everything is still filled in. */
+  const another = async () => {
+    const form = await show('form')
+    await waitFor(() => expect(form.getByRole('button', ANOTHER)).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', ANOTHER))
+    expect(form.getByLabelText('Goal name').props.value).toBe('Reserve')
+    expect(form.getByLabelText('Target amount').props.value).toBe('500')
+    return form
+  }
+  /** Loses the answer to the first "Reserve", and closes the form. */
   const loseFirst = async () => {
     mockWrite.mockRejectedValueOnce(new ApiError('network'))
     const view = await show('form')
@@ -52,7 +62,7 @@ const setup = async () => {
     expect(view.queryByRole('button', { name: 'Confirm and create' })).not.toBeOnTheScreen()
     await view.unmount()
   }
-  return { client, create, loseFirst, show }
+  return { another, client, create, loseFirst, show }
 }
 
 describe('creating a goal after one without an answer', () => {
@@ -63,9 +73,9 @@ describe('creating a goal after one without an answer', () => {
   })
 
   it('can be done once the goals have been read, without signing in again', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
-    await create(await show('form'), 'Reserve')
+    await create(await another(), 'Reserve')
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
     client.clear()
   })
@@ -78,6 +88,7 @@ describe('creating a goal after one without an answer', () => {
     const form = await show('form')
     await waitFor(() => expect(form.getByText(/^Your goals could not be refreshed/)).toBeOnTheScreen())
     expect(form.queryByLabelText('Goal name')).not.toBeOnTheScreen()
+    expect(form.queryByRole('button', ANOTHER)).toBeNull()
     await form.unmount()
     const page = await show('list')
     await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(3))
@@ -86,8 +97,8 @@ describe('creating a goal after one without an answer', () => {
     client.clear()
   })
 
-  it('can be done again once the Goals page itself has read the goals', async () => {
-    const { client, loseFirst, show } = await setup()
+  it('can be opened from the Goals page once that has read the goals, and shows the one without an answer again', async () => {
+    const { another, client, loseFirst, show } = await setup()
     mockRead.mockRejectedValueOnce(new ApiError('network'))
     await loseFirst()
     const page = await show('list')
@@ -95,6 +106,8 @@ describe('creating a goal after one without an answer', () => {
     expect(page.getByText(/^Your goals are up to date/)).toBeOnTheScreen()
     await fireEvent.press(page.getByRole('button', { name: 'Create goal' }))
     expect(mockPush).toHaveBeenCalledWith('/goals/create')
+    await page.unmount()
+    await another()
     client.clear()
   })
 
@@ -112,10 +125,10 @@ describe('creating a goal after one without an answer', () => {
   })
 
   it('sends nothing when one with the same name has appeared, says so, and sends it when asked again', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
+    const form = await another()
     mockRead.mockResolvedValue(arrived)
-    const form = await show('form')
     await create(form, 'Reserve')
     await waitFor(() => expect(form.getByText(ARRIVED)).toBeOnTheScreen())
     expect(mockWrite).toHaveBeenCalledTimes(1)
@@ -130,15 +143,52 @@ describe('creating a goal after one without an answer', () => {
   })
 
   it('sends nothing, and can be confirmed again, when the goals cannot be read before the second one', async () => {
-    const { client, create, loseFirst, show } = await setup()
+    const { another, client, create, loseFirst } = await setup()
     await loseFirst()
+    const form = await another()
     mockRead.mockRejectedValueOnce(new ApiError('network'))
-    const form = await show('form')
     await create(form, 'Reserve')
+    await waitFor(() => expect(form.getByText("This goal wasn't sent. You can try again")).toBeOnTheScreen())
     await waitFor(() => expect(form.getByRole('button', { name: 'Confirm and create' })).toBeEnabled())
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await fireEvent.press(form.getByRole('button', { name: 'Confirm and create' }))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    client.clear()
+  })
+
+  it('shows the one without an answer again when the form was closed before the goals were read', async () => {
+    const { another, client, create, show } = await setup()
+    let answer: (goals: typeof arrived) => void = () => undefined
+    mockWrite.mockRejectedValueOnce(new ApiError('network'))
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const closed = await show('form')
+    await create(closed, 'Reserve')
+    await waitFor(() => expect(closed.getByText('Refreshing your goals…')).toBeOnTheScreen())
+    expect(closed.queryByRole('button', ANOTHER)).toBeNull()
+    await closed.unmount()
+    mockRead.mockResolvedValue(arrived)
+    await act(async () => { answer(arrived) })
+    const form = await show('form')
+    expect(form.getByText(MAY_EXIST)).toBeOnTheScreen()
+    await form.unmount()
+    await another()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
+  it('still locks the Goals page when that was closed before the goals were read', async () => {
+    const { client, loseFirst, show } = await setup()
+    client.setQueryData(archivedGoalsKey(3), before)
+    mockRead.mockRejectedValue(new ApiError('network'))
+    await loseFirst()
+    let answer: (goals: typeof arrived) => void = () => undefined
+    mockRead.mockReset().mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockRejectedValue(new ApiError('network'))
+    const closed = await show('list')
+    await waitFor(() => expect(mockRead).toHaveBeenCalled())
+    await closed.unmount()
+    await act(async () => { answer(arrived) })
+    const page = await show('list')
+    expect(page.getByRole('button', { name: 'Create goal' })).toBeDisabled()
     client.clear()
   })
 

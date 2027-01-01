@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Neste momento, não tens acesso para criar uma conta.",
       "mfa": "É necessária verificação adicional antes de criar uma conta.",
-      "cancelled": "A criação da conta foi cancelada antes do envio. Não foi criada nenhuma conta.",
+      "cancelled": "Esta conta não foi enviada. Podes tentar novamente.",
       "unknown": "Não se sabe se a conta foi criada.",
       "general": "Não foi possível criar a conta. Revê os detalhes antes de tentares novamente."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Moeda",
     "profileCurrency": "Moeda do teu perfil",
     "notSet": "Não definido",
+    "createAnother": "Criar outro objetivo",
     "edit": "Editar detalhes",
     "confirm": "Confirmar e criar",
     "creating": "A criar objetivo",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "O teu acesso foi alterado antes de este objetivo poder ser criado",
       "mfa": "Conclui a autenticação multifator antes de criares um objetivo",
-      "cancelled": "A criação foi cancelada antes de o pedido ser enviado. Nenhum objetivo foi criado",
+      "cancelled": "Este objetivo não foi enviado. Podes tentar novamente",
       "general": "Não foi possível criar o objetivo. Revê os detalhes ou volta a Objetivos",
       "arrived": "Este objetivo não foi enviado. Nos teus objetivos há agora um com o mesmo nome do que ficou sem resposta. Confirma aí antes de enviares este"
     },
@@ -4238,6 +4239,7 @@
     "review": "Rever portefólio",
     "reviewTitle": "Rever criação",
     "reviewHelper": "Confirma estes dados antes de criares o portefólio",
+    "createAnother": "Criar outro portefólio",
     "edit": "Editar",
     "confirm": "Criar portefólio",
     "creating": "A criar portefólio",

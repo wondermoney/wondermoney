@@ -112,6 +112,12 @@ describe('accounts route adapters', () => {
   })
 
   // Issue #1429: the line comes from the API in one request, with the accounts it left out.
+  it('shows the notice of an old list while its refresh waits for a connection', async () => {
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [] }, isRefreshFailure: false, isRefreshWaiting: true, isRefreshing: false, refetch: jest.fn(), error: null })
+    await render(<AccountsRoute />)
+    expect(mockAccountsState).toMatchObject({ status: 'refresh-error' })
+  })
+
   it('charts the API\'s balance line for the period, and passes on the accounts it left out', async () => {
     mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
     const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] }

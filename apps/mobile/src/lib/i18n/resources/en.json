@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "You do not currently have access to create an account.",
       "mfa": "Additional verification is required before an account can be created.",
-      "cancelled": "Account creation was cancelled before it was sent. No account was created.",
+      "cancelled": "This account wasn't sent. You can try again.",
       "unknown": "It isn't known whether the account was created.",
       "general": "The account could not be created. Review the details before trying again."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Currency",
     "profileCurrency": "Your profile currency",
     "notSet": "Not set",
+    "createAnother": "Create another goal",
     "edit": "Edit details",
     "confirm": "Confirm and create",
     "creating": "Creating goal",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Your access changed before this goal could be created",
       "mfa": "Complete multi-factor authentication before creating a goal",
-      "cancelled": "Creation was cancelled before the request was sent. No goal was created",
+      "cancelled": "This goal wasn't sent. You can try again",
       "general": "The goal could not be created. Review your details or return to Goals",
       "arrived": "This goal wasn't sent. One with the same name as the goal that got no answer is now in your goals. Look there before you send this one"
     },
@@ -4238,6 +4239,7 @@
     "review": "Review portfolio",
     "reviewTitle": "Review creation",
     "reviewHelper": "Check these details before creating the portfolio",
+    "createAnother": "Create another portfolio",
     "edit": "Edit",
     "confirm": "Create portfolio",
     "creating": "Creating portfolio",

@@ -57,7 +57,7 @@ export function OnboardingCreateAccountRoute() {
   const router = useRouter()
   const creating = useRef(false)
   const [handingOff, setHandingOff] = useState(false)
-  // The page opened on an account without an answer stays on it after the accounts were read.
+  // The page opened on an account without an answer stays there when the person goes on to another.
   const [resumed] = useState(create.unknownGuard !== null)
   const pending = handingOff || create.isPending || completion.isPending
   const guard = useDiscardGuard({ busy: pending })
@@ -77,8 +77,9 @@ export function OnboardingCreateAccountRoute() {
     quickAdd
     allowAddTransaction={manual}
     currencies={options.currencies.data?.currencies ?? []}
+    currencyStatus={options.currencyStatus}
     institutionStatus={options.institutionStatus}
-    onRetryInstitutions={async () => { await options.institutions.refetch() }}
+    onRetryOptions={options.refetch}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={pending}
     unknownGuard={create.unknownGuard}
@@ -124,6 +125,7 @@ export function OnboardingCreateAccountRoute() {
       })
     }}
     onReadAccounts={create.readAccounts}
+    onCreateAnother={create.createAnother}
   />
 }
 

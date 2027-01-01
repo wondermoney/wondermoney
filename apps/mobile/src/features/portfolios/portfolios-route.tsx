@@ -1,5 +1,5 @@
 import { type Href, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { effectiveMemberFilter, type MemberFilter, memberKeysParam } from '@/features/household/member-attribution'
@@ -42,15 +42,18 @@ export function PortfoliosRoute() {
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const member = memberKeysParam(memberFilter)
   const query = usePortfolios(period, member)
-  const { blocked, reviewList } = useLostPortfolio()
-  // Once this page has read its list after a portfolio without an answer, another can be created. When it
-  // can't, the page shows the failed refresh, and the next one tries again.
-  const review = async () => { await reviewList().catch(() => undefined) }
+  const { needsReview, reviewList } = useLostPortfolio()
+  const isShown = useRef(false)
+  // After a portfolio without an answer this page reads its list. When it can't, it shows the failed refresh,
+  // and the next one tries again.
+  const review = async () => { await reviewList(() => isShown.current).catch(() => undefined) }
   useFocusEffect(useCallback(() => {
-    if (blocked) void review()
+    isShown.current = true
+    if (needsReview) void review()
+    return () => { isShown.current = false }
     // Again whenever the list was read some other way: that read can have been asked for before the portfolio was sent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocked, query.listUpdatedAt]))
+  }, [needsReview, query.listUpdatedAt]))
   const { signOut } = useProductRuntime()
   const router = useRouter()
   const canWrite = useHouseholdWriteAccess().access === 'allowed'
@@ -92,7 +95,7 @@ export function PortfoliosRoute() {
   }
 
   const refresh = async () => {
-    if (blocked) await review()
+    if (needsReview) await review()
     await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch(), gains.refetch(), ...(dividendsAvailable ? [calendar.refetch()] : [])])
   }
 

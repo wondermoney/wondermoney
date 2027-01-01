@@ -107,6 +107,29 @@ describe.each<Page>(['accounts', 'onboarding'])('creating an account after one w
     client.clear()
   })
 
+  it('shows the one without an answer again when the page was closed before the accounts were read, or after', async () => {
+    const { client, confirm, loseFirst, show } = await setup(page)
+    let answer: (accounts: typeof arrived) => void = () => undefined
+    mockRead.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockResolvedValue(arrived)
+    const closed = await loseFirst()
+    expect(closed.getByText('Refreshing your accounts…')).toBeOnTheScreen()
+    await closed.unmount()
+    await act(async () => { answer(arrived) })
+    for (let opened = 0; opened < 2; opened += 1) {
+      const form = await show()
+      expect(form.getByText('Check your accounts first')).toBeOnTheScreen()
+      expect(form.queryByRole('button', { name: confirm })).toBeNull()
+      await waitFor(() => expect(form.getByText('Your accounts are up to date. One of them has this name.')).toBeOnTheScreen())
+      await form.unmount()
+    }
+    const form = await show()
+    await waitFor(() => expect(form.getByRole('button', { name: 'Create another account' })).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', { name: 'Create another account' }))
+    expect(form.getByLabelText('Account name').props.value).toBe('Reserve')
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    client.clear()
+  })
+
   it('reads the accounts again when the page is left and opened again', async () => {
     const { client, loseFirst, show } = await setup(page)
     mockRead.mockRejectedValue(new ApiError('network'))
@@ -145,7 +168,8 @@ describe.each<Page>(['accounts', 'onboarding'])('creating an account after one w
     await fireEvent.press(form.getByRole('button', { name: 'Create another account' }))
     mockRead.mockRejectedValueOnce(new ApiError('network'))
     await send(form)
-    await waitFor(() => expect(form.getByRole('button', { name: confirm })).toBeEnabled())
+    await waitFor(() => expect(form.getByText("This account wasn't sent. You can try again.")).toBeOnTheScreen())
+    expect(form.getByRole('button', { name: confirm })).toBeEnabled()
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await fireEvent.press(form.getByRole('button', { name: confirm }))
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))

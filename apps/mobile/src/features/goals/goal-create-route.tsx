@@ -25,10 +25,11 @@ export function GoalCreateRoute() {
   const didNavigate = useRef(false)
   const unknownRefreshAttempted = useRef(false)
   const [failure, setFailure] = useState<GoalCreateFailure | null>(null)
-  // What may have been created stays on the page after the list was read, so that the person looks there first.
+  // What may have been created stays on the page until the person goes on to another.
   const [lost, setLost] = useState(mutation.unknownGate?.payload ?? null)
   const [refreshingGoals, setRefreshingGoals] = useState(false)
   const [goalsRefreshFailed, setGoalsRefreshFailed] = useState(false)
+  const [goalsRead, setGoalsRead] = useState(false)
   const [confirmedGoalId, setConfirmedGoalId] = useState<number | null>(null)
   const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle')
 
@@ -38,8 +39,10 @@ export function GoalCreateRoute() {
     if (refreshingGoals) return
     setRefreshingGoals(true)
     setGoalsRefreshFailed(false)
+    setGoalsRead(false)
     try {
       await mutation.checkGoals()
+      setGoalsRead(true)
     } catch (error) {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setGoalsRefreshFailed(true)
@@ -107,6 +110,13 @@ export function GoalCreateRoute() {
     }
   }
 
+  const createAnother = () => {
+    mutation.createAnother()
+    submissionGate.current = false
+    setLost(null)
+    setFailure(null)
+  }
+
   return <GoalCreateScreen
     currencyCode={accounts.data?.currencyCode}
     pending={mutation.isPending || navigationLocked || detailState === 'loading'}
@@ -120,6 +130,7 @@ export function GoalCreateRoute() {
     onBack={() => void guard.leave(() => router.replace('/goals'))}
     onSubmit={submit}
     onRefreshGoals={refreshGoals}
+    onCreateAnother={goalsRead ? createAnother : undefined}
     onRetryDetails={async () => { if (confirmedGoalId !== null) await loadCreatedDetail(confirmedGoalId) }}
   />
 }

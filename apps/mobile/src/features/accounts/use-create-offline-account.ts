@@ -107,7 +107,7 @@ export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
     },
   })
 
-  /** Reads the accounts after one got no answer, which lets another be created. Says whether one has its name. */
+  /** Reads the accounts after one got no answer. Says whether one has its name. */
   const readAccounts = async (name: string) => {
     try {
       const { accounts } = await lost.checkList()
@@ -122,6 +122,7 @@ export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
     ...mutation,
     unknownGuard: lost.blocked,
     readAccounts,
+    createAnother: lost.createAnother,
     reconcile: refreshAuthoritativeAccounts,
   }
 }

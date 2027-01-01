@@ -86,7 +86,7 @@ export function AccountsRoute() {
       } satisfies AccountsInsights,
     }
     const refreshing = query.isRefreshing || insightQueries.some((item) => item.isRefreshing)
-    state = query.isRefreshFailure
+    state = query.isRefreshFailure || query.isRefreshWaiting
       ? { status: 'refresh-error', data, refreshing }
       : { status: 'loaded', data, refreshing }
   } else if (query.error instanceof ApiError && query.error.code === 'invalid-response') {

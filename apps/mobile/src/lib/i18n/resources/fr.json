@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Vous n’avez pas actuellement l’accès nécessaire pour créer un compte.",
       "mfa": "Une vérification supplémentaire est nécessaire avant de créer un compte.",
-      "cancelled": "La création du compte a été annulée avant l’envoi. Aucun compte n’a été créé.",
+      "cancelled": "Ce compte n’a pas été envoyé. Vous pouvez réessayer.",
       "unknown": "On ne sait pas si le compte a été créé.",
       "general": "Le compte n’a pas pu être créé. Vérifiez les détails avant de réessayer."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Devise",
     "profileCurrency": "Devise de votre profil",
     "notSet": "Non définie",
+    "createAnother": "Créer un autre objectif",
     "edit": "Modifier les détails",
     "confirm": "Confirmer et créer",
     "creating": "Création de l’objectif",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Votre accès a changé avant la création de cet objectif",
       "mfa": "Passez l’authentification à deux facteurs avant de créer un objectif",
-      "cancelled": "La création a été annulée avant l’envoi. Aucun objectif n’a été créé",
+      "cancelled": "Cet objectif n’a pas été envoyé. Vous pouvez réessayer",
       "general": "L’objectif n’a pas pu être créé. Vérifiez les détails ou revenez aux objectifs",
       "arrived": "Cet objectif n’a pas été envoyé. Vos objectifs en comptent maintenant un du même nom que celui resté sans réponse. Regardez-les avant d’envoyer celui-ci"
     },
@@ -4238,6 +4239,7 @@
     "review": "Vérifier le portefeuille",
     "reviewTitle": "Vérifiez avant de créer",
     "reviewHelper": "Vérifiez ces détails avant de créer le portefeuille",
+    "createAnother": "Créer un autre portefeuille",
     "edit": "Modifier",
     "confirm": "Créer un portefeuille",
     "creating": "Création du portefeuille",

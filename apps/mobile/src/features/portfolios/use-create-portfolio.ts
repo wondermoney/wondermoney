@@ -89,5 +89,5 @@ export function useCreatePortfolio() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownOutcome: lost.blocked, checkPortfolios: lost.checkList }
+  return { ...mutation, unknownOutcome: lost.blocked, checkPortfolios: lost.checkList, createAnother: lost.createAnother }
 }

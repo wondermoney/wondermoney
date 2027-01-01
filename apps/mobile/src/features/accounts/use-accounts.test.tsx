@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
@@ -42,6 +42,24 @@ describe('useAccounts', () => {
       refetchOnWindowFocus: false,
     })
     expect(mockWrite).not.toHaveBeenCalled()
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('says that the list is out of date while its refresh waits for a connection', async () => {
+    mockRead.mockResolvedValue(value)
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useAccounts(), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toEqual(value))
+    expect(hook.result.current.isRefreshWaiting).toBe(false)
+    try {
+      onlineManager.setOnline(false)
+      await act(async () => { void client.invalidateQueries({ queryKey: ['accounts', 7] }) })
+      await waitFor(() => expect(hook.result.current.isRefreshWaiting).toBe(true))
+      expect(hook.result.current.data).toEqual(value)
+      await act(async () => { onlineManager.setOnline(true) })
+      await waitFor(() => expect(hook.result.current.isRefreshWaiting).toBe(false))
+    } finally { onlineManager.setOnline(true) }
     await hook.unmount()
     client.clear()
   })

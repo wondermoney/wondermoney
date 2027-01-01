@@ -97,6 +97,28 @@ describe('creating a budget after one without an answer', () => {
     client.clear()
   })
 
+  it('shows the one without an answer again when the page was closed before the budgets were read, or after', async () => {
+    const { client, loseFirst, show } = await setup()
+    let answer: (budgets: typeof arrived) => void = () => undefined
+    answerInventory(() => new Promise((resolve) => { answer = resolve }))
+    await (await loseFirst()).unmount()
+    mockRead.mockResolvedValue(arrived)
+    await act(async () => { answer(arrived) })
+    for (let opened = 0; opened < 2; opened += 1) {
+      const form = await show()
+      await waitFor(() => expect(form.getByText('One new budget was found')).toBeOnTheScreen())
+      await form.unmount()
+    }
+    const form = await show()
+    await waitFor(() => expect(form.getByRole('button', ANOTHER)).toBeOnTheScreen())
+    await fireEvent.press(form.getByRole('button', ANOTHER))
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    await fireEvent.press(form.getByRole('button', CREATE))
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2))
+    expect(mockWrite.mock.calls[1][1].body).toEqual(mockWrite.mock.calls[0][1].body)
+    client.clear()
+  })
+
   it('reads the budgets again when the page is left and opened again', async () => {
     const { client, loseFirst, show } = await setup()
     answerInventory(() => Promise.reject(new ApiError('network')))

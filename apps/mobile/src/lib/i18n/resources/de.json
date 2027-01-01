@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Sie können derzeit kein Konto erstellen.",
       "mfa": "Vor dem Erstellen eines Kontos ist eine zusätzliche Bestätigung erforderlich.",
-      "cancelled": "Das Erstellen wurde abgebrochen, bevor etwas gesendet wurde. Es wurde kein Konto erstellt.",
+      "cancelled": "Dieses Konto wurde nicht gesendet. Sie können es erneut versuchen.",
       "unknown": "Es ist nicht bekannt, ob das Konto erstellt wurde.",
       "general": "Das Konto konnte nicht erstellt werden. Prüfen Sie die Details, bevor Sie es erneut versuchen."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Währung",
     "profileCurrency": "Ihre Profilwährung",
     "notSet": "Nicht festgelegt",
+    "createAnother": "Weiteres Ziel erstellen",
     "edit": "Details bearbeiten",
     "confirm": "Bestätigen und erstellen",
     "creating": "Ziel wird erstellt",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Ihr Zugriff hat sich geändert, bevor dieses Ziel erstellt werden konnte",
       "mfa": "Schließen Sie die Zwei-Faktor-Authentifizierung ab, bevor Sie ein Ziel erstellen",
-      "cancelled": "Das Erstellen wurde abgebrochen, bevor die Anfrage gesendet wurde. Es wurde kein Ziel erstellt",
+      "cancelled": "Dieses Ziel wurde nicht gesendet. Sie können es erneut versuchen",
       "general": "Das Ziel konnte nicht erstellt werden. Prüfen Sie Ihre Angaben oder kehren Sie zu den Zielen zurück",
       "arrived": "Dieses Ziel wurde nicht gesendet. Unter Ihren Zielen gibt es jetzt eines mit dem Namen des Ziels, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden"
     },
@@ -4238,6 +4239,7 @@
     "review": "Portfolio prüfen",
     "reviewTitle": "Vor dem Erstellen prüfen",
     "reviewHelper": "Prüfen Sie diese Angaben, bevor Sie das Portfolio erstellen",
+    "createAnother": "Weiteres Portfolio erstellen",
     "edit": "Bearbeiten",
     "confirm": "Portfolio erstellen",
     "creating": "Portfolio wird erstellt",

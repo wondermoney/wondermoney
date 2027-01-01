@@ -24,7 +24,7 @@ export function OfflineAccountCreateRoute() {
   const created = useCreatedAccount()
   const router = useRouter()
   const guard = useDiscardGuard({ busy: create.isPending })
-  // The page opened on an account without an answer stays on it after the accounts were read.
+  // The page opened on an account without an answer stays there when the person goes on to another.
   const [resumed] = useState(create.unknownGuard !== null)
 
   if (options.isAccessTransition) return null
@@ -36,8 +36,9 @@ export function OfflineAccountCreateRoute() {
   return <OfflineAccountCreateScreen
     quickAdd={created.snapshot()?.length === 0}
     currencies={options.currencies.data?.currencies ?? []}
+    currencyStatus={options.currencyStatus}
     institutionStatus={options.institutionStatus}
-    onRetryInstitutions={async () => { await options.institutions.refetch() }}
+    onRetryOptions={options.refetch}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={create.isPending}
     unknownGuard={create.unknownGuard}
@@ -61,6 +62,7 @@ export function OfflineAccountCreateRoute() {
       await guard.leave(() => router.replace(destination))
     }}
     onReadAccounts={create.readAccounts}
+    onCreateAnother={create.createAnother}
   />
 }
 

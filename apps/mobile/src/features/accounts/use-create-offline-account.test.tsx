@@ -88,7 +88,7 @@ describe('manual account creation safety', () => {
 
   it.each([
     new ApiError('network'), new ApiError('invalid-response'), new ApiError('cancelled', undefined, { writeDispatchState: 'post-dispatch' }), new ApiError('http', 500),
-  ])('gates an unknown outcome, preserves reviewed values, and lifts the gate once the accounts are read (%s)', async (error) => {
+  ])('gates an unknown outcome, preserves reviewed values, and lifts the gate when the person goes on after the accounts were read (%s)', async (error) => {
     const { client, wrapper } = setup()
     mockWrite.mockRejectedValueOnce(error)
     const hook = await renderHook(() => useCreateOfflineAccount(), { wrapper })
@@ -100,6 +100,8 @@ describe('manual account creation safety', () => {
     await act(async () => { await expect(hook.result.current.readAccounts('Cash')).rejects.toMatchObject({ code: 'network' }) })
     expect(hook.result.current.unknownGuard).not.toBeNull()
     await act(async () => { await expect(hook.result.current.readAccounts('Cash')).resolves.toBe(true) })
+    expect(hook.result.current.unknownGuard).not.toBeNull()
+    await act(async () => { hook.result.current.createAnother() })
     await waitFor(() => expect(hook.result.current.unknownGuard).toBeNull())
     await hook.unmount(); client.clear()
   })

@@ -22,7 +22,7 @@ let capturedViewDebtStrategy: (() => void) | null = null
 jest.mock('./use-goals', () => ({ useGoals: (...args: unknown[]) => mockUseGoals(...args) }))
 jest.mock('./use-goal-mutations', () => ({ useGoalMutations: () => mockMutation }))
 const mockReviewList = jest.fn()
-jest.mock('./use-create-goal', () => ({ useLostGoal: () => ({ blocked: mockUnknownGate, reviewList: mockReviewList }) }))
+jest.mock('./use-create-goal', () => ({ useLostGoal: () => ({ needsReview: mockUnknownGate !== null, reviewList: mockReviewList }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))

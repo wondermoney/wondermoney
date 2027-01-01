@@ -849,7 +849,7 @@
     "accountsRead": {
       "reading": "Aggiornamento dei tuoi conti…",
       "failed": "Non è stato possibile aggiornare i tuoi conti, quindi non si sa ancora se il conto è stato creato.",
-      "found": "I tuoi conti sono aggiornati. Uno di loro ha questo nome.",
+      "found": "I tuoi conti sono aggiornati. Uno di questi ha questo nome.",
       "none": "I tuoi conti sono aggiornati. Nessuno ha questo nome."
     },
     "checkAccounts": "Controlla i conti",
@@ -865,7 +865,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Al momento non hai l'autorizzazione per creare un conto.",
       "mfa": "È richiesta un'ulteriore verifica prima di poter creare un conto.",
-      "cancelled": "La creazione del conto è stata annullata prima dell'invio. Non è stato creato alcun conto.",
+      "cancelled": "Questo conto non è stato inviato. Puoi riprovare.",
       "unknown": "Non si sa se il conto è stato creato.",
       "general": "Impossibile creare il conto. Rivedi i dettagli prima di riprovare."
     },
@@ -3911,6 +3911,7 @@
     "currency": "Valuta",
     "profileCurrency": "Valuta del tuo profilo",
     "notSet": "Non impostata",
+    "createAnother": "Crea un altro obiettivo",
     "edit": "Modifica dettagli",
     "confirm": "Conferma e crea",
     "creating": "Creazione dell'obiettivo",
@@ -3935,7 +3936,7 @@
       "read-only": "$t(common.householdReadOnly)",
       "access": "Il tuo accesso è cambiato prima che questo obiettivo potesse essere creato",
       "mfa": "Completa l'autenticazione a più fattori prima di creare un obiettivo",
-      "cancelled": "La creazione è stata annullata prima dell'invio della richiesta. Nessun obiettivo è stato creato",
+      "cancelled": "Questo obiettivo non è stato inviato. Puoi riprovare",
       "general": "Impossibile creare l'obiettivo. Controlla i dettagli o torna agli Obiettivi",
       "arrived": "Questo obiettivo non è stato inviato. Tra i tuoi obiettivi ora ce n'è uno con lo stesso nome di quello rimasto senza risposta. Guarda lì prima di inviare questo"
     },
@@ -4238,6 +4239,7 @@
     "review": "Rivedi portafoglio",
     "reviewTitle": "Rivedi la creazione",
     "reviewHelper": "Controlla questi dettagli prima di creare il portafoglio",
+    "createAnother": "Crea un altro portafoglio",
     "edit": "Modifica",
     "confirm": "Crea portafoglio",
     "creating": "Creazione del portafoglio",

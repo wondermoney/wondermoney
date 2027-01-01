@@ -40,6 +40,8 @@ export type GoalCreateScreenProps = Readonly<{
   onBack: () => void
   onSubmit: (payload: GoalCreateWrite) => Promise<void>
   onRefreshGoals: () => Promise<void>
+  /** Once the goals were read after one without an answer. The form keeps what was typed. */
+  onCreateAnother?: () => void
   onRetryDetails: () => Promise<void>
 }>
 
@@ -71,8 +73,10 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   // Back at the form, the message answers a goal that is being changed: reviewing that one starts at its top.
   const [edited, setEdited] = useState(false)
   const unknown = props.unknownPayload !== null
+  // What the form holds then may have been there when it opened, and is still not known to be saved.
+  const [another, setAnother] = useState(false)
   const changed = useChangedSinceOpening([name, type, priority, target, balance, rate, minimum, extra, description, monthly, targetDate])
-  useReportDirty(changed && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
+  useReportDirty((changed || another) && !unknown && props.confirmedGoalId === null, props.onDirtyChange)
   // The currency can arrive after the review was opened: an amount it has no decimals for goes back to the form.
   const fits = reviewed === null || props.currencyCode === undefined || goalCreateFitsCurrency(reviewed, props.currencyCode)
   const effectiveReviewed = props.unknownPayload ?? (fits ? reviewed : null)
@@ -188,6 +192,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                   <View style={styles.actions}>
                     <Button label={t('goalCreate.returnGoals')} onPress={props.onBack} variant="secondary" />
                     <Button disabled={props.refreshingGoals} label={props.refreshingGoals ? t('goalCreate.refreshingGoals') : t('goalCreate.refreshGoals')} loading={props.refreshingGoals} onPress={() => void props.onRefreshGoals()} />
+                    {props.onCreateAnother ? <Button label={t('goalCreate.createAnother')} onPress={() => { setReviewed(null); setEdited(true); setAnother(true); props.onCreateAnother?.() }} variant="secondary" /> : null}
                   </View>
                 </View>
               ) : props.confirmedGoalId !== null ? (

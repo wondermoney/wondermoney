@@ -104,5 +104,5 @@ export function useCreateGoal() {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     },
   })
-  return { ...mutation, unknownGate: lost.blocked, checkGoals: lost.checkList }
+  return { ...mutation, unknownGate: lost.blocked, checkGoals: lost.checkList, createAnother: lost.createAnother }
 }
