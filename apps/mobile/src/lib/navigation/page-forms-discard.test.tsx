@@ -7,9 +7,9 @@ import { MoreRoute } from '@/features/more/more-route'
 import { TransactionsRoute } from '@/features/transactions/transactions-route'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
-import { androidBack, openRoute, page, pathname, swipe } from '@/test/real-router'
+import { openRoute, page, pathname, swipe } from '@/test/real-router'
 
-/** A form inside a page that has other things in it, in the real router: a transaction in the list, and feedback over More. */
+/** A form on a page that has other things on it, in the real router: a transaction in the list, and the feedback sheet over More. */
 
 const mockEdit = jest.fn()
 let mockSaving = false
@@ -151,15 +151,12 @@ describe('feedback over the More page', () => {
   const moreOpen = () => pathname() === '/more'
   const message = () => screen.queryByLabelText('Your feedback', { includeHiddenElements: true })
 
-  it('asks once through the swipe back, which takes the whole page', async () => {
-    await openFeedback()
-    await type('Your feedback', 'The chart is slow')
-    await expectAskedBeforeClosing(swipe, moreOpen)
-  })
+  // It is a sheet: the page under it can't be swiped back while it is open.
+  const close = () => fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[0]!)
 
   it.each([
-    ['Cancel', () => press('Cancel')],
-    ['Android Back', androidBack],
+    ['Close', close],
+    ['Android Back', () => fireEvent(screen.getByTestId('feedback-sheet'), 'requestClose')],
   ])('asks once through %s, which closes only the feedback', async (_way, leave) => {
     await openFeedback()
     await type('Your feedback', 'The chart is slow')
@@ -170,7 +167,8 @@ describe('feedback over the More page', () => {
   it.each([['untouched', false], ['changed back', true]])('closes at once %s', async (_state, changed) => {
     await openFeedback()
     if (changed) { await type('Your feedback', 'The'); await type('Your feedback', '') }
-    await expectClosedAtOnce(swipe, moreOpen)
+    await expectClosedAtOnce(close, () => message() !== null)
+    expect(moreOpen()).toBe(true)
   })
 
   it('leaves at once after it was sent', async () => {

@@ -188,24 +188,24 @@ describe('MoreScreen', () => {
     expect(view.getByRole('radio', { name: 'Other' })).toBeOnTheScreen()
   })
 
-  it('closes the feedback dialog on cancel without submitting', async () => {
+  it('closes the feedback sheet without submitting', async () => {
     const onSubmitFeedback = jest.fn()
     const { view } = await renderScreen({ onSubmitFeedback })
     await fireEvent.press(view.getByRole('button', { name: 'Share feedback, opens in the app' }))
-    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
     expect(view.queryByRole('radio', { name: 'Bug' })).not.toBeOnTheScreen()
     expect(onSubmitFeedback).not.toHaveBeenCalled()
   })
 
-  it.each(['Cancel', 'Send feedback'])('starts a new feedback draft after %s closes the dialog', async (action) => {
-    // Cancel asks about the draft first.
+  it.each(['Close', 'Send feedback'])('starts a new feedback draft after %s closes the sheet', async (action) => {
+    // Close asks about the draft first.
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find(({ style }) => style === 'destructive')?.onPress?.())
     const { view } = await renderScreen()
     const open = () => fireEvent.press(view.getByRole('button', { name: 'Share feedback, opens in the app' }))
     await open()
     await fireEvent.press(view.getByRole('radio', { name: 'Bug' }))
     await fireEvent.changeText(view.getByLabelText('Your feedback'), 'Previous feedback')
-    await fireEvent.press(view.getByRole('button', { name: action }))
+    await fireEvent.press(view.getAllByRole('button', { name: action })[0]!)
     await waitFor(() => expect(view.queryByLabelText('Your feedback')).not.toBeOnTheScreen())
     await open()
     expect(view.getByLabelText('Your feedback')).toHaveDisplayValue('')

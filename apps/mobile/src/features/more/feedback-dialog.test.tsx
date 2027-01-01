@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { I18nextProvider } from 'react-i18next'
-import { Alert, BackHandler } from 'react-native'
+import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-question'
@@ -9,12 +9,10 @@ import { expectAskedBeforeClosing, expectClosedAtOnce } from '@/test/discard-que
 import { FeedbackDialog } from './feedback-dialog'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }))
-jest.mock('expo-router', () => ({ useIsFocused: () => true, usePreventRemove: () => jest.fn() }))
 
 async function renderDialog(overrides: Partial<React.ComponentProps<typeof FeedbackDialog>> = {}) {
   const i18n = await initMobileI18n('en')
   const props: React.ComponentProps<typeof FeedbackDialog> = {
-    visible: true,
     pending: false,
     failed: false,
     onCancel: jest.fn(),
@@ -30,11 +28,6 @@ async function renderDialog(overrides: Partial<React.ComponentProps<typeof Feedb
 }
 
 describe('FeedbackDialog', () => {
-  it('renders nothing when not visible', async () => {
-    const { view } = await renderDialog({ visible: false })
-    expect(view.toJSON()).toBeNull()
-  })
-
   it('shows the three feedback categories as radio options', async () => {
     const { view } = await renderDialog()
     expect(view.getByRole('radio', { name: 'Bug' })).toBeOnTheScreen()
@@ -60,44 +53,42 @@ describe('FeedbackDialog', () => {
   })
 
   describe('leaving it', () => {
-    let androidBack: () => boolean | null | undefined
-    beforeEach(() => {
-      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
-        androidBack = listener as typeof androidBack
-        return { remove: jest.fn() }
-      })
-    })
-    /** The dialog as More shows it: gone once it closes. */
+    /** The sheet as More shows it: gone once it closes. */
     async function openDialog(pending = false) {
       let open = true
       const { view } = await renderDialog({ pending, onCancel: () => { open = false } })
-      const cancel = () => fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
-      return { view, cancel, isOpen: () => open }
+      // The close button and the area around the sheet are both named Close.
+      const [around, button] = view.getAllByRole('button', { name: 'Close' })
+      return {
+        view,
+        around: () => fireEvent.press(around!),
+        button: () => fireEvent.press(button!),
+        // Android Back, and any dismissal iOS makes on its own, such as a swipe down.
+        system: () => fireEvent(view.getByTestId('feedback-sheet'), 'requestClose'),
+        isOpen: () => open,
+      }
     }
 
-    it.each([
-      ['Cancel', (dialog: Awaited<ReturnType<typeof openDialog>>) => dialog.cancel],
-      ['Android Back', () => async () => { expect(androidBack()).toBe(true) }],
-    ])('asks before a message is lost to %s', async (_way, leave) => {
+    it.each(['button', 'around', 'system'] as const)('asks before a message is lost (%s)', async (way) => {
       const dialog = await openDialog()
       await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), 'It would help to')
-      await expectAskedBeforeClosing(leave(dialog), dialog.isOpen)
+      await expectAskedBeforeClosing(dialog[way], dialog.isOpen)
     })
 
     it('closes at once untouched, or once the message is taken back', async () => {
       const untouched = await openDialog()
-      await expectClosedAtOnce(untouched.cancel, untouched.isOpen)
+      await expectClosedAtOnce(untouched.button, untouched.isOpen)
       await untouched.view.unmount()
       const dialog = await openDialog()
       await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), 'It')
       await fireEvent.changeText(dialog.view.getByLabelText('Your feedback'), '')
-      await expectClosedAtOnce(dialog.cancel, dialog.isOpen)
+      await expectClosedAtOnce(dialog.button, dialog.isOpen)
     })
 
     it('stays without asking while it is sent', async () => {
       const alert = jest.spyOn(Alert, 'alert').mockReset()
       const dialog = await openDialog(true)
-      expect(androidBack()).toBe(true)
+      for (const leave of [dialog.button, dialog.around, dialog.system]) await leave()
       expect(dialog.isOpen()).toBe(true)
       expect(alert).not.toHaveBeenCalled()
     })
@@ -150,13 +141,6 @@ describe('FeedbackDialog', () => {
     const { view } = await renderDialog({ pending: true })
     expect(view.getByLabelText('Your feedback').props.editable).toBe(false)
     expect(view.getByRole('button', { name: 'Sending…' }).props.accessibilityState.disabled).toBe(true)
-    expect(view.getByRole('button', { name: 'Cancel' }).props.accessibilityState.disabled).toBe(true)
-  })
-
-  it('invokes onCancel', async () => {
-    const onCancel = jest.fn()
-    const { view } = await renderDialog({ onCancel })
-    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
-    expect(onCancel).toHaveBeenCalledTimes(1)
+    for (const category of view.getAllByRole('radio')) expect(category).toBeDisabled()
   })
 })
