@@ -53,6 +53,35 @@ type Props = {
   visuallyHiddenHeader?: boolean;
 };
 
+/** The headers of the full-height forms on the page, the one on top last. */
+const formHeaders: HTMLElement[] = [];
+
+function showFormHeaderHeight() {
+  const { style } = document.documentElement;
+  const header = formHeaders.at(-1);
+  if (header) {
+    style.setProperty("--form-header-height", `${header.offsetHeight}px`);
+  } else {
+    style.removeProperty("--form-header-height");
+  }
+}
+
+/**
+ * Keeps `--form-header-height` at the height of the open form's header, which grows with a title
+ * that wraps and with the browser's text size, so that messages start under it (`globals.css`).
+ */
+function trackFormHeader(header: HTMLElement | null) {
+  if (!header || typeof ResizeObserver === "undefined") return;
+  formHeaders.push(header);
+  const observer = new ResizeObserver(showFormHeaderHeight);
+  observer.observe(header);
+  return () => {
+    observer.disconnect();
+    formHeaders.splice(formHeaders.indexOf(header), 1);
+    showFormHeaderHeight();
+  };
+}
+
 export function DrawerDialog({
   open: controlledOpen,
   onOpenChange,
@@ -203,7 +232,7 @@ export function DrawerDialog({
           // The submit's column grows to its longest word. With enlarged text
           // (under 20rem) there is no room for that, so the label breaks anywhere,
           // as the title always may: it can hold a name someone typed.
-          <DrawerHeader data-form-header className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] min-[20rem]:max-[23rem]:gap-1 min-[20rem]:grid-cols-[1fr_1.6fr_minmax(min-content,1fr)] sm:text-center">
+          <DrawerHeader ref={trackFormHeader} data-form-header className="min-h-14 shrink-0 grid-cols-[1fr_1.6fr_1fr] items-center gap-2 p-0 px-4 py-1.5 text-center shadow-[inset_0_-1px_0_var(--border)] min-[20rem]:max-[23rem]:gap-1 min-[20rem]:grid-cols-[1fr_1.6fr_minmax(min-content,1fr)] sm:text-center">
             <DrawerClose asChild>
               <Button
                 type="button"

@@ -46,6 +46,8 @@ Or set `RESEND_API_KEY` to use Resend instead. To test without a real provider, 
 
 `SMTP_PORT` defaults to `587`. The connection uses implicit TLS on port 465 and, on any other port, STARTTLS when the server offers it; set `SMTP_SECURE` to `true` or `false` to choose yourself. The server's certificate must be one the API trusts: with a self-signed one, or one from your own certificate authority, no email is sent. To trust it, mount the authority's certificate (or the self-signed one) as a PEM file in the `api` and `worker` containers, set `NODE_EXTRA_CA_CERTS` in `.env` to its path inside them, and run `docker compose up -d`.
 
+If your server needs a login, set both `SMTP_USER` and `SMTP_PASSWORD`. With only the user set, the API and the worker warn in their logs when they start, and no email is sent. If it needs no login, leave both empty.
+
 The API picks the provider from what is set: Resend when `RESEND_API_KEY` is set, otherwise SMTP when `SMTP_HOST` is. To choose yourself, set `EMAIL_DRIVER` to `smtp`, `resend` or `log`; `log` writes every message to the API log instead of sending it. `EMAIL_FROM_NAME` sets the sender's name, which is `INSTANCE_NAME` when it is empty.
 
 With no provider configured, the API writes each message to its log, the worker sends no background reminders (card payment reminders, API token expiry), and the mobile app's bank key setup offers to share its link instead of emailing it. Card payment reminders go out a few days before a statement is due: set `CREDIT_CARD_DUE_REMINDER_DAYS` on the worker to change the lead time (3 by default, a whole number of days).
