@@ -21,6 +21,8 @@ const k = (key: string) => `tools.parentalLeave.guide.${key}`;
 const guide = buildParentalLeaveGuide(locale);
 const { values } = guide;
 const sources = [
+  ["sourceLaw2027", PARENTAL_LEAVE_SOURCES.law2027],
+  ["sourceIas2027", PARENTAL_LEAVE_SOURCES.ias2027],
   ["sourceGuide", PARENTAL_LEAVE_SOURCES.guide],
   ["sourceCitizen", PARENTAL_LEAVE_SOURCES.citizenGuide],
   ["sourceLaw", PARENTAL_LEAVE_SOURCES.law],

@@ -23,6 +23,7 @@ import { type JobLease, type JobLeaseClaim, JobLeaseError } from '@service/opera
 import { createWorkerEnqueueAdapter } from '@service/queue/enqueue';
 import type { Enqueue } from '@service/queue/enqueue';
 import type { PgBossSendAfterLike } from '@service/queue/pgboss-client';
+import { errorText } from '@utils/database-error';
 import logger from '@utils/logger';
 
 interface IncidentDeps {
@@ -148,7 +149,7 @@ const runAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJ
   } catch (error) {
     if (error instanceof BankSyncOutcomeError || error instanceof JobLeaseError) throw error;
     await releaseClaim();
-    throw new BankSyncPersistenceError(error instanceof Error ? error.message : 'Bank sync attempt persistence failed');
+    throw new BankSyncPersistenceError(errorText(error));
   }
   const finalize = async (result: 'failed' | 'full_success' | 'partial', errorCode?: string, nonRetryable = false, accountResult?: { accountsTotal?: number; institutionIds?: string[] }) => {
     let final = result === 'full_success' || nonRetryable || job.retryCount >= job.retryLimit;
@@ -193,7 +194,7 @@ const runAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJ
     } catch (error) {
       if (error instanceof JobLeaseError) throw error;
       await releaseClaim();
-      throw new BankSyncPersistenceError(error instanceof Error ? error.message : 'Bank sync outcome persistence failed');
+      throw new BankSyncPersistenceError(errorText(error));
     }
     return final;
   };

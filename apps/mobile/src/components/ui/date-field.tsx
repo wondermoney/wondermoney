@@ -1,13 +1,13 @@
 import { createElement, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, TextInput, useColorScheme, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
+import { KeyboardController } from 'react-native-keyboard-controller'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { fieldFrame, rowFocus } from '@/components/ui/field-frame'
 import { Icon } from '@/components/ui/icon'
-import { ScrollIntoViewContext } from '@/components/ui/scroll-into-view'
+import { onKeyboardLeft, ScrollIntoViewContext } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -108,14 +108,8 @@ function NativeDatePicker(props: DateTimePickerProps) {
   return createElement(loadNativePicker(), props)
 }
 
-/** The longest a calendar waits for a keyboard to have left before it scrolls into view. */
-const KEYBOARD_LEAVES_MS = 1000
-
 /**
- * iOS's calendar under its field, scrolled into view when it opens. `FormScrollView` slides back down
- * as the keyboard leaves, so with one up it waits for keyboard-controller's `keyboardDidHide`, not
- * React Native's. That one is iOS's and comes about 0.2s sooner: the library times its own end by the
- * keyboard's spring, and then sets a page that was at its end to where it ended without the calendar.
+ * iOS's calendar under its field, scrolled into view when it opens, once a keyboard has left (`onKeyboardLeft`).
  *
  * The native calendar has no height at first and gets it later; its size is followed until it is
  * touched, so a month that takes another height doesn't move the page under the finger.
@@ -138,18 +132,10 @@ function CalendarInView({ calendar, children, style }: { calendar: ReactNode; ch
     if (!KeyboardController.isVisible()) return
     const current = state.current
     current.keyboardUp = true
-    const stop = () => {
-      subscription.remove()
-      clearTimeout(limit)
-    }
-    const left = () => {
-      stop()
+    return onKeyboardLeft(() => {
       current.keyboardUp = false
       show()
-    }
-    const subscription = KeyboardEvents.addListener('keyboardDidHide', left)
-    const limit = setTimeout(left, KEYBOARD_LEAVES_MS)
-    return stop
+    })
   }, [show])
 
   return (

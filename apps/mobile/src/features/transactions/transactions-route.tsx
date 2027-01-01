@@ -34,6 +34,7 @@ import type { TransactionsReportSource } from './transactions-report-panel'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, type EditAmountResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type TransferEditResult, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions, type TransactionViewModel } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
+import { transferRefusalOf } from './transfer-refusal'
 import { useAnswerBankWait } from './use-answer-bank-wait'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
@@ -75,7 +76,7 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   if (error.code === 'http' && error.serverCode === 'transaction_date_in_future') return 'date-in-future'
   // It was matched, or its account lost its bank, since the row was loaded.
   if (error.code === 'http' && error.serverCode === 'transaction_not_waiting') return 'not-waiting'
-  return 'error'
+  return transferRefusalOf(error) ?? 'error'
 }
 
 /** Why an edit of one transaction was refused, where trying again cannot help. */

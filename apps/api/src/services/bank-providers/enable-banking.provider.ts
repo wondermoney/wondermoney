@@ -21,6 +21,7 @@ import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enabl
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { stageLegacyBankMigration } from '@service/enable-banking/legacy-bank-migration.service';
 import { householdCan } from '@service/household/household-permissions';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId, decodeEnableBankingInstitutionId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, GatewayTimeoutError, InternalServerError, NotFoundError } from '@utils/errors';
@@ -425,7 +426,7 @@ function mapToProviderError(error: unknown): BankProviderError {
   if (status === 403) return new ProviderForbiddenError('Enable Banking refused the request as forbidden');
   if (status === 404) return new UserActionRequiredError('Enable Banking rejected the request; the user must reconnect');
   if (status === 502 || status === 503 || status === 504) return new UnavailableError('Enable Banking is temporarily unavailable');
-  return new UnavailableError(error instanceof Error ? error.message : 'Enable Banking request failed');
+  return new UnavailableError(errorText(error));
 }
 
 function retryAfterOf(error: unknown): number | undefined {

@@ -67,6 +67,7 @@ import { countSheetFilters, TransactionFiltersSheet } from './transaction-filter
 import { TransactionSplitScreen } from './transaction-split-screen'
 import { transactionTitle, transferDestinationName } from './transaction-title'
 import { TransferEntrySheet } from './transfer-entry-sheet'
+import { isTransferRefusal, transferRefusalOf, type TransferRefusal } from './transfer-refusal'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft, type TransferPreview } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { REVIEW_FILTERS } from './transactions-link'
@@ -78,7 +79,7 @@ import { canSplitTransaction, splitCategoryCount } from './transactions-split-vi
 import type { TransactionViewModel } from './transactions-view-model'
 import type { TransactionsLeadData } from './use-transactions-lead'
 
-export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | 'error'
+export type ReviewResult = 'success' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'in-group' | 'date-too-far' | 'date-in-future' | 'not-waiting' | 'ambiguous' | 'busy' | 'loan-repayment' | 'linked' | 'changed' | 'split-invalid' | 'split-loan-repayment' | TransferRefusal | 'error'
 /** What an edit of a transaction came to; for an amount above the original one, the most it can be. Dismissed: a question was cancelled and nothing was saved. */
 export type EditAmountResult = ReviewResult | 'dismissed' | Readonly<{ max: number; currency: string }>
 export type TransactionCategoryState =
@@ -729,6 +730,8 @@ function TransactionsContent({
       // The question about the added entry was cancelled: the sheet with the amount stays as it was left.
       if (result === 'dismissed') return result
       setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
+      // The sheet says why the destination was refused, and keeps the amount typed.
+      if (entry && isTransferRefusal(result)) return result
       setEntry(null)
       setDestinationId(null)
       return result
@@ -763,6 +766,7 @@ function TransactionsContent({
       return
     }
     setDestinationId(null)
+    setRowRefusal(null)
     if (destination.type !== 'account') {
       setEntry({ draft, preview: { kind: 'note' } })
       return
@@ -771,8 +775,9 @@ function TransactionsContent({
     void onPreviewTransfer(destinationRow.id, destination.key).then((preview) => {
       if (preview.kind === 'unavailable') return saveDestination(draft)
       setEntry({ draft, preview })
-    }).catch(() => {
-      Alert.alert(t('transactions.transfer.previewError'))
+    }).catch((error: unknown) => {
+      const refusal = transferRefusalOf(error)
+      Alert.alert(t(refusal ? `transactions.reviewResult.${refusal}` : 'transactions.transfer.previewError'))
     }).finally(() => setTransferPending(false))
   }
 
@@ -1153,6 +1158,7 @@ function TransactionsContent({
         draft={entry.draft}
         preview={entry.preview}
         pending={transferPending}
+        refusal={rowRefusal?.transactionId === entry.draft.transactionId && isTransferRefusal(rowRefusal.result) ? t(`transactions.reviewResult.${rowRefusal.result}`) : null}
         onClose={() => { if (!transferPending) setEntry(null) }}
         onSubmit={(draft) => void runTransferEdit(draft)}
       /> : null}
@@ -1793,6 +1799,7 @@ const TransactionRow = memo(function TransactionRow({
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
                 onChangeText={editing.onAmountChange}
+                testID="transaction-edit-amount"
                 value={editing.amountDraft}
               />
               {editing.amountInvalid ? <FormNotice tone="destructive">{t('transactions.editAmountInvalid')}</FormNotice> : null}

@@ -5,6 +5,7 @@ import { Appuser } from '@entity/Appuser';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { errorText } from '@utils/database-error';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -77,7 +78,7 @@ export class TransactionAuditService {
     } catch (error) {
       logger.warn(
         {
-          errorMessage: error instanceof Error ? error.message : 'Unknown error',
+          errorMessage: errorText(error),
           errorName: error instanceof Error ? error.name : 'UnknownError',
           eventType: input.eventType,
           transactionKey: input.transactionKey,

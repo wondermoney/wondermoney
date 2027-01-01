@@ -1571,6 +1571,250 @@
         ],
         "additionalProperties": {}
       },
+      "BudgetForecast": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "description": "The day the forecast was made on, `YYYY-MM-DD`: spending is actual up to it, projected after."
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "plannedIncome": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "name"
+                  ]
+                },
+                "description": "The budget's planned income, per month."
+              },
+              "recurringItems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "number",
+                      "description": "One payment, in the budget's currency."
+                    },
+                    "cadence": {
+                      "type": "string",
+                      "enum": [
+                        "biweekly",
+                        "monthly",
+                        "quarterly",
+                        "weekly",
+                        "yearly"
+                      ]
+                    },
+                    "categoryKey": {
+                      "type": "integer"
+                    },
+                    "currencyCode": {
+                      "type": "string",
+                      "description": "The currency of `originalAmount`."
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "originalAmount": {
+                      "type": "number"
+                    },
+                    "recurringSeriesKey": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "cadence",
+                    "categoryKey",
+                    "currencyCode",
+                    "name",
+                    "originalAmount",
+                    "recurringSeriesKey"
+                  ]
+                },
+                "description": "The recurring payments projected."
+              }
+            },
+            "required": [
+              "plannedIncome",
+              "recurringItems"
+            ],
+            "description": "What the projected figures rest on."
+          },
+          "budgetKey": {
+            "type": "integer"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/BudgetForecastCompleteness"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetForecastMonth"
+            },
+            "description": "The current month first."
+          }
+        },
+        "required": [
+          "asOf",
+          "basis",
+          "budgetKey",
+          "completeness",
+          "currencyCode",
+          "months"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetForecastCompleteness": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "unconvertedRecurringItems": {
+                "type": "integer",
+                "description": "How many recurring payments are left out because no exchange rate reaches the budget's currency."
+              }
+            },
+            "required": [
+              "unconvertedRecurringItems"
+            ],
+            "additionalProperties": {}
+          }
+        ]
+      },
+      "BudgetForecastMonth": {
+        "type": "object",
+        "properties": {
+          "adjustment": {
+            "type": "number",
+            "description": "The adjustments set for the month, added up."
+          },
+          "available": {
+            "type": "number",
+            "description": "`budgeted` plus `carriedIn` plus `adjustment`."
+          },
+          "budgeted": {
+            "type": "number"
+          },
+          "carriedIn": {
+            "type": "number",
+            "description": "What rollover carries in. After the current month, what the month before is expected to overspend, when the budget carries an overspend."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when something behind the month could not be converted."
+          },
+          "expectedSpend": {
+            "type": "number",
+            "description": "Each category's available amount, or what it has spent plus its upcoming recurring payments where that is more, added up."
+          },
+          "goals": {
+            "type": "number",
+            "description": "What the budget counts for goals, 0 when it counts none."
+          },
+          "income": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "current",
+              "future"
+            ]
+          },
+          "month": {
+            "type": "integer"
+          },
+          "net": {
+            "type": "number",
+            "description": "`income` less `expectedSpend` less `goals`."
+          },
+          "projectedSpend": {
+            "type": "number",
+            "description": "What recurring payments are expected to take in the rest of the month."
+          },
+          "recurring": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number"
+                },
+                "categoryKey": {
+                  "type": "integer"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "`YYYY-MM-DD`."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "recurringSeriesKey": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "amount",
+                "categoryKey",
+                "date",
+                "name",
+                "recurringSeriesKey"
+              ]
+            },
+            "description": "The payments behind `projectedSpend`."
+          },
+          "spent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What the current month has spent so far; null in a future month."
+          },
+          "year": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "adjustment",
+          "available",
+          "budgeted",
+          "carriedIn",
+          "complete",
+          "expectedSpend",
+          "goals",
+          "income",
+          "kind",
+          "month",
+          "net",
+          "projectedSpend",
+          "recurring",
+          "spent",
+          "year"
+        ],
+        "additionalProperties": {}
+      },
       "BudgetIncome": {
         "type": "object",
         "properties": {
@@ -1631,6 +1875,269 @@
         },
         "required": [
           "budgets"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetMonth": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccount"
+            }
+          },
+          "budgetKey": {
+            "type": "integer"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency of every amount."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetTemplateIncome"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "household",
+              "personal"
+            ],
+            "description": "`household`: shared with every member of the household. `personal`: the caller's own budget, which no other member sees, the household's owner and admins included (another member's personal budget is never returned)."
+          },
+          "year": {
+            "type": "integer"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetMonthCategory"
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories'."
+          },
+          "goalContributions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
+              },
+              "unconvertedCurrencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The currencies of the goals left out."
+              },
+              "unconvertedGoals": {
+                "type": "integer",
+                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
+              }
+            },
+            "required": [
+              "amount",
+              "unconvertedCurrencies",
+              "unconvertedGoals"
+            ],
+            "description": "What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
+          },
+          "month": {
+            "type": "integer"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "firstDay": {
+                "type": "string",
+                "description": "The month's first day, `YYYY-MM-DD`."
+              },
+              "lastDay": {
+                "type": "string",
+                "description": "The month's last day, `YYYY-MM-DD`."
+              }
+            },
+            "required": [
+              "firstDay",
+              "lastDay"
+            ],
+            "description": "The days the budget month covers: with start day 25, month 11 runs from 25 October to 24 November."
+          },
+          "periodStartDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "The day of the month a budget month starts on, 1 to 28. With 1 a budget month is its calendar month; with a later day it is named after the month it ends in."
+          },
+          "rolloverCarriesOverspend": {
+            "type": "boolean",
+            "description": "Whether rollover carries an overspend into the next month as well as a surplus."
+          }
+        },
+        "required": [
+          "accounts",
+          "budgetKey",
+          "currencyCode",
+          "description",
+          "incomes",
+          "name",
+          "visibility",
+          "year",
+          "categories",
+          "goalContributions",
+          "month",
+          "period",
+          "periodStartDay",
+          "rolloverCarriesOverspend"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetMonthCategory": {
+        "type": "object",
+        "properties": {
+          "category_amount": {
+            "type": "number",
+            "description": "What the category spent, net of refunds and never below 0, in the budget's currency."
+          },
+          "category_bg_color": {
+            "type": "string"
+          },
+          "category_icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_is_system_category": {
+            "type": "boolean",
+            "description": "Whether the category is built in, so its name is a key to translate."
+          },
+          "category_key": {
+            "type": "integer",
+            "description": "The subcategory, or on a parent row the parent category."
+          },
+          "category_recurrency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ANNUALLY",
+              "BI_ANNUALLY",
+              "MONTHLY",
+              "MONTHLY_14",
+              "QUARTERLY",
+              null
+            ],
+            "description": "The recurrence `category_budgeted_amount` is entered in; null on a parent row."
+          },
+          "category_text_color": {
+            "type": "string"
+          },
+          "child_category_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null on a parent row."
+          },
+          "parent_category_key": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null on a parent row, whose own key is `category_key`."
+          },
+          "parent_category_name": {
+            "type": "string"
+          },
+          "category_adjustment": {
+            "type": "number",
+            "description": "The amount set for this month on top of the plan (a starting balance or a correction), negative when it takes out, 0 for none. Part of neither the plan nor `category_rolled_over`."
+          },
+          "category_available": {
+            "type": "number",
+            "description": "What the month may spend: the monthly plan plus `category_rolled_over` and `category_adjustment`."
+          },
+          "category_budgeted_amount": {
+            "type": "number",
+            "description": "The plan as entered, for one `category_recurrency`: 120 with `QUARTERLY` is 40 a month."
+          },
+          "category_rolled_over": {
+            "type": "number",
+            "description": "What rollover carries in from the month before, negative when it overspent; 0 without rollover."
+          },
+          "category_rollover_enabled": {
+            "type": "boolean",
+            "description": "Whether the category rolls over; on a parent row, whether any of its subcategories does."
+          },
+          "category_rollover_incomplete": {
+            "type": "boolean",
+            "description": "Whether `category_rolled_over` rests on a month with spending that could not be converted, which is left out."
+          }
+        },
+        "required": [
+          "category_amount",
+          "category_bg_color",
+          "category_icon",
+          "category_is_system_category",
+          "category_key",
+          "category_recurrency",
+          "category_text_color",
+          "child_category_name",
+          "parent_category_key",
+          "parent_category_name",
+          "category_adjustment",
+          "category_available",
+          "category_budgeted_amount",
+          "category_rolled_over",
+          "category_rollover_enabled",
+          "category_rollover_incomplete"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetMonthResponse": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetMonth"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "hasNextMonth": {
+            "type": "boolean",
+            "description": "Whether the budget has the month after this one."
+          },
+          "hasPreviousMonth": {
+            "type": "boolean",
+            "description": "Whether the budget has the month before this one."
+          },
+          "rolloverComplete": {
+            "type": "boolean",
+            "description": "False when some `category_rolled_over` rests on spending that could not be converted."
+          }
+        },
+        "required": [
+          "budget",
+          "completeness",
+          "hasNextMonth",
+          "hasPreviousMonth",
+          "rolloverComplete"
         ],
         "additionalProperties": {}
       },
@@ -1753,78 +2260,55 @@
         ],
         "additionalProperties": {}
       },
-      "BudgetTemplate": {
+      "BudgetTemplateIncome": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BudgetIncome"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "budgetKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "budgetKey"
+            ],
+            "additionalProperties": {}
+          }
+        ]
+      },
+      "BudgetYear": {
         "type": "object",
         "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAccount"
+            }
+          },
           "budgetKey": {
             "type": "integer"
           },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            },
-            "description": "One row per subcategory, and one per parent category, which adds up its subcategories' (`child_category_name` is null). In a single month, `category_available` is what the month may spend: the monthly plan plus `category_rolled_over`, what rollover carries in from the month before, plus `category_adjustment`, the amount set for this month on top of the plan (a starting balance or a correction, negative when it takes out, 0 for none). An adjustment is part of neither the plan nor `category_rolled_over`."
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency of every amount."
           },
-          "goalContributions": {
+          "description": {
             "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "amount": {
-                "type": "number",
-                "description": "What the active savings goals are planned to receive in the month, in the budget's currency: each one's monthly target or, without one, what its deadline requires, at most what it was missing when the month began."
-              },
-              "unconvertedCurrencies": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "The currencies of the goals left out."
-              },
-              "unconvertedGoals": {
-                "type": "integer",
-                "description": "How many goals are left out of `amount` because no exchange rate reaches the budget's currency."
-              }
-            },
-            "required": [
-              "amount",
-              "unconvertedCurrencies",
-              "unconvertedGoals"
-            ],
-            "description": "Sent for one month only. What the month's Left to plan takes off for goals: the budget's income less its planned categories less `amount`. Null in a month before the current one, and in a budget that doesn't count goals."
-          },
-          "month": {
-            "type": [
-              "integer",
+              "string",
               "null"
             ]
           },
-          "period": {
-            "type": "object",
-            "properties": {
-              "firstDay": {
-                "type": "string",
-                "description": "The month's first day, `YYYY-MM-DD`."
-              },
-              "lastDay": {
-                "type": "string",
-                "description": "The month's last day, `YYYY-MM-DD`."
-              }
-            },
-            "required": [
-              "firstDay",
-              "lastDay"
-            ],
-            "description": "The days the budget month covers: with start day 25, month 11 runs from 25 October to 24 November."
+          "incomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetTemplateIncome"
+            }
           },
-          "periodStartDay": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 28,
-            "description": "The day of the month a budget month starts on, 1 to 28. With 1 a budget month is its calendar month; with a later day it is named after the month it ends in."
+          "name": {
+            "type": "string"
           },
           "visibility": {
             "type": "string",
@@ -1836,14 +2320,120 @@
           },
           "year": {
             "type": "integer"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetYearCategory"
+            },
+            "description": "One row per subcategory, and one per parent category, which adds up its subcategories'."
           }
         },
         "required": [
+          "accounts",
           "budgetKey",
-          "categories",
-          "month",
+          "currencyCode",
+          "description",
+          "incomes",
+          "name",
           "visibility",
-          "year"
+          "year",
+          "categories"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetYearCategory": {
+        "type": "object",
+        "properties": {
+          "category_amount": {
+            "type": "number",
+            "description": "What the category spent, net of refunds and never below 0, in the budget's currency."
+          },
+          "category_bg_color": {
+            "type": "string"
+          },
+          "category_icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_is_system_category": {
+            "type": "boolean",
+            "description": "Whether the category is built in, so its name is a key to translate."
+          },
+          "category_key": {
+            "type": "integer",
+            "description": "The subcategory, or on a parent row the parent category."
+          },
+          "category_recurrency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ANNUALLY",
+              "BI_ANNUALLY",
+              "MONTHLY",
+              "MONTHLY_14",
+              "QUARTERLY",
+              null
+            ],
+            "description": "The recurrence `category_budgeted_amount` is entered in; null on a parent row."
+          },
+          "category_text_color": {
+            "type": "string"
+          },
+          "child_category_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null on a parent row."
+          },
+          "parent_category_key": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Null on a parent row, whose own key is `category_key`."
+          },
+          "parent_category_name": {
+            "type": "string"
+          },
+          "category_budgeted_amount": {
+            "type": "number",
+            "description": "The plans of the months covered, added up as entered: multiply by the times `category_recurrency` falls in a year and divide by 12 for what they plan (1440 with `QUARTERLY` is 480). A subcategory whose recurrence changed between those months has its monthly equivalents added up instead, with `MONTHLY`, and a parent row adds up its subcategories' monthly equivalents."
+          }
+        },
+        "required": [
+          "category_amount",
+          "category_bg_color",
+          "category_icon",
+          "category_is_system_category",
+          "category_key",
+          "category_recurrency",
+          "category_text_color",
+          "child_category_name",
+          "parent_category_key",
+          "parent_category_name",
+          "category_budgeted_amount"
+        ],
+        "additionalProperties": {}
+      },
+      "BudgetYearResponse": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetYear"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          }
+        },
+        "required": [
+          "budget",
+          "completeness"
         ],
         "additionalProperties": {}
       },
@@ -11886,7 +12476,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 `transaction_amount_above_original`, with that amount in `details.max` and its currency in `details.currency`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 `transaction_currency_mismatch`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 `transaction_date_not_editable`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 `transaction_linked_in_own_currency`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 `transaction_has_loan_repayment`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (`transferIncoming`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send `asksAboutEntry: true` and can see the entry's account: the answer is a 409 `transfer_decision_required` and nothing is changed. Its `details` are texts: `reason` (`amount_differs`, `currency`, `linked`, `account_closed`, `account_connected`, `read_only` or `transfer_ends`), `answers` (separated by commas: `update`, `keep`, `delete`), `question`, the signed `entryAmount` and `paymentAmount` with `entryCurrency` and `paymentCurrency`, and with `currency` a `suggestedAmount` when there is a rate for the day. Send the same request again with the answer as `pairedEntry` and that `question` as `pairedEntryQuestion`; `update` in another currency also needs the amount received as `pairedEntryAmount`. Leave `pairedEntryAmount` out in the same currency: it is refused. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without `details`: send it again with `pairedEntry` as `keep` or `delete`.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 `transaction_amount_above_original`, with that amount in `details.max` and its currency in `details.currency`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 `transaction_currency_mismatch`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 `transaction_date_not_editable`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 `transaction_linked_in_own_currency`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 `transaction_has_loan_repayment`): change the repayment in the loan first. The incoming entry added for a transfer to a manual account (`transferIncoming`) takes the payment's new amount in the same request. It keeps its own when it was changed since, is in another currency, is linked to a refund, a loan repayment or an expense group, or when its account is closed or connected to a bank; and a payment that becomes zero or money in is no longer its transfer. The edit is then saved and the entry stays, unless you send `asksAboutEntry: true` and can see the entry's account: the answer is a 409 `transfer_decision_required` and nothing is changed. Its `details` are texts: `reason` (`amount_differs`, `currency`, `linked`, `account_closed`, `account_connected`, `read_only` or `transfer_ends`), `answers` (separated by commas: `update`, `keep`, `delete`), `question`, the signed `entryAmount` and `paymentAmount` with `entryCurrency` and `paymentCurrency`, and with `currency` a `suggestedAmount` when there is a rate for the day. Send the same request again with the answer as `pairedEntry` and that `question` as `pairedEntryQuestion`; `update` in another currency also needs the amount received as `pairedEntryAmount`. Leave `pairedEntryAmount` out in the same currency: it is refused. If the payment or the entry changed in between, you are asked again. An edit that undoes the transfer or changes where it went answers the same 409 without `details`: send it again with `pairedEntry` as `keep` or `delete`. A transfer's destination can be refused, and nothing is changed: an account, portfolio or goal that does not exist or that the caller cannot see (404 `transfer_destination_not_found`); or, when `transferIncoming` adds the other side, an account that is closed or connected to a bank (400 `transfer_destination_not_manual`), or a transfer that already has its other side (409 `transfer_already_linked`).",
         "security": [
           {
             "bearerAuth": []
@@ -13091,7 +13681,7 @@
     },
     "/v1/account/transaction/{transactionId}/transfer-preview": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nAnswers 404 `transfer_destination_not_found` for an account that does not exist or that the caller cannot see.",
         "security": [
           {
             "bearerAuth": []
@@ -15877,18 +16467,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "forecast": {
-                      "type": "object",
-                      "additionalProperties": {},
-                      "description": "In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`."
-                    }
-                  },
-                  "required": [
-                    "forecast"
-                  ],
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/BudgetForecast"
                 }
               }
             }
@@ -16461,7 +17040,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetTemplate"
+                  "$ref": "#/components/schemas/BudgetYearResponse"
                 }
               }
             }
@@ -16561,7 +17140,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetTemplate"
+                  "$ref": "#/components/schemas/BudgetYearResponse"
                 }
               }
             }
@@ -16661,7 +17240,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetTemplate"
+                  "$ref": "#/components/schemas/BudgetMonthResponse"
                 }
               }
             }
@@ -19978,13 +20557,13 @@
     },
     "/v1/goals/{goalKey}/fund-transaction": {
       "post": {
-        "description": "**Required scope:** `write`.",
+        "description": "**Required scope:** `write`.\n\n`amount` is in the goal’s currency, which has to be the currency of the transaction’s account or the one its amount is converted into (400 `goal_currency_not_payable` otherwise, or while that amount is missing). Several goals, in either currency, can pay for one transaction: each pays a share of it, and together no more than all of it (400 `goal_funding_exceeds_transaction`; `details.max` is the most the goal can pay). The transaction stays an ordinary expense.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "summary": "Fund a goal from a transaction",
+        "summary": "Pay for a transaction from a goal",
         "tags": [
           "Goals"
         ],

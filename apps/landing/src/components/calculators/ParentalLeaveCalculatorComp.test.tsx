@@ -19,6 +19,13 @@ afterEach(() => {
   pushGtmEvent.mockClear();
 });
 
+/** The 2026 rules, chosen on the page: the same choice the example makes, 30 days shorter. */
+const EXAMPLE_2026 = { ...PARENTAL_LEAVE_EXAMPLE, year: 2026, arrangement: "shared150" } as const;
+const render2026 = () => {
+  render(<ParentalLeaveCalculatorComp locale="en" />);
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+};
+
 const euros = (cents: number) =>
   new Intl.NumberFormat("en", { style: "currency", currency: "EUR" }).format(cents / 100);
 
@@ -47,12 +54,12 @@ it("shows the example, its months and tracks one edit with metadata only", () =>
 });
 
 it("changes the household total with the arrangement, and only offers part-time when there is a day 121", () => {
-  const shared = computeParentalLeave(PARENTAL_LEAVE_EXAMPLE);
-  const unshared = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, arrangement: "days120" });
-  const plain = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, arrangement: "days150" });
+  const shared = computeParentalLeave(EXAMPLE_2026);
+  const unshared = computeParentalLeave({ ...EXAMPLE_2026, arrangement: "days120" });
+  const plain = computeParentalLeave({ ...EXAMPLE_2026, arrangement: "days150" });
   if (!shared.ok || !unshared.ok || !plain.ok) throw new Error("inputs must be valid");
 
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" });
   // The 150-day arrangement has days after day 120, so the part-time question is offered.
   expect(screen.getByRole("combobox", { name: "The days after day 120" })).toBeTruthy();
@@ -67,7 +74,7 @@ it("changes the household total with the arrangement, and only offers part-time 
 });
 
 it("takes the social subsidy at the index and hides the pay it does not use", () => {
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   expect(screen.getAllByRole("spinbutton", { name: "Reference remuneration a month" })).toHaveLength(2);
 
   const regimes = screen.getAllByRole("combobox", { name: "Social protection" });
@@ -79,10 +86,10 @@ it("takes the social subsidy at the index and hides the pay it does not use", ()
 });
 
 it("adds the days of a multiple birth and says so", () => {
-  const twins = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, children: 2 });
+  const twins = computeParentalLeave({ ...EXAMPLE_2026, children: 2 });
   if (!twins.ok) throw new Error("input must be valid");
 
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   const children = screen.getByRole("spinbutton", { name: "Children born at the same time" });
   fireEvent.change(children, { target: { value: "2" } });
 
@@ -91,10 +98,10 @@ it("adds the days of a multiple birth and says so", () => {
 });
 
 it("names the rate of each kind of day, the multiple birth's 100% days included", () => {
-  const twins = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, arrangement: "shared180", children: 2 });
+  const twins = computeParentalLeave({ ...EXAMPLE_2026, arrangement: "shared180", children: 2 });
   if (!twins.ok) throw new Error("input must be valid");
 
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   fireEvent.change(screen.getByRole("combobox", { name: "Leave and sharing arrangement" }), {
     target: { value: "shared180" },
   });
@@ -111,10 +118,10 @@ it("names the rate of each kind of day, the multiple birth's 100% days included"
 });
 
 it("takes every day after day 120 into part-time, and says how long the leave runs", () => {
-  const partTime = computeParentalLeave({ ...PARENTAL_LEAVE_EXAMPLE, arrangement: "shared180", flexibility: "partTime" });
+  const partTime = computeParentalLeave({ ...EXAMPLE_2026, arrangement: "shared180", flexibility: "partTime" });
   if (!partTime.ok) throw new Error("input must be valid");
 
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" });
   fireEvent.change(arrangement, { target: { value: "shared180" } });
   const flexibility = screen.getByRole("combobox", { name: "The days after day 120" });
@@ -130,7 +137,7 @@ it("takes every day after day 120 into part-time, and says how long the leave ru
 });
 
 it("offers part-time when the days of a multiple birth run past day 120", () => {
-  render(<ParentalLeaveCalculatorComp locale="en" />);
+  render2026();
   // The 120-day leave ends on day 120 with one child.
   const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" });
   fireEvent.change(arrangement, { target: { value: "days120" } });
@@ -139,4 +146,43 @@ it("offers part-time when the days of a multiple birth run past day 120", () => 
   // A second child adds 30 days, so the leave runs to day 150 and part of it may be halved.
   fireEvent.change(children, { target: { value: "2" } });
   expect(screen.getByRole("combobox", { name: "The days after day 120" })).toBeTruthy();
+});
+
+it("starts from the 2027 rules and offers that year's arrangements", () => {
+  render(<ParentalLeaveCalculatorComp locale="en" />);
+  expect((screen.getByRole("radio", { name: "2027" }) as HTMLInputElement).checked).toBe(true);
+  const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" });
+  expect([...arrangement.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+    "150 days, unshared — 100%",
+    "180 days, unshared — 83%",
+    "180 days shared, 30 each — 100%",
+    "210 days shared, 30 each — 86%",
+    "210 days, 60 of them with the father — 90%",
+  ]);
+  // 150 days at 60 a day, and 42 + 30 days at 50.
+  expect(headline()).toBe("€12,600.00");
+  expect(screen.getByRole("combobox", { name: "The days after day 150" })).toBeTruthy();
+  expect(screen.getByText(/28 \+ 14 exclusive days/)).toBeTruthy();
+  expect(screen.getByText(/It uses the rules of 2027, the year the leave starts/)).toBeTruthy();
+});
+
+it("says the social subsidy ended instead of offering it for 2027", () => {
+  render(<ParentalLeaveCalculatorComp locale="en" />);
+  expect(screen.queryByRole("combobox", { name: "Social protection" })).toBeNull();
+  expect(document.querySelector("#parentalLeave-noContributions")?.textContent).toContain("ended on 31 December 2026");
+
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(screen.getAllByRole("combobox", { name: "Social protection" })).toHaveLength(2);
+  expect(document.querySelector("#parentalLeave-noContributions")).toBeNull();
+});
+
+it("keeps the chosen arrangement when the year changes", () => {
+  render(<ParentalLeaveCalculatorComp locale="en" />);
+  const arrangement = screen.getByRole("combobox", { name: "Leave and sharing arrangement" }) as HTMLSelectElement;
+  fireEvent.change(arrangement, { target: { value: "shared210Long" } });
+  fireEvent.click(screen.getByRole("radio", { name: "2026" }));
+  expect(arrangement.value).toBe("shared180Long");
+  expect(screen.getByText(/It uses the rules of 2026/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "2027" }));
+  expect(arrangement.value).toBe("shared210Long");
 });

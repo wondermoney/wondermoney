@@ -1,9 +1,11 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { inspect } from 'util';
 
 import * as Sentry from '@sentry/node';
 
 import { APP_ENV, SHOULD_ENABLE_SENTRY } from '@config/env';
+import { databaseErrorsIn, errorsIn, isDatabaseError, reportable, safeErrorReason, ScrubbedDatabaseError, scrubDatabaseError, scrubLogArgument, UNREADABLE } from '@utils/database-error';
 import { normalizeRequestPath, redactSensitiveData, sanitizeErrorRequestBody } from '@utils/error-sanitizer';
 
 import { GITHUB_SHA } from '../utils/constants';
@@ -102,7 +104,7 @@ export function buildSentryOptions(): Sentry.NodeOptions {
     maxValueLength: 8196,
     // What an event may carry. Applied by the SDK before `beforeSend`, which still
     // runs its own scrub over whatever is left.
-    beforeSend(event) {
+    beforeSend(event, hint) {
       const request = event.request;
       const requestUrl = request?.url;
       const errorType = event.exception?.values?.[0]?.type;
@@ -113,6 +115,14 @@ export function buildSentryOptions(): Sentry.NodeOptions {
         || isRateLimitInvalidIpNoise(errorType, event)
       ) {
         return null;
+      }
+      try {
+        scrubDatabaseEvent(event, hint.originalException);
+      } catch { // no-excuse-ok: catch -- an error that can't be read is still reported, without what nobody could check
+        for (const exception of event.exception?.values ?? []) {
+          exception.value = UNREADABLE;
+          delete exception.stacktrace;
+        }
       }
       if (request) {
         const sanitizedPath = normalizeRequestPath(requestUrl ?? '');
@@ -126,6 +136,12 @@ export function buildSentryOptions(): Sentry.NodeOptions {
         };
       }
       return event;
+    },
+    // A failed query's span is given the database's own message as its status.
+    beforeSendSpan(span) {
+      const message = span.attributes[SPAN_STATUS_MESSAGE];
+      if (typeof message === 'string' && !SPAN_STATUS_WORD.test(message)) span.attributes[SPAN_STATUS_MESSAGE] = 'internal_error';
+      return span;
     },
     dataCollection: SENTRY_DATA_COLLECTION,
     enabled: SHOULD_ENABLE_SENTRY && IS_DEPLOYED_BUILD,
@@ -144,6 +160,12 @@ export function buildSentryOptions(): Sentry.NodeOptions {
         root: path.resolve(__dirname, '..'),
       }),
       Sentry.postgresIntegration(),
+      // Without `setupGracefulShutdown` (while the process starts) Sentry ends the process itself, and
+      // would print the error as it is, past `scrubConsole`.
+      Sentry.onUncaughtExceptionIntegration({ onFatalError: exitWithScrubbedError }),
+      // `setupGracefulShutdown` logs an unhandled rejection; the default mode would also print it as
+      // it is, past `scrubConsole`.
+      Sentry.onUnhandledRejectionIntegration({ mode: 'none' }),
       Sentry.pinoIntegration(),
       Sentry.consoleLoggingIntegration({ levels: ['log', 'warn', 'error'] }),
     ],
@@ -153,4 +175,54 @@ export function buildSentryOptions(): Sentry.NodeOptions {
     },
     tracesSampleRate: 0.3,
   };
+}
+
+/** What Sentry writes a span's status message under, and the words of its own that it uses there (`not_found`). */
+const SPAN_STATUS_MESSAGE = 'sentry.status.message';
+const SPAN_STATUS_WORD = /^[a-z_]+$/u;
+
+/** How long Sentry waits for its last events when the process ends, as in its own handler. */
+const LAST_EVENTS_MS = 2_000;
+
+/** What Sentry does with an exception nothing else handles, except that what it prints quotes no row: print, send, exit with 1. */
+function exitWithScrubbedError(error: unknown): void {
+  // Not through `console`, which would report it a second time: the exception was captured already.
+  const print = (failure: unknown) => { process.stderr.write(`${inspect(scrubDatabaseError(failure))}\n`); };
+  print(error);
+  // One more exception before the exit would make Sentry print that one itself, unless it is handled.
+  process.on('uncaughtException', print);
+  const exit = () => process.exit(1);
+  void Sentry.close(LAST_EVENTS_MS).then(exit, exit);
+}
+
+/** A frame's place in the code; its file path is rewritten by the time an event is sent. */
+function placeOf({ colno, function: name, lineno }: Sentry.StackFrame): string {
+  return `${name} ${lineno}:${colno}`;
+}
+
+/**
+ * Takes what a database error quotes (see `utils/database-error.ts`) out of an event about one, or
+ * about an error that holds one. `errorHandler`, the jobs, the logger and the console report a
+ * scrubbed error already; this is for one that was captured as it is, or that nothing caught.
+ */
+function scrubDatabaseEvent(event: Sentry.ErrorEvent, error: unknown) {
+  // Also what was attached to the event, and the fields Sentry copies of an object that is no Error.
+  event.extra = scrubLogArgument(event.extra) as typeof event.extra;
+  const errors = errorsIn(error);
+  const [refusal] = errors.filter(isDatabaseError);
+  if (!refusal) return;
+  // V8 keeps ten frames, which for a refused write are mostly the ORM's: without this, Sentry would
+  // put unrelated failures in one issue.
+  event.fingerprint ??= ['{{ default }}', refusal instanceof ScrubbedDatabaseError ? refusal.reason : safeErrorReason(refusal)];
+  const [databaseError] = databaseErrorsIn(error);
+  if (!databaseError) return;
+  const { of } = reportable(error);
+  for (const exception of event.exception?.values ?? []) {
+    const named = (errors as Partial<Error>[]).filter(({ name }) => name === exception.type);
+    const reported = of(named.find(({ message }) => message === exception.value) ?? named[0] ?? databaseError) as Error;
+    exception.value = reported.message;
+    // A quoted value with a line break can pass for a frame, also in the stack of an error that repeats it.
+    const places = new Set(Sentry.defaultStackParser(reported.stack ?? '').map(placeOf));
+    if (exception.stacktrace?.frames) exception.stacktrace.frames = exception.stacktrace.frames.filter((frame) => places.has(placeOf(frame)));
+  }
 }

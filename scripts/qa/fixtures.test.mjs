@@ -15,6 +15,7 @@ import {
 import { fixtures, moneyPlan } from './fixtures/plan.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
 import { salesPlan } from './fixtures/sales.mjs'
+import { transfer } from './fixtures/transfer.mjs'
 
 // No child processes, databases or servers. Exercise the same plan the API
 // helper receives, and synthetic responses at the authenticated HTTP boundary.
@@ -188,7 +189,9 @@ test('the adjustment fixtures check the plan, what was added to it and whether i
     ['budget-adjustment', 400],
     ['budget-starting-balance', 0],
   ]) {
-    const [line] = moneyPlan(fixture, new Date('2026-12-31T00:00:00Z')).lines
+    const [line, next] = moneyPlan(fixture, new Date('2026-12-31T00:00:00Z')).lines
+    assert.deepEqual([next.year, next.month, next.amountBudgeted], [2027, 1, 50])
+    assert.equal(next.rolloverEnabled, line.rolloverEnabled)
     assert.equal(line.amountBudgeted, 50)
     assert.equal(line.adjustment ?? 0, adjustment)
     assert.deepEqual([line.year, line.month], [2026, 12])
@@ -685,6 +688,64 @@ test('sales closes two invented positions in the reviewer portfolio, years befor
   await fixtureStorage('sales', { cookies: [], read })
   report.closedPositions.pop()
   await assert.rejects(fixtureStorage('sales', { cookies: [], read }), /closed positions/)
+})
+
+test('transfer-edited adds the incoming entry through the API, then corrects it by hand', async () => {
+  assert.ok(fixtures['transfer-edited'].separatePhone)
+  // A stand-in for the two accounts: a transfer adds the entry, and an amount edit changes one row.
+  function api({ corrects = true } = {}) {
+    const opening = { transactionKey: 0, settlementAmount: 1000 }
+    const rows = { 51: [opening], 52: [opening] }
+    const accounts = [{ accountKey: 51, accountName: 'Current account', myAccess: 'owner' }]
+    const currencies = [{ currencyKey: 9, code: 'EUR' }]
+    const sent = []
+    return {
+      cookies: [],
+      sent,
+      read: async (path) => {
+        if (path === '/v1/account') return { accounts }
+        if (path === '/v1/account/currencies') return { currencies }
+        if (path === '/v1/account/transaction-types')
+          return { transactionTypes: [{ transactionTypeKey: 3, name: 'PAYMENT' }] }
+        return { transactions: structuredClone(rows[path.split('/')[3]]) }
+      },
+      write: async (method, path, body) => {
+        sent.push([method, path, body])
+        if (path === '/v1/account/offline') return Response.json({ accountKey: 52 })
+        if (method === 'POST') {
+          rows[51].unshift({ transactionKey: 1, settlementAmount: -body.settlementAmount })
+          return
+        }
+        if (body.transferIncoming) rows[52].unshift({ transactionKey: 2, settlementAmount: transfer.amount })
+        else if (corrects) rows[52][0].settlementAmount = body.updatedAmount
+      },
+    }
+  }
+  const ready = api()
+  await fixtureStorage('transfer-edited', ready)
+  // The flows find the payment by its merchant.
+  const [[method, path, payment]] = ready.sent
+  assert.deepEqual([method, path], ['POST', '/v1/account/51/transaction'])
+  assert.equal(payment.transactionMerchantName, transfer.merchant)
+  assert.equal(payment.transactionTypeId, 3)
+  assert.deepEqual(ready.sent.slice(1), [
+    [
+      'POST',
+      '/v1/account/offline',
+      { currencyId: 9, currentBalance: 500, name: transfer.destination, returnAccountKey: true },
+    ],
+    [
+      'PATCH',
+      '/v1/account/transaction/1',
+      {
+        transactionType: 'TRANSFER_OUT',
+        transferDestination: { key: 52, type: 'account' },
+        transferIncoming: {},
+      },
+    ],
+    ['PATCH', '/v1/account/transaction/2', { updatedAmount: transfer.received }],
+  ])
+  await assert.rejects(fixtureStorage('transfer-edited', api({ corrects: false })), /one transaction of 195/)
 })
 
 test('imports enables the owner dialogs without storage credentials or bank providers', async () => {

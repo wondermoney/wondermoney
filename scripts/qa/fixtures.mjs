@@ -6,6 +6,7 @@ import { dividendEnvironment, verifyDividends } from './fixtures/dividends.mjs'
 import { verifyOverrun } from './fixtures/overrun.mjs'
 import { verifySales } from './fixtures/sales.mjs'
 import { checkSpending } from './fixtures/spending.mjs'
+import { makeTransfer } from './fixtures/transfer.mjs'
 
 export const fixtureNames = Object.freeze(Object.keys(fixtures))
 
@@ -314,6 +315,7 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
       throw Error('Expected the settled Everyday example')
     await checkSpending(plan, { read, write })
   }
+  if (fixture === 'transfer-edited') await makeTransfer(accounts[0], { read, write })
   if (plan.visitAgeMs) {
     const { profile } = await read('/v1/user/me/profile')
     if (profile?.demo !== false || !/^[a-f0-9]{64}$/.test(profile.reviewScope))

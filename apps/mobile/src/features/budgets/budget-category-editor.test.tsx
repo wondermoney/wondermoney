@@ -125,6 +125,7 @@ describe('budget child-category editor', () => {
     await fireEvent(view.getByRole('switch', { name: 'Roll over leftover to next month' }), 'valueChange', false)
     await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
+    expect(alert.mock.calls[0][2]?.[1]).toMatchObject({ text: 'Turn off and remove', style: 'destructive' })
     await waitFor(() => expect(save).toHaveBeenCalledTimes(saves))
     expect(save).toHaveBeenNthCalledWith(1, { ...base, rolloverEnabled: false })
     if (answer) expect(save).toHaveBeenLastCalledWith({ ...base, rolloverEnabled: false, removeAdjustments: true })
@@ -292,6 +293,8 @@ describe('budget child-category editor', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ amount: 125, recurrency: 'MONTHLY', applyToFollowingMonths: true }))
     expect(alert.mock.calls[0][1]).toContain('April 2026')
+    // Nothing is removed here, so the answer is not a destructive one.
+    expect(alert.mock.calls[0][2]?.[1].style).toBeUndefined()
   })
 
   it('retains December input on ambiguous failure after confirming forward scope', async () => {

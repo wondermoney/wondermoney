@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
+import type Big from 'big.js';
 import { subDays } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
@@ -8,6 +9,7 @@ import { appliedReimbursementLinksForSql } from '@service/transaction/reimbursem
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { big, toNumber } from '@utils/money';
 
+import { type PaidByGoal, paidByGoals, paidIn, type StoredPayment } from './goal-payment';
 import { balanceIncludes, type EnteredBalance, type GoalSpending } from './goal-summary.service';
 
 /** What each goal spent, by goal key. */
@@ -26,24 +28,20 @@ interface DetachedRow {
   type: GoalActivityType;
 }
 
-interface PaymentRow {
-  amount: number | string;
-  appuser_amount: null | number | string;
-  appuser_currency: null | number;
+interface FundingRow extends PaymentRow {
+  /** What every goal paid of the payment, as an amount of this funding's currency. */
+  funded: Big;
+}
+
+interface PaymentRow extends PaidByGoal, StoredPayment {
   created_ms: number;
-  currency: number;
   date_ms: null | number;
-  /** Every goal's live funding of the payment, summed in this funding's currency. */
-  funded: number | string;
   funding_key: number;
   goal_key: number;
   in_balance: boolean | null;
   pays: boolean;
   refunded: null | number | string;
-  settlement: null | number | string;
-  settlement_currency: null | number;
-  /** The settlement amount, less what the bank has since taken off an edited one. */
-  standing: null | number | string;
+  transaction_key: number;
 }
 
 const DAY = 'yyyy-MM-dd';
@@ -119,12 +117,12 @@ export async function spendingWithoutPayments(em: EntityManager, tenantKey: numb
 const SPENDING_TYPES = [GoalActivityType.SPENT_FROM_GOAL, GoalActivityType.TRANSACTION_FUNDING_REVERSED];
 
 /** The goals' live fundings with their payments. */
-async function loadFundings(em: EntityManager, tenantKey: number, goalKeys: readonly number[]): Promise<PaymentRow[]> {
+async function loadFundings(em: EntityManager, tenantKey: number, goalKeys: readonly number[]): Promise<FundingRow[]> {
   const rows = (await em.getConnection().execute(
-    `select f.goal_transaction_funding_key as funding_key, f.goal_key, f.amount, f.currency_key as currency, f.in_balance_when_spent as in_balance,
-      (extract(epoch from f.created_at) * 1000)::float8 as created_ms, sum(f.amount) over (partition by f.transaction_key, f.currency_key) as funded,
+    `select f.goal_transaction_funding_key as funding_key, f.goal_key, f.transaction_key, f.amount, f.currency_key as currency, f.in_balance_when_spent as in_balance,
+      (extract(epoch from f.created_at) * 1000)::float8 as created_ms,
       (extract(epoch from t.transaction_date) * 1000)::float8 as date_ms, t.deleted_at is null and ${notExpiredTransactionSql('t')} as pays,
-      t.appuser_settlement_amount as appuser_amount, t.appuser_currency_key as appuser_currency, t.settlement_currency_key as settlement_currency,
+      t.appuser_settlement_amount as "ownerAmount", t.appuser_currency_key as "ownerCurrency", t.settlement_currency_key as "settlementCurrency",
       coalesce(t.edited_settlement_amount, t.settlement_amount) as settlement, ${fundedSettlementAmountSql('t')} as standing,
       (select sum(applied.applied_amount) from (${appliedReimbursementLinksForSql('link.expense_transaction_key = t.transaction_key')}) applied) as refunded
     from goal_transaction_funding f join "transaction" t on t.transaction_key = f.transaction_key and t.tenant_key = f.tenant_key
@@ -136,8 +134,9 @@ async function loadFundings(em: EntityManager, tenantKey: number, goalKeys: read
     em.getTransactionContext(),
   )) as PaymentRow[];
   // Other goals' parts of the same payments were read for `funded`.
+  const byPayment = Map.groupBy(rows, (row) => row.transaction_key);
   const wanted = new Set(goalKeys);
-  return rows.filter((row) => wanted.has(row.goal_key));
+  return rows.flatMap((row) => (wanted.has(row.goal_key) ? [{ ...row, funded: paidByGoals(row, byPayment.get(row.transaction_key) ?? [], row.currency).amount }] : []));
 }
 
 /** The goals' spending entries whose payment a restored export left out. */
@@ -152,7 +151,7 @@ function detachedSpending(row: DetachedRow): GoalSpending {
   return { amount: Number(row.counted), date: null, inBalanceWhenSpent: row.in_balance, spent: row.in_balance === null ? 0 : amount, spentAt };
 }
 
-function linkedSpending(row: PaymentRow): GoalSpending {
+function linkedSpending(row: FundingRow): GoalSpending {
   const spentAt = new Date(row.created_ms);
   return { amount: countedAmount(row), date: row.date_ms === null ? spentAt : new Date(row.date_ms), inBalanceWhenSpent: row.in_balance, spent: Number(row.amount), spentAt };
 }
@@ -167,24 +166,19 @@ async function loadDetached(em: EntityManager, tenantKey: number, goalKeys: read
   )) as DetachedRow[];
 }
 
-/** What one funding still pays: all of it while its payment is as large as what goals put into it. */
-function countedAmount(row: PaymentRow): number {
+/**
+ * What one funding still pays, in its own currency: all of it while its payment is as large as what goals
+ * put into it, and otherwise its share of what stands.
+ */
+function countedAmount(row: FundingRow): number {
   const settled = row.settlement === null ? null : big(row.settlement).neg();
   if (!row.pays || settled?.lte(0)) return 0;
   // Settled amounts are in the account's currency: here they only give the shares that stand and are kept.
   const standing = big(row.standing).neg();
   const [standingShare, keptShare] = settled ? [standing.div(settled), standing.minus(big(row.refunded)).div(settled)] : [big(1), big(1)];
-  const paid = amountInCurrencyOf(row);
+  const paid = paidIn(row, row.currency);
   if (keptShare.lte(0) || paid?.lte(0)) return 0;
   if (!paid) return toNumber(big(row.amount).times(keptShare));
-  const [funded, stands] = [big(row.funded), paid.times(standingShare)];
-  return toNumber(big(row.amount).times(paid).times(keptShare).div(funded.gt(stands) ? funded : stands));
-}
-
-/** The payment's amount in the funding's currency, by the rule for linking it; null when it has none. */
-function amountInCurrencyOf(row: PaymentRow) {
-  const appuserCurrency = row.appuser_currency ?? row.settlement_currency ?? row.currency;
-  if (appuserCurrency === row.currency && row.appuser_amount !== null) return big(row.appuser_amount).neg();
-  if (row.settlement_currency === row.currency && row.settlement !== null) return big(row.settlement).neg();
-  return null;
+  const stands = paid.times(standingShare);
+  return toNumber(big(row.amount).times(paid).times(keptShare).div(row.funded.gt(stands) ? row.funded : stands));
 }

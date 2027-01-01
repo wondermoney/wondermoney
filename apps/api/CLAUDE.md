@@ -41,6 +41,8 @@ need only the database settings, not the app's secrets.
 
 - **Migrations are DDL only** (CREATE, ALTER, DROP). Data, including reference data, belongs
   in `src/database/seeders/`. Shipped migrations are immutable.
+- **Refusals.** A message a migration raises with SQLSTATE `P0001` is printed when the API starts,
+  so it says what to do and never holds a value from a row.
 - **Baseline.** `Migration20261025000000` creates the whole schema; it replaced the original
   chain of 128 migrations. `src/migrate.ts` runs it on an empty database and only *records* it
   on one that ran the whole original chain (the hosted staging and production databases). A
