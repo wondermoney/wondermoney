@@ -5,6 +5,9 @@ import { initMobileI18n } from '@/lib/i18n'
 import type { TransactionDto } from './transactions-contract'
 import { useTransferAmount } from './use-transfer-amount'
 
+let mockHidden = false
+jest.mock('@/lib/privacy/privacy-mode', () => ({ usePrivacyMode: () => ({ hidden: mockHidden }) }))
+
 const row = (transactionKey: number, name: string, fields: object = {}) => ({
   transactionKey, transactionTypeKey: { name }, settlementAmount: -50, settlementCurrencyKey: { code: 'EUR' }, ...fields,
 }) as unknown as TransactionDto
@@ -26,5 +29,12 @@ describe('useTransferAmount', () => {
     ]
     const hook = await renderHook(() => useTransferAmount(rows))
     expect(hook.result.current(ids)).toBe(text)
+  })
+
+  it('hides the amount while amounts are hidden', async () => {
+    mockHidden = true
+    const hook = await renderHook(() => useTransferAmount([row(1, 'TRANSFER_OUT')]))
+    expect(hook.result.current([1])).toBe('€•••••')
+    mockHidden = false
   })
 })

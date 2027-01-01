@@ -257,6 +257,8 @@
   "transaction-activity-destination": "Ziel der Umbuchung geändert",
   "transaction-activity-hidden": "Ausgeblendet",
   "transaction-activity-shown": "Wieder eingeblendet",
+  "transaction-activity-reviewed": "Als geprüft markiert",
+  "transaction-activity-spent-by": "„Ausgegeben von“ geändert",
   "transaction-activity-recategorized": "Kategorie geändert",
   "transaction-activity-updated": "Geändert",
   "transaction-activity-promoted": "Gebucht (war vorgemerkt)",

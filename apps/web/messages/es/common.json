@@ -275,6 +275,8 @@
   "transaction-activity-destination": "Destino de la transferencia cambiado",
   "transaction-activity-hidden": "Ocultada",
   "transaction-activity-shown": "Visible de nuevo",
+  "transaction-activity-reviewed": "Marcada como revisada",
+  "transaction-activity-spent-by": "«Gastado por» cambiado",
   "transaction-activity-recategorized": "Recategorizada",
   "transaction-activity-updated": "Actualizada",
   "transaction-activity-promoted": "Contabilizada (estaba pendiente)",

@@ -257,6 +257,8 @@
   "transaction-activity-destination": "Destino da transferência alterado",
   "transaction-activity-hidden": "Ocultada",
   "transaction-activity-shown": "Reexibida",
+  "transaction-activity-reviewed": "Marcada como revista",
+  "transaction-activity-spent-by": "“Gasto por” alterado",
   "transaction-activity-recategorized": "Recategorizada",
   "transaction-activity-updated": "Atualizada",
   "transaction-activity-promoted": "Lançada (estava pendente)",

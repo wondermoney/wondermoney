@@ -257,6 +257,8 @@
   "transaction-activity-destination": "Transfer destination changed",
   "transaction-activity-hidden": "Hidden",
   "transaction-activity-shown": "Shown again",
+  "transaction-activity-reviewed": "Marked as reviewed",
+  "transaction-activity-spent-by": "“Spent by” changed",
   "transaction-activity-recategorized": "Recategorized",
   "transaction-activity-updated": "Updated",
   "transaction-activity-promoted": "Posted (was pending)",

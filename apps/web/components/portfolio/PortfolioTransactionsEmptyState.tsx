@@ -3,7 +3,6 @@
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/layout/PageHeader";
 import { PreviewCard, PreviewTable } from "@/components/preview/PreviewCard";
 import { Button } from "@/components/ui/button";
 import { TableCell } from "@/components/ui/Table/Cell";
@@ -52,6 +51,7 @@ const sampleTransactions = [
   },
 ] as const;
 
+/** What the page shows under its header, which the page itself draws. */
 const PortfolioTransactionsEmptyState: React.FC<
   PortfolioTransactionsEmptyStateProps
 > = ({ onAddTransaction, noPortfolios = false }) => {
@@ -61,15 +61,6 @@ const PortfolioTransactionsEmptyState: React.FC<
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
-      <PageHeader
-        title={t("transactions")}
-        description={
-          noPortfolios
-            ? t("portfolio-transactions-no-portfolio-description")
-            : t("portfolio-transactions-empty-description")
-        }
-      />
-
       {/* CTA */}
       <div>
         <Button className="max-sm:min-h-11" onClick={onAddTransaction}>

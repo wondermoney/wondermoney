@@ -257,6 +257,8 @@
   "transaction-activity-destination": "Destinazione del trasferimento cambiata",
   "transaction-activity-hidden": "Nascosta",
   "transaction-activity-shown": "Di nuovo visibile",
+  "transaction-activity-reviewed": "Segnata come controllata",
+  "transaction-activity-spent-by": "“Speso da” cambiato",
   "transaction-activity-recategorized": "Categoria cambiata",
   "transaction-activity-updated": "Aggiornata",
   "transaction-activity-promoted": "Contabilizzata (era in sospeso)",

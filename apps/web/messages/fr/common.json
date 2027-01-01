@@ -257,6 +257,8 @@
   "transaction-activity-destination": "Destination du virement modifiée",
   "transaction-activity-hidden": "Masquée",
   "transaction-activity-shown": "Réaffichée",
+  "transaction-activity-reviewed": "Marquée comme vérifiée",
+  "transaction-activity-spent-by": "« Dépensé par » modifié",
   "transaction-activity-recategorized": "Catégorie modifiée",
   "transaction-activity-updated": "Mise à jour",
   "transaction-activity-promoted": "Comptabilisée (était en attente)",

@@ -54,6 +54,9 @@ const EDITED_FIELDS: [field: string, labelKey: string][] = [
   ["tagKeys", "transaction-activity-tags"],
   ["notes", "transaction-activity-note"],
   ["description", "transaction-activity-description"],
+  ["attribution", "transaction-activity-spent-by"],
+  // Only ever set by hand: a split that takes the mark away is named above.
+  ["reviewed", "transaction-activity-reviewed"],
 ];
 
 /** What a person's edit changed, from the fields stored with it. */
@@ -62,7 +65,11 @@ function editedLabelKey({ changes, source }: TransactionHistoryEntry): string {
     const change = changes?.[field];
     return change !== undefined && change.from !== change.to;
   };
-  if (source === "transaction-amount-edit" || AMOUNT_FIELDS.some(moved))
+  // An amount that changed rescales the split of its payment, which is logged beside it from the same source.
+  if (
+    AMOUNT_FIELDS.some(moved) ||
+    (source === "transaction-amount-edit" && !changes?.splits)
+  )
     return "transaction-activity-edited";
   const type = changes?.transactionTypeKey;
   const isTransfer = (name: unknown) =>

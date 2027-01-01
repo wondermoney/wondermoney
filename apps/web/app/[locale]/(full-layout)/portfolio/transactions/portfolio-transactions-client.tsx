@@ -141,10 +141,11 @@ export default function PortfolioTransactionsClient({
     tickerFilter.length === 0 &&
     typeFilter.length === 0 &&
     portfolioFilter.length === 0;
-  // The list names every asset ever traded, whatever its dates, so it also knows of trades
-  // imported after the server rendered the page.
-  const hasTrades =
-    hasAnyTransactions || (portfoliosTransactionsData?.assets?.length ?? 0) > 0;
+  // The list names every asset ever traded, whatever its dates, so it knows of trades imported or
+  // deleted after the server rendered the page. An API older than that list leaves the server's word.
+  const hasTrades = portfoliosTransactionsData?.assets
+    ? portfoliosTransactionsData.assets.length > 0
+    : hasAnyTransactions;
   const showTransactionsEmptyState =
     noTransactions && !hasUsedDateFilter && noFilters && !hasTrades;
   const showOtherDates =
@@ -157,118 +158,114 @@ export default function PortfolioTransactionsClient({
     return <Spinner />;
   }
 
-  if (noPortfolios) {
-    return (
-      <>
-        <PortfolioTransactionsEmptyState
-          onAddTransaction={openPortfolioCreateModal}
-          noPortfolios
-        />
-        <PortfolioCreateDialog
-          isOpen={isCreatePortfolioModalOpen}
-          setOpen={setIsCreatePortfolioModalOpen}
-          showTrigger={false}
-          onPortfolioCreated={(portfolioKey) => {
-            setLastCreatedPortfolioId(portfolioKey.toString());
-            openAddManualTransactionModal();
-          }}
-        />
-        <PortfolioTransactionAddModal
-          isOpen={isAddManualTransactionModalOpen}
-          setOpen={setIsAddManualTransactionOpen}
-          defaultPortfolioId={lastCreatedPortfolioId}
-          trigger={null}
-        />
-      </>
-    );
-  }
+  const showEmptyPage = noPortfolios || showTransactionsEmptyState;
 
-  if (showTransactionsEmptyState) {
-    return (
-      <>
-        <PortfolioTransactionsEmptyState
-          onAddTransaction={openAddManualTransactionModal}
-        />
-        <PortfolioTransactionAddModal
-          isOpen={isAddManualTransactionModalOpen}
-          setOpen={setIsAddManualTransactionOpen}
-          defaultPortfolioId={lastCreatedPortfolioId}
-          trigger={null}
-        />
-      </>
-    );
-  }
-
+  // One header for every state of the page: the dialogs in it stay open, and keep what they say,
+  // when the first trades come in and the list takes the empty page's place.
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <PageHeader
         title={t("transactions")}
+        description={
+          noPortfolios
+            ? t("portfolio-transactions-no-portfolio-description")
+            : showTransactionsEmptyState
+              ? t("portfolio-transactions-empty-description")
+              : undefined
+        }
         actions={
           <>
-            <ImportTransactionsMenu
-              onImport={() => setImportTransactionModalOpen(true)}
-            />
+            {showEmptyPage ? null : (
+              <ImportTransactionsMenu
+                onImport={() => setImportTransactionModalOpen(true)}
+              />
+            )}
             <PortfolioTransactionImportModal
               isOpen={isImportTransactionModalOpen}
               setOpen={setImportTransactionModalOpen}
-              defaultPortfolioId={portfoliosData?.portfolios[0].portfolioKey.toString()}
+              defaultPortfolioId={portfoliosData?.portfolios[0]?.portfolioKey.toString()}
               trigger={null}
             />
             <PortfolioTransactionAddModal
               isOpen={isAddManualTransactionModalOpen}
               setOpen={setIsAddManualTransactionOpen}
+              defaultPortfolioId={lastCreatedPortfolioId}
               trigger={
-                <ToolbarAction
-                  label={t("add-transaction")}
-                  icon={<Plus aria-hidden />}
-                />
+                showEmptyPage ? null : (
+                  <ToolbarAction
+                    label={t("add-transaction")}
+                    icon={<Plus aria-hidden />}
+                  />
+                )
               }
             />
           </>
         }
       />
-      <PortfolioTransactionsTable
-        transactions={portfoliosTransactionsData?.transactions ?? []}
-        serverTotal={portfoliosTransactionsData?.total}
-        paginationBoundsKnown={!hasNextPage}
-        tickerFilter={tickerFilter}
-        onTickerFilterChange={setTickerFilter}
-        tickerChoices={
-          portfoliosTransactionsData?.assets ??
-          initialPortfoliosTransactionsData.assets
-        }
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        portfolioFilter={portfolioFilter}
-        onPortfolioFilterChange={setPortfolioFilter}
-        portfolioChoices={portfolioChoices}
-        transactionDateRange={transactionDateRange}
-        setTransactionDateRange={handleDateRangeChange}
-        bodyPlaceholder={
-          isLoadingPortfoliosTransactions ? (
-            <Spinner>{t("loading")}</Spinner>
-          ) : !portfoliosTransactionsData && error ? (
-            <DataLoadError error={error} onRetry={() => void refetch()} />
-          ) : showOtherDates ? (
-            <PortfolioTransactionsOtherDates
-              onShowAll={() => handleDateRangeChange(undefined)}
-            />
-          ) : undefined
-        }
-        footerActions={
-          // Only when the API says there is another page.
-          hasNextPage ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? t("loading") : t("load-more")}
-            </Button>
-          ) : undefined
-        }
-      />
+      {noPortfolios ? (
+        <>
+          <PortfolioTransactionsEmptyState
+            onAddTransaction={openPortfolioCreateModal}
+            noPortfolios
+          />
+          <PortfolioCreateDialog
+            isOpen={isCreatePortfolioModalOpen}
+            setOpen={setIsCreatePortfolioModalOpen}
+            showTrigger={false}
+            onPortfolioCreated={(portfolioKey) => {
+              setLastCreatedPortfolioId(portfolioKey.toString());
+              openAddManualTransactionModal();
+            }}
+          />
+        </>
+      ) : showTransactionsEmptyState ? (
+        <PortfolioTransactionsEmptyState
+          onAddTransaction={openAddManualTransactionModal}
+        />
+      ) : (
+        <PortfolioTransactionsTable
+          transactions={portfoliosTransactionsData?.transactions ?? []}
+          serverTotal={portfoliosTransactionsData?.total}
+          paginationBoundsKnown={!hasNextPage}
+          tickerFilter={tickerFilter}
+          onTickerFilterChange={setTickerFilter}
+          tickerChoices={
+            portfoliosTransactionsData?.assets ??
+            initialPortfoliosTransactionsData.assets
+          }
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          portfolioFilter={portfolioFilter}
+          onPortfolioFilterChange={setPortfolioFilter}
+          portfolioChoices={portfolioChoices}
+          transactionDateRange={transactionDateRange}
+          setTransactionDateRange={handleDateRangeChange}
+          bodyPlaceholder={
+            isLoadingPortfoliosTransactions ? (
+              <Spinner>{t("loading")}</Spinner>
+            ) : !portfoliosTransactionsData && error ? (
+              <DataLoadError error={error} onRetry={() => void refetch()} />
+            ) : showOtherDates ? (
+              <PortfolioTransactionsOtherDates
+                onShowAll={() => handleDateRangeChange(undefined)}
+              />
+            ) : undefined
+          }
+          footerActions={
+            // Only when the API says there is another page.
+            hasNextPage ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? t("loading") : t("load-more")}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
     </div>
   );
 }
