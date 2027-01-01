@@ -136,6 +136,14 @@ export default function PortfolioClient({
   const periodLabel =
     timeframes.find((option) => option.value === period)?.label ?? "";
   const summary = dashboardData?.summary;
+  const menuActions = [
+    importAction,
+    {
+      icon: Settings,
+      label: t("portfolio-settings"),
+      onSelect: () => setIsSettingsOpen(true),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
@@ -147,25 +155,21 @@ export default function PortfolioClient({
         title={portfolioData.portfolio.name}
         actions={
           <>
-            <PageActionsMenu
-              actions={
-                canWrite
-                  ? [
-                      importAction,
-                      {
-                        icon: Settings,
-                        label: t("portfolio-settings"),
-                        onSelect: () => setIsSettingsOpen(true),
-                      },
-                    ]
-                  : []
-              }
-              timeframe={
-                hasNoHoldings
-                  ? undefined
-                  : { options: timeframes, value: period, onChange: setPeriod }
-              }
-            />
+            {/* With no period to choose the menu is only for writers, so its place is kept for them. */}
+            {hasNoHoldings ? (
+              <WritersOnly>
+                <PageActionsMenu actions={menuActions} />
+              </WritersOnly>
+            ) : (
+              <PageActionsMenu
+                actions={canWrite ? menuActions : []}
+                timeframe={{
+                  options: timeframes,
+                  value: period,
+                  onChange: setPeriod,
+                }}
+              />
+            )}
             <WritersOnly>
               <PortfolioTransactionAddModal
                 isOpen={isAddTransactionOpen}
