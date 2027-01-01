@@ -27,7 +27,7 @@ describe("family allowance guide content", () => {
 		expectFigures(guide.flow);
 		expectFigures(guide.breakdown);
 		expectFormulaLinks(guide.formulas, [...guide.notes, ...guide.scope]);
-		expect(formulaHrefs(guide.formulas)).toHaveLength(6);
+		expect(formulaHrefs(guide.formulas)).toHaveLength(7);
 		expect(guide.flowOperators).toHaveLength(guide.flow.length - 1);
 	});
 
@@ -36,6 +36,7 @@ describe("family allowance guide content", () => {
 		const guide = buildFamilyAllowanceGuide("en");
 		expect(guide.notes.map((note) => note.id)).toEqual([
 			FAMILY_ALLOWANCE_GUIDE_IDS.reference,
+			FAMILY_ALLOWANCE_GUIDE_IDS.incomes,
 			FAMILY_ALLOWANCE_GUIDE_IDS.bands,
 			FAMILY_ALLOWANCE_GUIDE_IDS.amounts,
 			FAMILY_ALLOWANCE_GUIDE_IDS.secondChild,
@@ -93,18 +94,29 @@ describe("family allowance guide content", () => {
 		const limits = bandLimitsCents(table.iasCents);
 		const guide = buildFamilyAllowanceGuide("en");
 
-		expect(guide.values.firstLimit).toBe(formatMoney("en", limits[0] / 100, { decimals: 0 }));
-		expect(guide.values.fourthLimit).toBe(formatMoney("en", limits[3] / 100, { decimals: 0 }));
+		expect(guide.values.firstLimit).toBe(formatMoney("en", limits[0] / 100, { decimals: 2 }));
+		expect(guide.values.fourthLimit).toBe(formatMoney("en", limits[3] / 100, { decimals: 2 }));
 		expect(guide.values.ias).toBe(formatMoney("en", table.iasCents / 100, { decimals: 2 }));
 		// The review date the sources end with, and the income year in the bands' formula.
 		expect(guide.values.date).toBe("January 1, 2027");
 		expect(JSON.stringify(guide.formulas)).toContain("2026 IAS");
 		expect(guide.values.receivingYear).toBe("2025");
 		expect(guide.values.receivingIas).toBe("€522.50");
+		expect([guide.values.receivingFirstLimit, guide.values.receivingFourthLimit]).toEqual(["€3,657.50", "€18,287.50"]);
 		expect(guide.values.guarantee).toBe("€1,572.16");
 		expect(guide.values.patrimony).toBe("€133,293.60");
 		expect(guide.values.incomeYear).toBe("2026");
 		expect(guide.values.year).toBe("2027");
+	});
+
+	it.each(SUPPORTED_LANGS)("says which incomes count in both cases, and from when, in %s", (lang) => {
+		const guide = buildFamilyAllowanceGuide(lang);
+		const body = (id: string) => guide.notes.find((note) => note.id === id)?.body;
+
+		for (const text of ["2027", "2026", "2025", "176/2003"]) expect(body(FAMILY_ALLOWANCE_GUIDE_IDS.incomes)).toContain(text);
+		for (const text of [guide.values.ias, guide.values.fourthLimit, guide.values.receivingIas, guide.values.receivingFourthLimit]) {
+			expect(body(FAMILY_ALLOWANCE_GUIDE_IDS.bands)).toContain(text);
+		}
 	});
 
 	it("works the example out the way the figures say", () => {

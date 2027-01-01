@@ -28,10 +28,12 @@
  *
  * - a first request is assessed on the previous calendar year's incomes: 2025's and the IAS of
  *   522,50 euros for a request made in 2026, 2026's and the IAS of 537,13 euros for one made in
- *   2027. Guide 4001 tabulates both sets of limits. This is the case the module works out.
+ *   2027. Guide 4001 tabulates both sets of limits.
  * - a household already receiving is assessed on the incomes proved the October before, which are
  *   those of the year before that one, with effects from 1 January (article 40.º n.os 1 and 5):
- *   2024's incomes in 2026 and 2025's in 2027. The page says so and doesn't calculate it.
+ *   2024's incomes and the IAS of 509,26 euros in 2026, 2025's and 522,50 in 2027. Guide 4001
+ *   says the same of 2026 (sections C and D2) and has the limits of both years; its 12 120,36 euros for
+ *   the third band on 2024's incomes should be 12 120,39 (1,7 times 14 times 509,26).
  *
  * Two increases are modelled, both from the Portaria and the Instituto's "Guia Prático –
  * Majorações do Abono de Família para Crianças e Jovens, do Abono de Família Pré-Natal e da
@@ -68,6 +70,13 @@ export const FAMILY_ALLOWANCE_YEARS = [2026, 2027] as const;
 export type FamilyAllowanceYear = (typeof FAMILY_ALLOWANCE_YEARS)[number];
 /** The year the calculator and its guide start from. */
 export const FAMILY_ALLOWANCE_YEAR: FamilyAllowanceYear = 2027;
+
+/**
+ * Whether the household asks for the allowance for the first time in the year, or already received
+ * it before the year began: it decides which incomes, and which IAS, the band comes from.
+ */
+export const FAMILY_ALLOWANCE_SITUATIONS = ["firstRequest", "receiving"] as const;
+export type FamilyAllowanceSituation = (typeof FAMILY_ALLOWANCE_SITUATIONS)[number];
 
 /** Monthly payments of the allowance in a year. */
 export const PAYMENTS_PER_YEAR = 12;
@@ -216,20 +225,27 @@ export function bandLimitsCents(iasCents: number): ReadonlyArray<number> {
 	return BAND_LIMIT_RATIO_BP.map((ratioBp) => Math.round((ratioBp * iasCents * BAND_MONTHS) / 10_000));
 }
 
-/** The band a reference income in cents falls in, for a first request made in `year`. */
-export function bandOf(referenceIncomeCents: number, year: FamilyAllowanceYear): Band {
-	const limits = bandLimitsCents(FAMILY_ALLOWANCE_TABLES[year].iasCents);
+/** The year of the incomes that count for the household in `year`, and that year's IAS. */
+export function incomeBasisOf(year: FamilyAllowanceYear, situation: FamilyAllowanceSituation) {
+	const table = FAMILY_ALLOWANCE_TABLES[year];
+	return situation === "receiving"
+		? { incomeYear: table.receivingIncomeYear, iasCents: table.receivingIasCents }
+		: { incomeYear: table.incomeYear, iasCents: table.iasCents };
+}
+
+/** The band a reference income in cents falls in, with the IAS of the incomes' year. */
+export function bandOf(referenceIncomeCents: number, iasCents: number): Band {
+	const limits = bandLimitsCents(iasCents);
 	const index = limits.findIndex((limit) => referenceIncomeCents <= limit);
 	return index === -1 ? 5 : ((index + 1) as Band);
 }
 
 export interface FamilyAllowanceInput {
-	/** The year the first request is made in, which picks the amounts, the incomes and the IAS. */
+	/** The year the allowance is for, which picks the amounts. */
 	year: FamilyAllowanceYear;
-	/**
-	 * The household's annual gross income, in euros: every member's income for the year the
-	 * Social Security looks at, the one before the request (`incomeYear` in the year's table).
-	 */
+	/** With the year, picks the incomes and the IAS (`incomeBasisOf`). */
+	situation: FamilyAllowanceSituation;
+	/** The household's annual gross income, in euros: every member's, for the year that counts. */
 	income: number;
 	/** Each child's or young person's age in whole months, in any order. */
 	childrenMonths: ReadonlyArray<number>;
@@ -239,6 +255,7 @@ export interface FamilyAllowanceInput {
 
 export const FAMILY_ALLOWANCE_EXAMPLE: FamilyAllowanceInput = {
 	year: FAMILY_ALLOWANCE_YEAR,
+	situation: "firstRequest",
 	income: 21_000,
 	// Two children: one of 2 and a half years, one of 8. The eldest is the first titular, so
 	// the younger one also takes the second child's increase.
@@ -274,6 +291,9 @@ export interface FamilyAllowanceChild {
 
 export interface FamilyAllowanceResult {
 	readonly year: FamilyAllowanceYear;
+	/** The year of the incomes the band comes from, and that year's IAS. */
+	readonly incomeYear: number;
+	readonly iasCents: number;
 	/** The household's annual income, in cents, as entered. */
 	readonly incomeCents: number;
 	/** The children entitled to the allowance, which is the divisor below plus one. */
@@ -326,12 +346,13 @@ export function computeFamilyAllowance(
 	if (hasErrors(validation)) return { ok: false, validation };
 
 	const table = FAMILY_ALLOWANCE_TABLES[input.year];
+	const { incomeYear, iasCents } = incomeBasisOf(input.year, input.situation);
 	const incomeCents = Math.round(input.income * 100);
 	const childrenCount = input.childrenMonths.length;
 	// Guide 4001, section D2: the household's annual incomes divided by the children entitled
 	// to the allowance plus one.
 	const referenceIncomeCents = Math.round(incomeCents / (childrenCount + 1));
-	const band = bandOf(referenceIncomeCents, input.year);
+	const band = bandOf(referenceIncomeCents, iasCents);
 	const withinBands = band <= 4;
 	const amounts = table.amounts[band - 1];
 	// The eldest child is the first titular: the increase belongs to the second one and the
@@ -369,11 +390,13 @@ export function computeFamilyAllowance(
 		ok: true,
 		result: {
 			year: input.year,
+			incomeYear,
+			iasCents,
 			incomeCents,
 			childrenCount,
 			referenceIncomeCents,
 			band,
-			bandLimitsCents: bandLimitsCents(table.iasCents),
+			bandLimitsCents: bandLimitsCents(iasCents),
 			withinBands,
 			children,
 			monthlyTotalCents,

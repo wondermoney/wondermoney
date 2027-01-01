@@ -12,6 +12,7 @@ import {
 	FAMILY_ALLOWANCE_TABLES,
 	PATRIMONY_IAS_MULTIPLE,
 	PAYMENTS_PER_YEAR,
+	bandLimitsCents,
 	computeFamilyAllowance,
 	type AgeGroup,
 } from "@/lib/calculators/familyAllowance";
@@ -31,6 +32,7 @@ import {
 /** Stable ids of the notes the formulas link to: the same in every locale. */
 export const FAMILY_ALLOWANCE_GUIDE_IDS = {
 	reference: "family-allowance-note-reference",
+	incomes: "family-allowance-note-incomes",
 	bands: "family-allowance-note-bands",
 	amounts: "family-allowance-note-amounts",
 	secondChild: "family-allowance-note-second-child",
@@ -52,9 +54,10 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 	const table = FAMILY_ALLOWANCE_TABLES[result.year];
 	const { amounts, secondChildIncrease } = table;
 	const limits = result.bandLimitsCents;
+	const receivingLimits = bandLimitsCents(table.receivingIasCents);
 
 	// One child in the first band, with one adult responsible: the single-parent increase's figures.
-	const single = computeFamilyAllowance({ year: result.year, income: 2_000, childrenMonths: [24], singleParent: true });
+	const single = computeFamilyAllowance({ ...FAMILY_ALLOWANCE_EXAMPLE, income: 2_000, childrenMonths: [24], singleParent: true });
 	if (!single.ok) throw new Error("Invalid single-parent worked example");
 	const singleResult = single.result;
 
@@ -72,8 +75,10 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 		ias: money(table.iasCents),
 		receivingYear: String(table.receivingIncomeYear),
 		receivingIas: money(table.receivingIasCents),
-		firstLimit: money(limits[0], 0),
-		fourthLimit: money(limits[3], 0),
+		firstLimit: money(limits[0]),
+		fourthLimit: money(limits[3]),
+		receivingFirstLimit: money(receivingLimits[0]),
+		receivingFourthLimit: money(receivingLimits[3]),
 		secondChild: money(secondChildIncrease.twoChildren[result.band - 1] ?? 0),
 		singleBase: money(singleResult.children[0].baseCents),
 		singleTotal: money(singleResult.children[0].monthlyCents),
@@ -117,7 +122,7 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 			result: variable(tool("result.referenceIncome"), ids.reference),
 			expression: [
 				fraction(
-					[variable(guide("labels.income"))],
+					[variable(guide("labels.income"), ids.incomes)],
 					[number(values.count), operator("+"), number("1")],
 				),
 			],
@@ -152,6 +157,7 @@ export function buildFamilyAllowanceGuide(locale: Lang) {
 
 	const notes: GuideTerm[] = [
 		{ term: guide("terms.reference"), body: guide("method.reference", values), id: ids.reference },
+		{ term: guide("terms.incomes"), body: guide("method.incomes", values), id: ids.incomes },
 		{ term: guide("terms.bands"), body: guide("method.bands", values), id: ids.bands },
 		{ term: guide("terms.amounts"), body: guide("method.amounts", values), id: ids.amounts },
 		{ term: guide("terms.secondChild"), body: guide("method.secondChild", values), id: ids.secondChild },

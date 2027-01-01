@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.es = {
       "pageTitle": "Calculadora del abono de familia 2027",
       "pageDescription": "Estima el abono de familia de 2027 con los ingresos del hogar y la edad de los hijos: tramo, importe por hijo y total mensual y anual.",
       "fields": {
-        "year": "Año de la primera solicitud",
+        "year": "Año del abono",
+        "situation": "Tu caso",
         "income": "Ingresos anuales del hogar ({{year}})",
         "singleParent": "Solo un adulto es responsable de los hijos"
       },
+      "situations": {
+        "firstRequest": "Primera solicitud",
+        "receiving": "Ya lo recibía antes de {{year}}"
+      },
       "help": {
-        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones. En una primera solicitud cuentan los ingresos del año anterior. Si ya recibías el abono antes de {{year}}, cuentan los de {{receivingYear}} y el tramo puede ser otro.",
+        "income": "La suma de los ingresos anuales brutos de todos los miembros del hogar, antes de impuestos y cotizaciones.",
         "singleParent": "Marca si los hijos viven solo contigo o con un único adulto responsable. Cada hijo vale entonces un 50 % más."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.es = {
       },
       "guide": {
         "exampleTitle": "Ejemplo práctico",
-        "example": "Un hogar con {{income}} de ingresos en {{incomeYear}} y {{count}} hijos divide esa cifra por {{divisor}}: la renta de referencia es {{reference}}, que queda en el tramo {{band}}. Los hijos aportan {{monthly}} al mes, es decir {{annual}} al año.",
+        "example": "En una primera solicitud, un hogar con {{income}} de ingresos en {{incomeYear}} y {{count}} hijos divide esa cifra por {{divisor}}: la renta de referencia es {{reference}}, que queda en el tramo {{band}}. Los hijos aportan {{monthly}} al mes, es decir {{annual}} al año.",
         "breakdownCaption": "Lo que aporta cada hijo al mes en el ejemplo y lo que suma al mes y al año.",
         "methodTitle": "Cómo se calcula",
         "formulasLabel": "Fórmulas",
         "terms": {
           "reference": "Renta de referencia",
+          "incomes": "Ingresos que cuentan",
           "bands": "Tramos",
           "amounts": "Importe por hijo",
           "secondChild": "Segundo hijo y siguientes",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.es = {
         },
         "method": {
           "reference": "Se suman los ingresos anuales de todos los miembros del hogar y se dividen por el número de hijos con derecho al abono más uno. Es el paso que describe la Seguridad Social en su guía práctica del abono.",
-          "bands": "El resultado se compara con 0,5, 1, 1,7 y 2,5 veces el IAS por 14. Con el IAS de {{incomeYear}}, de {{ias}}, el tramo 1 llega hasta {{firstLimit}} y el tramo 4 hasta {{fourthLimit}}; por encima, el tramo 5 no da abono.",
+          "incomes": "En una primera solicitud hecha en {{year}} cuentan los ingresos de {{incomeYear}}. Si ya recibías el abono antes de {{year}}, cuentan los de {{receivingYear}}: la prueba anual de ingresos se hace en octubre, sobre el año anterior, y el tramo que resulta se aplica desde el 1 de enero (artículo 40.º del Decreto-Lei n.º 176/2003).",
+          "bands": "El resultado se compara con 0,5, 1, 1,7 y 2,5 veces el IAS por 14. Con el IAS de {{incomeYear}}, de {{ias}}, el tramo 1 llega hasta {{firstLimit}} y el tramo 4 hasta {{fourthLimit}}; por encima, el tramo 5 no da abono. Para un hogar que ya recibía el abono antes de {{year}}, con el IAS de {{receivingYear}}, de {{receivingIas}}, esos límites son {{receivingFirstLimit}} y {{receivingFourthLimit}}.",
           "amounts": "Cada hijo recibe el importe del tramo según su edad: hasta 36 meses, de 37 a 72 meses o más de 72 meses. En el tramo 4 ya no hay abono a partir de los 72 meses.",
           "secondChild": "El segundo hijo y los siguientes, mientras tengan 36 meses o menos, suman la majoración del cuadro de más abajo. El importe depende de que el hogar tenga dos hijos o más de dos, y el hijo mayor es el primer titular, así que no cuenta para esta subida.",
           "singleParent": "En una familia monoparental cada hijo vale un 50 % más: en el tramo 1, hasta los 36 meses, {{singleBase}} pasan a {{singleTotal}}. La subida se aplica también a la majoración del segundo hijo. Desde 2027, un hijo adulto con discapacidad que ya no tiene derecho al abono puede seguir en el hogar sin que se pierda este aumento, en las condiciones del artículo 8.º-A del Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.es = {
         "increaseMore": "Con más de 2 hijos",
         "scopeTitle": "Qué cubre la estimación",
         "scopeSupportedTerm": "Cubre",
-        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, con los ingresos del año anterior y el IAS de ese año, los importes de 2026 o de 2027 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
+        "scopeSupportedBody": "Un hogar con hijos a cargo en Portugal, en una primera solicitud o cuando ya recibía el abono, con los ingresos que cuentan en cada caso y el IAS de ese año, los importes de 2026 o de 2027 por tramo y edad, la majoración del segundo hijo y siguientes y la de familia monoparental.",
         "scopeUnsupportedTerm": "No cubre",
         "scopeUnsupportedBody": "La bonificación por discapacidad, la garantía infantil (con un valor de referencia de {{guarantee}} al año), el abono doble de septiembre, los atrasos y la relación con el ingreso social de inserción, que sigue otras reglas.",
         "scopePrenatalTerm": "Abono prenatal",
         "scopePrenatalBody": "Sigue existiendo en 2027, con los mismos importes de la línea hasta 36 meses y un 35 % más en una familia monoparental, pero se paga a la embarazada desde la semana 13 y no a un hijo, así que no entra en esta estimación.",
         "scopeIncomeTerm": "Ingresos que cambian y patrimonio",
-        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo se reevalúa; un hogar que ya recibía el abono antes de {{year}} se evalúa con los ingresos de {{receivingYear}} y el IAS de ese año, de {{receivingIas}}, lo que puede dar otro tramo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
+        "scopeIncomeBody": "Si los ingresos cambian durante el año, el tramo puede reevaluarse, lo que no entra en este cálculo. Además, el hogar no puede tener más de {{patrimony}} en depósitos, acciones y otros activos financieros.",
         "sourcesTitle": "Fuentes",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de diciembre, que fija los importes de 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de febrero, que fija los importes de 2026 (Diário da República)",

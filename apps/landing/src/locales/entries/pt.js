@@ -574,12 +574,17 @@ self.__WM_TRANSLATIONS__.pt = {
       "pageTitle": "Simulador do abono de família 2027",
       "pageDescription": "Estima o abono de família de 2027 com o rendimento do agregado e a idade dos filhos: escalão, valor por criança e total mensal e anual.",
       "fields": {
-        "year": "Ano do primeiro pedido",
+        "year": "Ano do abono",
+        "situation": "O teu caso",
         "income": "Rendimentos anuais do agregado ({{year}})",
         "singleParent": "Só um adulto é responsável pelas crianças"
       },
+      "situations": {
+        "firstRequest": "Primeiro pedido",
+        "receiving": "Já recebia antes de {{year}}"
+      },
       "help": {
-        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições. Num primeiro pedido contam os rendimentos do ano anterior. Se já recebias abono antes de {{year}}, contam os de {{receivingYear}} e o escalão pode ser outro.",
+        "income": "A soma dos rendimentos anuais ilíquidos de todos os elementos do agregado, antes de impostos e contribuições.",
         "singleParent": "Marca se as crianças vivem só contigo ou com um único adulto responsável. Cada criança vale então 50% a mais."
       },
       "household": {
@@ -629,12 +634,13 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "guide": {
         "exampleTitle": "Exemplo prático",
-        "example": "Um agregado com {{income}} de rendimentos em {{incomeYear}} e {{count}} crianças divide esse valor por {{divisor}}: o rendimento de referência é {{reference}}, que fica no {{band}}.º escalão. As crianças recebem {{monthly}} por mês, o que dá {{annual}} num ano.",
+        "example": "Num primeiro pedido, um agregado com {{income}} de rendimentos em {{incomeYear}} e {{count}} crianças divide esse valor por {{divisor}}: o rendimento de referência é {{reference}}, que fica no {{band}}.º escalão. As crianças recebem {{monthly}} por mês, o que dá {{annual}} num ano.",
         "breakdownCaption": "O que cada criança traz por mês no exemplo e o que isso soma ao mês e ao ano.",
         "methodTitle": "Como se calcula",
         "formulasLabel": "Fórmulas",
         "terms": {
           "reference": "Rendimento de referência",
+          "incomes": "Rendimentos que contam",
           "bands": "Escalões",
           "amounts": "Valor por criança",
           "secondChild": "Segunda criança e seguintes",
@@ -643,7 +649,8 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "method": {
           "reference": "Somam-se os rendimentos anuais de todos os elementos do agregado e divide-se pelo número de crianças com direito ao abono mais um. É o passo que a Segurança Social descreve no guia prático do abono.",
-          "bands": "O resultado compara-se com 0,5, 1, 1,7 e 2,5 vezes o IAS vezes 14. Com o IAS de {{incomeYear}}, de {{ias}}, o 1.º escalão vai até {{firstLimit}} e o 4.º até {{fourthLimit}}; acima disso, o 5.º escalão não dá abono.",
+          "incomes": "Num primeiro pedido feito em {{year}} contam os rendimentos de {{incomeYear}}. Se já recebias o abono antes de {{year}}, contam os de {{receivingYear}}: a prova anual de rendimentos faz-se em outubro, sobre o ano anterior, e o escalão que dela resulta vale a partir de 1 de janeiro (artigo 40.º do Decreto-Lei n.º 176/2003).",
+          "bands": "O resultado compara-se com 0,5, 1, 1,7 e 2,5 vezes o IAS vezes 14. Com o IAS de {{incomeYear}}, de {{ias}}, o 1.º escalão vai até {{firstLimit}} e o 4.º até {{fourthLimit}}; acima disso, o 5.º escalão não dá abono. Para quem já recebia o abono antes de {{year}}, com o IAS de {{receivingYear}}, de {{receivingIas}}, esses limites são {{receivingFirstLimit}} e {{receivingFourthLimit}}.",
           "amounts": "Cada criança recebe o valor do escalão para a idade que tem: até 36 meses, de 37 a 72 meses ou mais de 72 meses. No 4.º escalão, a partir dos 72 meses já não há abono.",
           "secondChild": "A segunda criança e as seguintes, enquanto tiverem 36 meses ou menos, somam a majoração do quadro das majorações, mais abaixo. O valor depende de o agregado ter duas crianças ou mais de duas, e a criança mais velha é a primeira titular, por isso não conta para este aumento.",
           "singleParent": "Numa família monoparental cada criança vale mais 50%: no 1.º escalão, até aos 36 meses, {{singleBase}} passam a {{singleTotal}}. O acréscimo aplica-se também à majoração da segunda criança. Desde 2027, um filho adulto com deficiência que já não tem direito ao abono pode continuar no agregado sem que se perca este aumento, nas condições do artigo 8.º-A do Decreto-Lei n.º 176/2003.",
@@ -675,13 +682,13 @@ self.__WM_TRANSLATIONS__.pt = {
         "increaseMore": "Com mais de 2 crianças",
         "scopeTitle": "O que a estimativa cobre",
         "scopeSupportedTerm": "Cobre",
-        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, com os rendimentos do ano anterior e o IAS desse ano, os valores de 2026 ou de 2027 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
+        "scopeSupportedBody": "Um agregado com filhos a cargo em Portugal, num primeiro pedido ou quando já recebia o abono, com os rendimentos que contam em cada caso e o IAS desse ano, os valores de 2026 ou de 2027 por escalão e idade, a majoração da segunda criança e seguintes e a de família monoparental.",
         "scopeUnsupportedTerm": "Não cobre",
         "scopeUnsupportedBody": "A bonificação por deficiência, a garantia para a infância (com um valor de referência de {{guarantee}} num ano), o abono a dobrar de setembro, os atrasados e a relação com o rendimento social de inserção, que segue outras regras.",
         "scopePrenatalTerm": "Abono pré-natal",
         "scopePrenatalBody": "Continua a existir em 2027, com os mesmos valores da linha até 36 meses e mais 35% numa família monoparental, mas é pago à grávida a partir da 13.ª semana de gravidez e não a uma criança, por isso não entra nesta conta.",
         "scopeIncomeTerm": "Rendimentos que mudam e património",
-        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão é reavaliado; um agregado que já recebia abono antes de {{year}} é avaliado com os rendimentos de {{receivingYear}} e o IAS desse ano, de {{receivingIas}}, o que pode dar outro escalão. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
+        "scopeIncomeBody": "Se os rendimentos mudarem durante o ano, o escalão pode ser reavaliado, o que não entra nesta conta. Além disso, o agregado não pode ter mais de {{patrimony}} em depósitos, ações e outros ativos financeiros.",
         "sourcesTitle": "Fontes",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, de 31 de dezembro, que fixa os valores de 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, de 5 de fevereiro, que fixa os valores de 2026 (Diário da República)",

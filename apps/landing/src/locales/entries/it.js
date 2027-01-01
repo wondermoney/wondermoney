@@ -572,12 +572,17 @@ self.__WM_TRANSLATIONS__.it = {
       "pageTitle": "Calcolatore assegno familiare 2027",
       "pageDescription": "Stima l'abono de família 2027 dal reddito del nucleo e dall'età dei figli: fascia, importo per figlio e totale mensile e annuale.",
       "fields": {
-        "year": "Anno della prima domanda",
+        "year": "Anno dell'assegno",
+        "situation": "Il tuo caso",
         "income": "Reddito annuo del nucleo ({{year}})",
         "singleParent": "Un solo adulto è responsabile dei figli"
       },
+      "situations": {
+        "firstRequest": "Prima domanda",
+        "receiving": "Lo ricevevo già prima del {{year}}"
+      },
       "help": {
-        "income": "La somma dei redditi annui lordi di tutti i membri del nucleo, prima di imposte e contributi. In una prima domanda contano i redditi dell'anno precedente. Se ricevevi già l'assegno prima del {{year}}, contano quelli del {{receivingYear}} e la fascia può essere un'altra.",
+        "income": "La somma dei redditi annui lordi di tutti i membri del nucleo, prima di imposte e contributi.",
         "singleParent": "Spunta se i figli vivono solo con te o con un unico adulto responsabile. Ogni figlio vale allora il 50% in più."
       },
       "household": {
@@ -627,12 +632,13 @@ self.__WM_TRANSLATIONS__.it = {
       },
       "guide": {
         "exampleTitle": "Esempio pratico",
-        "example": "Un nucleo con {{income}} di reddito nel {{incomeYear}} e {{count}} figli divide questo importo per {{divisor}}: il reddito di riferimento è {{reference}}, che colloca il nucleo nella fascia {{band}}. I figli portano {{monthly}} al mese, cioè {{annual}} all'anno.",
+        "example": "In una prima domanda, un nucleo con {{income}} di reddito nel {{incomeYear}} e {{count}} figli divide questo importo per {{divisor}}: il reddito di riferimento è {{reference}}, che colloca il nucleo nella fascia {{band}}. I figli portano {{monthly}} al mese, cioè {{annual}} all'anno.",
         "breakdownCaption": "Quanto porta ogni figlio al mese nell'esempio e quanto somma al mese e all'anno.",
         "methodTitle": "Come si calcola",
         "formulasLabel": "Formule",
         "terms": {
           "reference": "Reddito di riferimento",
+          "incomes": "Redditi che contano",
           "bands": "Fasce",
           "amounts": "Importo per figlio",
           "secondChild": "Secondo figlio e successivi",
@@ -641,7 +647,8 @@ self.__WM_TRANSLATIONS__.it = {
         },
         "method": {
           "reference": "Si sommano i redditi annui di tutti i membri del nucleo e si divide per il numero di figli con diritto all'assegno più uno. È il passo che la previdenza sociale descrive nella sua guida pratica dell'assegno.",
-          "bands": "Il risultato si confronta con 0,5, 1, 1,7 e 2,5 volte l'IAS per 14. Con l'IAS del {{incomeYear}}, {{ias}}, la fascia 1 arriva a {{firstLimit}} e la fascia 4 a {{fourthLimit}}; oltre, la fascia 5 non dà nulla.",
+          "incomes": "In una prima domanda fatta nel {{year}} contano i redditi del {{incomeYear}}. Se ricevevi già l'assegno prima del {{year}}, contano quelli del {{receivingYear}}: la prova annuale dei redditi si fa a ottobre, sull'anno precedente, e la fascia che ne risulta vale dal 1° gennaio (articolo 40.º del Decreto-Lei n.º 176/2003).",
+          "bands": "Il risultato si confronta con 0,5, 1, 1,7 e 2,5 volte l'IAS per 14. Con l'IAS del {{incomeYear}}, {{ias}}, la fascia 1 arriva a {{firstLimit}} e la fascia 4 a {{fourthLimit}}; oltre, la fascia 5 non dà nulla. Per un nucleo che riceveva già l'assegno prima del {{year}}, con l'IAS del {{receivingYear}}, {{receivingIas}}, questi limiti sono {{receivingFirstLimit}} e {{receivingFourthLimit}}.",
           "amounts": "Ogni figlio riceve l'importo della fascia per la sua età: fino a 36 mesi, da 37 a 72 mesi o oltre 72 mesi. Nella fascia 4 non c'è più nulla dai 72 mesi in su.",
           "secondChild": "Il secondo figlio e i successivi, finché hanno 36 mesi o meno, aggiungono la maggiorazione della tabella più sotto. L'importo dipende dal fatto che il nucleo abbia due figli o più di due, e il figlio più grande è il primo titolare, quindi non conta per questa maggiorazione.",
           "singleParent": "In una famiglia monoparentale ogni figlio vale il 50% in più: nella fascia 1, fino a 36 mesi, {{singleBase}} diventano {{singleTotal}}. La maggiorazione si applica anche a quella del secondo figlio. Dal 2027 un figlio adulto con disabilità che non ha più diritto all'assegno può restare nel nucleo senza far perdere questo aumento, alle condizioni dell'articolo 8.º-A del Decreto-Lei n.º 176/2003.",
@@ -673,13 +680,13 @@ self.__WM_TRANSLATIONS__.it = {
         "increaseMore": "Con più di 2 figli",
         "scopeTitle": "Cosa copre la stima",
         "scopeSupportedTerm": "Copre",
-        "scopeSupportedBody": "Un nucleo con figli a carico in Portogallo, con i redditi dell'anno precedente e l'IAS di quell'anno, gli importi del 2026 o del 2027 per fascia ed età, la maggiorazione del secondo figlio e dei successivi e quella per famiglia monoparentale.",
+        "scopeSupportedBody": "Un nucleo con figli a carico in Portogallo, in una prima domanda o quando riceveva già l'assegno, con i redditi che contano in ciascun caso e l'IAS di quell'anno, gli importi del 2026 o del 2027 per fascia ed età, la maggiorazione del secondo figlio e dei successivi e quella per famiglia monoparentale.",
         "scopeUnsupportedTerm": "Non copre",
         "scopeUnsupportedBody": "La maggiorazione per disabilità, la garanzia per l'infanzia (con un valore di riferimento di {{guarantee}} all'anno), il doppio pagamento di settembre, gli arretrati e il rapporto con il reddito di inserimento sociale, che segue altre regole.",
         "scopePrenatalTerm": "Assegno prenatale",
         "scopePrenatalBody": "Esiste ancora nel 2027, con gli stessi importi della riga fino a 36 mesi e il 35% in più in una famiglia monoparentale, ma è pagato alla donna in gravidanza dalla 13ª settimana e non a un figlio, quindi non entra in questa stima.",
         "scopeIncomeTerm": "Redditi che cambiano e patrimonio",
-        "scopeIncomeBody": "Se i redditi cambiano durante l'anno la fascia è rivalutata; un nucleo che riceveva già l'assegno prima del {{year}} è valutato con i redditi del {{receivingYear}} e l'IAS di quell'anno, {{receivingIas}}, il che può dare un'altra fascia. Inoltre il nucleo non può avere più di {{patrimony}} in depositi, azioni e altri strumenti finanziari.",
+        "scopeIncomeBody": "Se i redditi cambiano durante l'anno la fascia può essere rivalutata, il che non rientra in questo calcolo. Inoltre il nucleo non può avere più di {{patrimony}} in depositi, azioni e altri strumenti finanziari.",
         "sourcesTitle": "Fonti",
         "sourceAmounts2027": "Portaria n.º 620-F/2026/1, del 31 dicembre, che fissa gli importi del 2027 (Diário da República)",
         "sourceAmounts2026": "Portaria n.º 60/2026/1, del 5 febbraio, che fissa gli importi del 2026 (Diário da República)",
