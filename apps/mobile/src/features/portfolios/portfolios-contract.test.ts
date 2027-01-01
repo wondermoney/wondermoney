@@ -442,14 +442,19 @@ describe('portfolio endpoint contracts', () => {
       })
     })
 
-    it('rejects an empty or malformed quantity and a unit price that is not above zero', () => {
+    it('rejects an empty or malformed quantity and a malformed unit price', () => {
       expect(() => freezePortfolioTransactionEdit({ quantity: '0' }, now)).toThrow()
       expect(() => freezePortfolioTransactionEdit({ quantity: '1-' }, now)).toThrow()
-      expect(() => freezePortfolioTransactionEdit({ unitPrice: '-1' }, now)).toThrow()
+      expect(() => freezePortfolioTransactionEdit({ unitPrice: '1-' }, now)).toThrow()
       expect(() => freezePortfolioTransactionEdit({ unitPrice: 'abc' }, now)).toThrow()
     })
 
+    it.each(['0', '-50.25'])('sends a unit price of %s, as web does', (unitPrice) => {
+      expect(freezePortfolioTransactionEdit({ quantity: '5', unitPrice }, now)).toEqual({ quantity: '5', unitPrice })
+    })
+
     it('sends the amounts of a trade together, a stored sign included', () => {
+      expect(freezePortfolioTransactionEdit({ unitPrice: '-2', originalUnitPrice: '-3', originalCurrencyId: 2 }, now)).toEqual({ unitPrice: '-2', originalUnitPrice: '-3', originalCurrencyId: 2 })
       expect(freezePortfolioTransactionEdit({ quantity: '-1', unitPrice: '2', settlementCurrencyId: 1, originalUnitPrice: '3', originalCurrencyId: 2 }, now)).toEqual({ quantity: '-1', unitPrice: '2', settlementCurrencyId: 1, originalUnitPrice: '3', originalCurrencyId: 2 })
       expect(freezePortfolioTransactionEdit({ unitPrice: '2', originalUnitPrice: null, originalCurrencyId: null }, now)).toEqual({ unitPrice: '2', originalUnitPrice: null, originalCurrencyId: null })
     })
@@ -487,6 +492,10 @@ describe('portfolio endpoint contracts', () => {
       })
     })
 
+    it.each(['0', '-50.25'])('takes a unit price of %s, as web does', (unitPrice) => {
+      expect(freezePortfolioTransactionCreate({ ...draft, unitPrice }, now)).toMatchObject({ unitPrice })
+    })
+
     it('carries what a certificate redemption paid', () => {
       expect(freezePortfolioTransactionCreate({ ...draft, amountReceived: '10500.50' }, now)).toMatchObject({ amountReceived: '10500.50' })
       expect(() => freezePortfolioTransactionCreate({ ...draft, amountReceived: '0' }, now)).toThrow()
@@ -503,7 +512,7 @@ describe('portfolio endpoint contracts', () => {
       expect(() => freezePortfolioTransactionCreate({ ...draft, settlementCurrencyId: null }, now)).toThrow()
     })
 
-    it('rejects a blank asset symbol, a non-positive quantity/unitPrice, and a future date', () => {
+    it('rejects a blank asset symbol, a quantity of zero, an unreadable price and a future date', () => {
       expect(() => freezePortfolioTransactionCreate({ ...draft, assetSymbol: '  ' }, now)).toThrow()
       expect(() => freezePortfolioTransactionCreate({ ...draft, quantity: '0' }, now)).toThrow()
       expect(() => freezePortfolioTransactionCreate({ ...draft, unitPrice: 'abc' }, now)).toThrow()

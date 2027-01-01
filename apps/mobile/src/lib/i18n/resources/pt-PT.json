@@ -5887,7 +5887,7 @@
       "type": "Escolhe o tipo de transação.",
       "asset": "Pesquisa e seleciona um ativo.",
       "quantity": "Introduz uma quantidade superior a 0.",
-      "unitPrice": "Introduz um preço unitário superior a 0.",
+      "unitPrice": "Introduz um preço unitário válido.",
       "date": "Introduz uma data válida (AAAA-MM-DD).",
       "currency": "Escolhe uma moeda de liquidação."
     }

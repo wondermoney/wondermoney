@@ -5887,7 +5887,7 @@
       "type": "Wählen Sie eine Transaktionsart.",
       "asset": "Suchen Sie ein Wertpapier und wählen Sie es aus.",
       "quantity": "Geben Sie eine Anzahl über 0 ein.",
-      "unitPrice": "Geben Sie einen Stückpreis über 0 ein.",
+      "unitPrice": "Geben Sie einen gültigen Stückpreis ein.",
       "date": "Geben Sie ein gültiges Datum ein (JJJJ-MM-TT).",
       "currency": "Wählen Sie eine Abrechnungswährung."
     }

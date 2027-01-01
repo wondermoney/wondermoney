@@ -98,11 +98,11 @@ the field and the first tap on a button only closes it. `form-scroll-view.test.t
 
 ### `AmountEntry` (`amount-entry`)
 `AmountEntry({ value, onChangeText, currency, locale, accessibilityLabel, caption?, error?,
-editable?, autoFocus? })`: the flow's amount, big and centred in Geist Mono at `display`, the
+editable?, autoFocus?, signed? })`: the flow's amount, big and centred in Geist Mono at `display`, the
 currency symbol muted on the locale's side. Tapping the block opens a decimal keypad. Strings in
 and out; the caller accepts `,` as the decimal point. With `allowExpressions` the keyboard is
 `expressionKeyboard` (`expression-keyboard.ts`): use it for any field that takes a sum, and
-`signedNumberKeyboard` for one number that can be negative.
+`signedNumberKeyboard` for one number that can be negative (`signed` here).
 ```tsx
 <AmountEntry accessibilityLabel={t('x.amount')} value={amount} onChangeText={setAmount}
   currency={currency?.code ?? null} locale={locale} error={amountError} />

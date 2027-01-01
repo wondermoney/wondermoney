@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
-import { expressionKeyboard } from '@/components/ui/expression-keyboard'
+import { expressionKeyboard, signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
 import { useFieldDrag } from '@/components/ui/use-field-drag'
 import { useReadingNote } from '@/components/ui/use-reading-note'
@@ -44,6 +44,7 @@ export function AmountEntry({
   editable = true,
   autoFocus = false,
   allowExpressions = false,
+  signed = false,
   settledSumState,
   testID,
 }: {
@@ -61,6 +62,8 @@ export function AmountEntry({
   autoFocus?: boolean
   /** Accept a small arithmetic expression and settle it on blur. */
   allowExpressions?: boolean
+  /** Accept a number below zero, with a keyboard that has the minus. */
+  signed?: boolean
   /** Where the settled sum is kept, when the value outlives this field (a review step). */
   settledSumState?: SettledSumState
   testID?: string
@@ -100,7 +103,7 @@ export function AmountEntry({
       accessibilityState={{ disabled: !editable }}
       autoFocus={autoFocus}
       editable={editable}
-      {...(allowExpressions ? expressionKeyboard : DECIMAL_KEYBOARD)}
+      {...(allowExpressions ? expressionKeyboard : signed ? signedNumberKeyboard : DECIMAL_KEYBOARD)}
       maxLength={allowExpressions ? 64 : 16}
       onBlur={() => {
         setFocused(false)
@@ -111,7 +114,7 @@ export function AmountEntry({
         onChangeText(
           allowExpressions
             ? text.replace(/[^\d.,+\-*/() ]/g, '')
-            : text.replace(/[^\d.,]/g, ''),
+            : text.replace(signed ? /[^\d.,\-\u2212]/g : /[^\d.,]/g, ''),
         )
       }}
       onFocus={() => setFocused(true)}

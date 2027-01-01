@@ -703,13 +703,15 @@ export const createRedemptionEstimateEndpoint = ({ portfolioId, assetSymbol, qua
 const unsignedNumericString = z.string().trim().regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) > 0)
 /** A row that is neither a buy nor a sale keeps the sign of its quantity, which the API does not work out. */
 const signedNumericString = z.string().trim().regex(/^-?(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) !== 0)
+/** As the web form and the API take it, for any kind of trade: free shares cost zero, and a withdrawal can have a price below it. */
+const unitPriceString = z.string().trim().regex(/^-?(?:\d+(?:\.\d*)?|\.\d+)$/)
 export const portfolioTransactionEditWriteSchema = z.object({
   amountReceived: unsignedNumericString.nullable().optional(),
   originalCurrencyId: positiveSafeId.nullable().optional(),
-  originalUnitPrice: unsignedNumericString.nullable().optional(),
+  originalUnitPrice: signedNumericString.nullable().optional(),
   quantity: signedNumericString.optional(),
   settlementCurrencyId: positiveSafeId.optional(),
-  unitPrice: unsignedNumericString.optional(),
+  unitPrice: unitPriceString.optional(),
   transactionDate: z.iso.datetime().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
 }).strict().refine((value) => (
@@ -754,7 +756,7 @@ export function freezePortfolioTransactionEdit(draft: PortfolioTransactionEditDr
     ...(draft.settlementCurrencyId !== undefined ? { settlementCurrencyId: draft.settlementCurrencyId } : {}),
     ...(draft.originalUnitPrice !== undefined ? { originalUnitPrice: draft.originalUnitPrice, originalCurrencyId: draft.originalCurrencyId } : {}),
     ...(quantity ? { quantity: signedNumericString.parse(quantity) } : {}),
-    ...(unitPrice ? { unitPrice: unsignedNumericString.parse(unitPrice) } : {}),
+    ...(unitPrice ? { unitPrice: unitPriceString.parse(unitPrice) } : {}),
     ...(transactionDate ? { transactionDate: freezeNonFutureDate(transactionDate, now) } : {}),
     ...(draft.notes !== undefined ? { notes: draft.notes === null || draft.notes.trim().length === 0 ? null : draft.notes.trim() } : {}),
   }
@@ -780,7 +782,7 @@ export const portfolioTransactionCreateWriteSchema = z.object({
   quantity: unsignedNumericString,
   settlementCurrencyId: positiveSafeId,
   transactionDate: z.iso.datetime(),
-  unitPrice: unsignedNumericString,
+  unitPrice: unitPriceString,
 }).strict()
 export type PortfolioTransactionCreateWrite = z.infer<typeof portfolioTransactionCreateWriteSchema>
 
@@ -812,7 +814,7 @@ export function freezePortfolioTransactionCreate(draft: PortfolioTransactionCrea
     quantity: unsignedNumericString.parse(draft.quantity.trim()),
     settlementCurrencyId: draft.settlementCurrencyId,
     transactionDate: freezeNonFutureDate(draft.transactionDate.trim(), now),
-    unitPrice: unsignedNumericString.parse(draft.unitPrice.trim()),
+    unitPrice: unitPriceString.parse(draft.unitPrice.trim()),
   })
 }
 
@@ -836,6 +838,11 @@ export const portfolioTransactionTypesResponseSchema = z.object({
 export const portfolioTransactionTypesEndpoint = readEndpoint({
   method: 'GET', path: '/v1/portfolio/transaction-types', schema: portfolioTransactionTypesResponseSchema,
 })
+
+/** A buy, a sale and a dividend are paid for; a deposit, a withdrawal and the rest can have a price below zero. */
+export function isPricedFromZero(type: string | null | undefined): boolean {
+  return ['BUY', 'DIVIDEND', 'SELL'].includes(type?.trim().toUpperCase() ?? '')
+}
 
 // The same types as web; a dividend records quantity × dividend per share.
 export function isManuallyCreatableTransactionType(name: string): boolean {
