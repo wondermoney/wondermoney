@@ -27,12 +27,11 @@ for (const width of [390, 700, 1280]) {
       const stack = message.closest<HTMLElement>("[data-sonner-toaster]");
       assert.ok(stack);
       assert.equal(stack.dataset.yPosition, width < 768 ? "top" : "bottom");
-      // Under the 56px header of a full-height form, which holds its Save button.
       if (width < 768) {
         for (const offset of ["--offset-top", "--mobile-offset-top"]) {
           assert.equal(
             stack.style.getPropertyValue(offset),
-            "calc(env(safe-area-inset-top, 0px) + 64px)",
+            "calc(env(safe-area-inset-top, 0px) + var(--toast-top))",
           );
         }
       }
