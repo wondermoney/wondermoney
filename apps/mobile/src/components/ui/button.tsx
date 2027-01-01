@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useWholeWords } from '@/components/ui/use-whole-words'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -105,6 +106,7 @@ export function Button({
   const drawn = quiet ? themeTokens.touchTarget.minimum : size === 'sm' ? themeTokens.size.controlSmall : themeTokens.size.control
   const slop = Math.max(0, (themeTokens.touchTarget.minimum - drawn) / 2)
   const iconOnly = size === 'icon'
+  const whole = useWholeWords(label, 'action', themeTokens.layout.screenPadding * 2 + themeTokens.spacing[4] * 2, loading && !icon)
 
   return (
     <Pressable
@@ -148,7 +150,7 @@ export function Button({
             over a live button is how a form gets submitted twice. An icon-size
             button keeps the label for screen readers only. */}
         {iconOnly ? null : (
-          <Text variant="action" style={[styles.label, { color: surface.label }]}>
+          <Text onTextLayout={whole.onTextLayout} variant="action" style={[styles.label, whole.style, { color: surface.label }]}>
             {label}
           </Text>
         )}

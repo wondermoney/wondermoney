@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useWindowDimensions, type LayoutChangeEvent, type TextStyle } from 'react-native'
+import { useWindowDimensions, type LayoutChangeEvent, type TextLayoutEvent, type TextStyle } from 'react-native'
 
 import { themeTokens } from '@/theme/tokens'
 
-import { linesIn } from './text-width'
+import { linesIn, scaleThatFits } from './text-width'
+import { useUnbroken } from './use-whole-words'
 
 const LINES = 3
-const STEP = 0.05
 
 /**
  * Keeps the words of a header title whole with larger text. The title takes the largest size, up to
@@ -22,24 +22,23 @@ const STEP = 0.05
 export function useTitleFit(title: string, estimate: number, longWordLines = 1): {
   onLayout: (event: LayoutChangeEvent) => void
   larger: boolean
-  text: { style?: TextStyle; numberOfLines?: number }
+  text: { style?: TextStyle; numberOfLines?: number; onTextLayout?: (event: TextLayoutEvent) => void }
 } {
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, width } = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
   const room = measured ?? estimate
   const larger = fontScale > 1
-  const linesAt = (scale: number) => linesIn(title, 'title', room, scale)
-
-  let scale = fontScale
-  while (scale > 1 && linesAt(scale) > LINES) scale = Math.max(1, scale - STEP)
+  // By the screen's width, not the room: a broken word and the measured room are reported together.
+  const { scale, onTextLayout } = useUnbroken(title, 'title', scaleThatFits(title, 'title', room, fontScale, LINES), `${fontScale}|${width}`)
   const { fontSize, lineHeight } = themeTokens.typography.scale.title
   const share = scale / fontScale
   return {
     onLayout: ({ nativeEvent }) => setMeasured(nativeEvent.layout.width),
     larger,
     text: !larger ? {} : {
+      onTextLayout,
       ...(share < 1 ? { style: { fontSize: fontSize * share, lineHeight: lineHeight * share } } : null),
-      ...(linesAt(scale) === Infinity ? { numberOfLines: longWordLines } : null),
+      ...(linesIn(title, 'title', room, scale) === Infinity ? { numberOfLines: longWordLines } : null),
     },
   }
 }

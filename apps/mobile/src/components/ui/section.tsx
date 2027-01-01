@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Card } from '@/components/ui/card'
 import { useFigureRow } from '@/components/ui/figure-row'
 import { Text } from '@/components/ui/text'
+import { useWholeWords } from '@/components/ui/use-whole-words'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -75,9 +76,10 @@ export function Section({
  */
 export function SectionHeading({ title, action, testID }: { title: string; action?: React.ReactNode; testID?: string }) {
   const line = useFigureRow(title, 'metaStrong')
+  const whole = useWholeWords(title, 'metaStrong', themeTokens.layout.screenPadding * 2)
   return (
     <View style={[styles.head, line.row]} testID={testID}>
-      <Text accessibilityRole="header" style={[styles.title, line.row && line.name]} variant="metaStrong">
+      <Text accessibilityRole="header" onTextLayout={whole.onTextLayout} style={[styles.title, line.row && line.name, whole.style]} variant="metaStrong">
         {title}
       </Text>
       {action ? <View style={line.figure}>{action}</View> : null}
