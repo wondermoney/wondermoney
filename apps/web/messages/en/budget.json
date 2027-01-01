@@ -13,6 +13,7 @@
     "invalid": "Enter a positive amount within the limit, using the currency’s decimals.",
     "stale": "The figures changed. Check the updated amounts before trying again.",
     "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
+    "notMoved": "The money wasn’t moved. You can try again.",
     "failed": "Could not confirm the move. Check this month’s plan before trying again."
   },
   "budgetAdjustment": {
