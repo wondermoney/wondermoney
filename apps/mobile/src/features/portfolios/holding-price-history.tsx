@@ -78,7 +78,7 @@ export function HoldingPriceHistory({ financialAssetKey, history, isLoading, isE
       ) : !history ? null : (
         <>
           {currency === null ? <Text tone="muted" variant="meta">{t('holdingPrice.noCurrency')}</Text> : null}
-          {prices.length === 0 ? <Text tone="muted" variant="meta">{t('holdingPrice.empty')}</Text> : (
+          {prices.length < 2 ? <Text tone="muted" variant="meta">{t(prices.length === 0 ? 'holdingPrice.empty' : 'assetDetail.priceChart.empty')}</Text> : (
             <PriceLine
               currency={currency}
               locale={locale}
@@ -90,10 +90,12 @@ export function HoldingPriceHistory({ financialAssetKey, history, isLoading, isE
           {sources.length > 0 ? <Text tone="muted" variant="label">{t('holdingPrice.marketSources', { providers: listNames(sources, locale) })}</Text> : null}
           {manual.length > 0 ? (
             <View>
-              <View style={styles.legend}>
-                <ManualMarker />
-                <Text style={styles.legendText} tone="muted" variant="label">{t('holdingPrice.manualLegend')}</Text>
-              </View>
+              {prices.length < 2 ? null : (
+                <View style={styles.legend}>
+                  <ManualMarker />
+                  <Text style={styles.legendText} tone="muted" variant="label">{t('holdingPrice.manualLegend')}</Text>
+                </View>
+              )}
               {manual.map(({ date, price }, index) => (
                 <View key={date} style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
                   <View style={styles.day}>

@@ -100,3 +100,12 @@ export const isPortfolioTradeAffectedQuery = (queryKey: readonly unknown[], epoc
   || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
   || (queryKey[0] === 'reports' && queryKey[1] === epochId && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
 )
+
+/** What is read from the stored history of the portfolios: their charts, returns and risk, and net worth over time. */
+export const isPortfolioHistoryQuery = (queryKey: readonly unknown[], epochId: number): boolean => queryKey[1] === epochId && (
+  queryKey[0] === 'portfolio-performance'
+  || queryKey[0] === 'portfolio-dashboard'
+  || (queryKey[0] === 'portfolio-analytics' && queryKey[2] === 'metrics')
+  || (queryKey[0] === 'net-worth' && queryKey[2] === 'history')
+  || (queryKey[0] === 'reports' && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
+)

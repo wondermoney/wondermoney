@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -8,7 +8,8 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { HoldingPriceHistory } from './holding-price-history'
 import { holdingPriceHistoryResponseSchema, type HoldingPriceHistoryDto } from './portfolios-contract'
-import { useHoldingPriceHistory } from './use-holding-prices'
+import { aggregatePortfolioDashboardKey, portfolioHoldingsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
+import { HISTORY_REBUILD_MS, useHoldingPriceHistory, useHoldingPriceWrites } from './use-holding-prices'
 
 /* The section and its form with their own hooks; only the network is faked. */
 
@@ -98,6 +99,18 @@ describe("a holding's price history", () => {
     expect(screen.queryByRole('button', { name: 'Set price' })).toBeNull()
   })
 
+  it.each([
+    [[market('2026-06-01', 10)], 'Market prices from EODHD.'],
+    [[manual('2026-06-01', 10)], '$10.00'],
+  ])('has no chart for one day alone', async (prices, shown) => {
+    history = { currency: 'USD', prices }
+    await show()
+    expect(await screen.findByText(shown)).toBeOnTheScreen()
+    expect(screen.getByText('Not enough price history to chart')).toBeOnTheScreen()
+    expect(screen.queryByTestId('asset-price-chart')).toBeNull()
+    expect(screen.queryByText('Manual prices are marked with an outlined dot.')).toBeNull()
+  })
+
   it('reads again after a failed load', async () => {
     mockRead.mockRejectedValueOnce(new ApiError('network'))
     await show()
@@ -141,15 +154,25 @@ describe("the form for a day's price", () => {
     expect(saveButton()).toBeEnabled()
   })
 
-  it('starts over for another day, and says when its price comes from an earlier manual one', async () => {
+  it('keeps what was typed for another day, and says when its price comes from an earlier manual one', async () => {
     days['2026-06-05'] = { currency: 'USD', date: '2026-06-05', override: null, price: 12.5, provider: null, source: 'manual' }
     await show()
     await openForm()
     await fireEvent.changeText(screen.getByLabelText('Price (USD)'), '40')
     await fireEvent.changeText(screen.getByLabelText('Date'), '2026-06-05')
     expect(await screen.findByText('The price on this date comes from an earlier manual price.')).toBeOnTheScreen()
-    expect(screen.getByLabelText('Price (USD)').props.value).toBe('')
+    expect(screen.getByLabelText('Price (USD)').props.value).toBe('40')
     expect(screen.queryByRole('button', { name: 'Remove manual price' })).toBeNull()
+  })
+
+  it('shows what each chosen day holds while nothing was typed', async () => {
+    await show()
+    await openForm()
+    await fireEvent.changeText(screen.getByLabelText('Date'), '2026-06-02')
+    await waitFor(() => expect(screen.getByLabelText('Note (optional)').props.value).toBe('Broker statement'))
+    await fireEvent.changeText(screen.getByLabelText('Date'), '2026-06-03')
+    await ready()
+    expect(screen.getByLabelText('Price (USD)').props.value).toBe('')
   })
 
   it.each(['0', '-3', 'abc', '1000000000001'])('refuses %s as a price', async (typed) => {
@@ -195,6 +218,34 @@ describe("the form for a day's price", () => {
     expect(saveButton()).toBeDisabled()
   })
 
+  it.each([['is gone already', new ApiError('http', 404)], ['was removed but got no answer, tried again', new ApiError('network')]])('closes once a price %s', async (_what, refusal) => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.[1]?.onPress?.())
+    await show()
+    await openForm('Edit, Jun 2, 2026')
+    mockWrite.mockRejectedValueOnce(refusal).mockRejectedValue(new ApiError('http', 404))
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove manual price' }))
+    if (refusal.code === 'network') {
+      expect(await screen.findByText('Could not remove the manual price. Try again.')).toBeOnTheScreen()
+      await ready()
+      await fireEvent.press(screen.getByRole('button', { name: 'Remove manual price' }))
+    }
+    await waitFor(() => expect(screen.queryByTestId('holding-price-form')).toBeNull())
+  })
+
+  it('reads the day again after a save without an answer, and drops the message when the price is there', async () => {
+    await show()
+    await openForm()
+    await fireEvent.changeText(screen.getByLabelText('Price (USD)'), '5')
+    mockWrite.mockImplementationOnce(async () => {
+      days['2026-06-10'] = { currency: 'USD', date: '2026-06-10', override: { note: null, price: 5 }, price: 5, provider: null, source: 'manual' }
+      throw new ApiError('network')
+    })
+    await fireEvent.press(saveButton())
+    expect(await screen.findByRole('button', { name: 'Remove manual price' })).toBeOnTheScreen()
+    await waitFor(() => expect(screen.queryByText('Could not save the price. Try again.')).toBeNull())
+    expect(screen.getByLabelText('Price (USD)').props.value).toBe('5')
+  })
+
   it('asks before it throws away a typed price', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
     await show()
@@ -203,5 +254,39 @@ describe("the form for a day's price", () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }))
     expect(alert).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('holding-price-form')).toBeOnTheScreen()
+  })
+})
+
+describe('what is read from the stored history, which the worker rebuilds after the answer', () => {
+  it.each(['save', 'remove'] as const)('is read again later after a %s, and once more on the next visit', async (write) => {
+    client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+    const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const read = jest.fn().mockResolvedValue({})
+    const chart = portfolioPerformanceKey(8, 3, 'YTD')
+    const away = [aggregatePortfolioDashboardKey(8), portfolioMetricsKey(8, 'YTD'), ['net-worth', 8, 'history', 12], ['reports', 8, 'net-worth-history', 'x'], ['reports', 8, 'portfolio-performance', 'x']]
+    const elsewhere = [portfolioPerformanceKey(9, 3, 'YTD'), ['transactions', 8]]
+    for (const key of [chart, portfolioHoldingsKey(8, 3), ...away, ...elsewhere]) client.setQueryData(key, {})
+    const stop = new QueryObserver(client, { queryKey: chart, queryFn: read, staleTime: Infinity }).subscribe(() => {})
+    const hook = await renderHook(() => useHoldingPriceWrites(9), { wrapper })
+    jest.useFakeTimers()
+    try {
+      await act(async () => {
+        if (write === 'save') await hook.result.current.save.mutateAsync({ date: '2026-06-10', value: { currency: 'USD', price: 5 } })
+        else await hook.result.current.remove.mutateAsync('2026-06-10')
+      })
+      expect(read).toHaveBeenCalledTimes(1)
+      // Someone opens these before the worker is done: that answer is not the last word.
+      for (const key of [portfolioHoldingsKey(8, 3), ...away]) client.setQueryData(key, {})
+      await act(async () => { await jest.advanceTimersByTimeAsync(HISTORY_REBUILD_MS) })
+      expect(read).toHaveBeenCalledTimes(2)
+      const outOfDate = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated
+      expect([chart, ...away].map(outOfDate)).toEqual([chart, ...away].map(() => true))
+      // The holdings are valued when they are read, so the first answer was already right.
+      expect([portfolioHoldingsKey(8, 3), ...elsewhere].map(outOfDate)).toEqual([false, false, false])
+    } finally {
+      jest.useRealTimers()
+      stop()
+      await hook.unmount()
+    }
   })
 })

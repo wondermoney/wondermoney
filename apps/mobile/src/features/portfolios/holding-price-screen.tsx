@@ -42,7 +42,7 @@ export type HoldingPriceScreenProps = Readonly<{
 
 /**
  * Sets, changes or removes the household's price for a day, as web's form does. Choosing a day reads
- * what it holds, and nothing is saved over a day that hasn't been read.
+ * what it holds, shown until something is typed, and nothing is saved over a day that hasn't been read.
  */
 export function HoldingPriceScreen({ financialAssetKey, currency, initialDate, savedPrices, locale, onClose }: HoldingPriceScreenProps) {
   const { t } = useTranslation()
@@ -67,13 +67,13 @@ export function HoldingPriceScreen({ financialAssetKey, currency, initialDate, s
   const value = holdingPriceWriteSchema.safeParse({ currency, note: note.trim() || undefined, price: parseNumberInput(price, locale) })
   const busy = save.isPending || remove.isPending
   const canSave = dayReady && value.success && !demoBlocked && !busy
+  // After a lost answer the day is read again: it may say that the change is there.
+  const isDone = dayReady && (failure === 'remove' ? !editing : failure === 'save' && value.success && override?.price === value.data.price && savedNote === note.trim())
   const close = useDiscardOnClose({ dirty: price !== savedPriceText || note !== savedNote, busy, onClose })
 
   const chooseDate = (next: string | null) => {
     setFailure(null)
     setDate(next ?? '')
-    setPriceDraft(null)
-    setNoteDraft(null)
   }
 
   const refused = (error: unknown, step: 'save' | 'remove') => {
@@ -126,7 +126,7 @@ export function HoldingPriceScreen({ financialAssetKey, currency, initialDate, s
         />
         <FormScrollView contentContainerStyle={styles.content}>
           <Text tone="muted" variant="meta">{t('holdingPrice.description', { currency })}</Text>
-          {failure ? <Notice key={turn} scrollIntoView message={t(`holdingPrice.failures.${failure}`)} tone="destructive" /> : null}
+          {failure && !isDone ? <Notice key={turn} scrollIntoView message={t(`holdingPrice.failures.${failure}`)} tone="destructive" /> : null}
           <FormGroup>
             <DateField
               appearance="row"
