@@ -145,6 +145,7 @@ describe("public acquisition offer", () => {
 			"lp.compareFinary.rows.investments",
 			"lp.compareSure.chooseThem1",
 			"lp.compareWalletBudgetbakers.verdict",
+			"lp.bestBudgetingApps.apps.compareToshl.price",
 		]) expect(isCompetitorCell(key), key).toBe(true)
 		for (const key of [
 			"lp.comparison.rows.price.wonderMoney",
@@ -154,6 +155,9 @@ describe("public acquisition offer", () => {
 			"lp.compareLunchMoney.metaDescription",
 			"lp.pricing.trial",
 			"lp.compareLunchMoney",
+			"lp.bestBudgetingApps.apps.compareToshl.bestFor",
+			"lp.bestBudgetingApps.apps.compareToshl.skipIf",
+			"lp.bestBudgetingApps.apps.wonderMoney.price",
 		]) expect(isCompetitorCell(key), key).toBe(false)
 
 		const catalogue = {

@@ -11712,7 +11712,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "compareToshl": {
           "bestFor": "Dinheiro em muitas moedas: cerca de 200, a taxas atualizadas de hora a hora ou a uma definida por ti, com orçamentos para quase qualquer período. O plano Medici liga bancos de mais de 30 países europeus sem nada para registar.",
           "skipIf": "Queres mais de duas contas ou dois orçamentos, ou ligação ao banco, sem subscrição, ou um login separado para cada pessoa: no Toshl todos usam o mesmo.",
-          "price": "Grátis para duas contas e dois orçamentos. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano, e o Medici, que tem a ligação ao banco, 4,99 USD ou 39,99 USD; os preços dependem do país"
+          "price": "Grátis para duas contas e dois orçamentos. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano, e o Medici, que tem a ligação ao banco, 4,99 USD ou 39,99 USD. Na App Store portuguesa, custam 2,99 € e 4,99 € por mês; os preços dependem do país"
         },
         "compareSpendee": {
           "bestFor": "Carteiras em moedas diferentes com um só total, a tua própria taxa de câmbio numa compra, e um orçamento que mostra quanto ainda podes gastar por dia. O Premium liga bancos de 31 países europeus sem nada para registar antes.",
@@ -11970,7 +11970,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "heroTitle": "WonderMoney vs Toshl",
       "heroSubtitle": "O Toshl é uma app de orçamento para telemóvel e web, que existe desde 2010. O plano grátis chega para duas contas, e a ligação ao banco vem com o plano mais caro. O WonderMoney é grátis e de código aberto, com os teus investimentos ao lado do orçamento. Quantas moedas usas, e quanto pagarias por uma ligação ao banco sem nada para registar, decidem quase tudo nesta comparação.",
       "rows": {
-        "price": "Grátis para duas contas e dois orçamentos, com movimentos adicionados à mão ou a partir de um ficheiro. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano e junta contas e orçamentos ilimitados, movimentos repetidos, gráficos de planeamento, fotos de recibos e exportação em PDF e Excel. O Medici custa 4,99 USD por mês ou 39,99 USD por ano e junta a ligação ao banco. Os preços dependem do país. Os dois planos começam com um período de teste grátis de 30 dias, que pede os teus dados de pagamento",
+        "price": "Grátis para duas contas e dois orçamentos, com movimentos adicionados à mão ou a partir de um ficheiro. Nos EUA, o Pro custa 2,99 USD por mês ou 19,99 USD por ano e junta contas e orçamentos ilimitados, movimentos repetidos, gráficos de planeamento, fotos de recibos e exportação em PDF e Excel. O Medici custa 4,99 USD por mês ou 39,99 USD por ano e junta a ligação ao banco. Na App Store portuguesa, custam 2,99 € e 4,99 € por mês. Os preços dependem do país. Os dois planos começam com um período de teste grátis de 30 dias, que pede os teus dados de pagamento",
         "openSource": "Não",
         "since": "Desde abril de 2010, criado por uma equipa na Eslovénia; feito pela Toshl Inc., uma empresa dos EUA cuja subsidiária eslovena presta as ligações a bancos na União Europeia",
         "hosting": "Só no serviço do próprio Toshl",
@@ -12016,7 +12016,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "importExport": "Importa ficheiros CSV, Excel, TSV e ODS para uma carteira de dinheiro, na app web, em todos os planos. Exporta CSV dos últimos 30, 90 ou 365 dias no plano grátis; o Excel e o histórico completo precisam do Plus ou do Premium",
         "api": "Nenhuma indicada"
       },
-      "chooseThem1": "Queres um orçamento simples que te diga quanto ainda podes gastar hoje, com pagamentos com Apple Pay (no iOS 27) e Google Wallet que se registam sozinhos, e registar o dinheiro à mão serve-te bem",
+      "chooseThem1": "Queres um orçamento simples que te diga quanto ainda podes gastar hoje, com pagamentos com Apple Pay (no iOS 27) e Google Wallet que se registam sozinhos, e registar o resto à mão serve-te bem",
       "chooseThem2": "Queres ligação ao banco sem registar nada antes, nos EUA, no Canadá ou num de 31 países europeus, e o Premium compensa para ti",
       "chooseThem3": "Queres adicionar despesas a partir de um Apple Watch, ou usar a app numa das 21 línguas que ela tem e o WonderMoney não, como polaco, checo ou neerlandês",
       "chooseUs1": "Preferes não pagar pela ligação ao banco, nem por mais de uma carteira ou de um orçamento: o WonderMoney é grátis em wonder.money e no teu próprio servidor, sem plano pago",

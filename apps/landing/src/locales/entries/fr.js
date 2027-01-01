@@ -11710,7 +11710,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "compareToshl": {
           "bestFor": "L'argent en de nombreuses devises : environ 200, à des taux actualisés toutes les heures ou à un taux que vous fixez, avec des budgets sur presque n'importe quelle période. Son offre Medici connecte des banques de plus de 30 pays européens sans rien à enregistrer.",
           "skipIf": "Vous voulez plus de deux comptes ou deux budgets, ou la connexion bancaire, sans abonnement, ou un identifiant distinct pour chaque personne : dans Toshl, tout le monde utilise le même.",
-          "price": "Gratuit pour deux comptes et deux budgets. Aux États-Unis, Pro coûte 2,99 USD par mois ou 19,99 USD par an, et Medici, qui a la connexion bancaire, 4,99 USD ou 39,99 USD ; les prix dépendent du pays"
+          "price": "Gratuit pour deux comptes et deux budgets. Aux États-Unis, Pro coûte 2,99 USD par mois ou 19,99 USD par an, et Medici, qui a la connexion bancaire, 4,99 USD ou 39,99 USD. Sur l'App Store portugais, ils coûtent 2,99 € et 4,99 € par mois ; les prix dépendent du pays"
         },
         "compareSpendee": {
           "bestFor": "Des portefeuilles en plusieurs devises avec un seul total, votre propre taux de change pour un achat, et un budget qui montre ce qu'il vous reste à dépenser chaque jour. Premium connecte des banques de 31 pays européens sans rien à enregistrer au préalable.",
@@ -11968,7 +11968,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "heroTitle": "WonderMoney vs Toshl",
       "heroSubtitle": "Toshl est une appli de budget pour le téléphone et le web, qui existe depuis 2010. Son offre gratuite couvre deux comptes, et la connexion bancaire vient avec l'offre la plus chère. WonderMoney est gratuit et open source, avec vos investissements à côté du budget. Le nombre de devises que vous utilisez, et ce que vous paieriez pour une connexion bancaire sans rien à enregistrer, décident de l'essentiel de cette comparaison.",
       "rows": {
-        "price": "Gratuit pour deux comptes et deux budgets, avec des opérations ajoutées à la main ou depuis un fichier. Aux États-Unis, Pro coûte 2,99 USD par mois ou 19,99 USD par an et ajoute les comptes et budgets illimités, les opérations répétées, les graphiques de planification, les photos de reçus et l'export PDF et Excel. Medici coûte 4,99 USD par mois ou 39,99 USD par an et ajoute la connexion bancaire. Les prix dépendent du pays. Les deux offres commencent par une période d'essai gratuite de 30 jours, qui demande vos informations de paiement",
+        "price": "Gratuit pour deux comptes et deux budgets, avec des opérations ajoutées à la main ou depuis un fichier. Aux États-Unis, Pro coûte 2,99 USD par mois ou 19,99 USD par an et ajoute les comptes et budgets illimités, les opérations répétées, les graphiques de planification, les photos de reçus et l'export PDF et Excel. Medici coûte 4,99 USD par mois ou 39,99 USD par an et ajoute la connexion bancaire. Sur l'App Store portugais, ils coûtent 2,99 € et 4,99 € par mois. Les prix dépendent du pays. Les deux offres commencent par une période d'essai gratuite de 30 jours, qui demande vos informations de paiement",
         "openSource": "Non",
         "since": "Depuis avril 2010, lancé par une équipe en Slovénie ; édité par Toshl Inc., une entreprise américaine dont la filiale slovène fournit les connexions bancaires dans l'Union européenne",
         "hosting": "Uniquement le service de Toshl",
@@ -12014,7 +12014,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "importExport": "Importe des fichiers CSV, Excel, TSV et ODS dans un portefeuille d'espèces, dans l'appli web, avec toutes les offres. Exporte en CSV les 30, 90 ou 365 derniers jours avec l'offre gratuite ; Excel et l'historique complet demandent Plus ou Premium",
         "api": "Aucune mentionnée"
       },
-      "chooseThem1": "Vous voulez un budget simple qui vous dit ce que vous pouvez encore dépenser aujourd'hui, avec des paiements Apple Pay (sur iOS 27) et Google Wallet qui s'enregistrent tout seuls, et noter les espèces à la main vous convient",
+      "chooseThem1": "Vous voulez un budget simple qui vous dit ce que vous pouvez encore dépenser aujourd'hui, avec des paiements Apple Pay (sur iOS 27) et Google Wallet qui s'enregistrent tout seuls, et noter le reste à la main vous convient",
       "chooseThem2": "Vous voulez la connexion bancaire sans rien enregistrer au préalable, aux États-Unis, au Canada ou dans l'un de 31 pays européens, et Premium en vaut la peine pour vous",
       "chooseThem3": "Vous voulez ajouter des dépenses depuis une Apple Watch, ou utiliser l'appli dans l'une des 21 langues qu'elle a et que WonderMoney n'a pas, comme le polonais, le tchèque ou le néerlandais",
       "chooseUs1": "Vous préférez ne pas payer pour la connexion bancaire, ni pour plus d'un portefeuille ou d'un budget : WonderMoney est gratuit sur wonder.money et sur votre propre serveur, sans offre payante",

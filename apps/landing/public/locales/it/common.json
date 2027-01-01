@@ -11708,7 +11708,7 @@
         "compareToshl": {
           "bestFor": "Soldi in molte valute: circa 200, a tassi aggiornati ogni ora o a uno che imposti tu, con budget per quasi qualsiasi periodo. Il piano Medici collega banche di più di 30 paesi europei senza nulla da registrare.",
           "skipIf": "Vuoi più di due conti o due budget, o il collegamento bancario, senza abbonamento, o un accesso separato per ogni persona: in Toshl tutti usano lo stesso.",
-          "price": "Gratis per due conti e due budget. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno, e Medici, che ha il collegamento bancario, 4,99 USD o 39,99 USD; i prezzi dipendono dal paese"
+          "price": "Gratis per due conti e due budget. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno, e Medici, che ha il collegamento bancario, 4,99 USD o 39,99 USD. Nell'App Store portoghese costano 2,99 € e 4,99 € al mese; i prezzi dipendono dal paese"
         },
         "compareSpendee": {
           "bestFor": "Portafogli in valute diverse con un solo totale, un tuo tasso di cambio per un acquisto, e un budget che mostra quanto ti resta da spendere ogni giorno. Premium collega banche di 31 paesi europei senza nulla da registrare prima.",
@@ -11966,7 +11966,7 @@
       "heroTitle": "WonderMoney vs Toshl",
       "heroSubtitle": "Toshl è un'app per il budget per smartphone e web, che esiste dal 2010. Il piano gratis copre due conti, e il collegamento bancario arriva con il piano più caro. WonderMoney è gratis e open source, con i tuoi investimenti accanto al budget. Quante valute usi, e quanto pagheresti per un collegamento bancario senza nulla da registrare, decidono quasi tutto in questo confronto.",
       "rows": {
-        "price": "Gratis per due conti e due budget, con movimenti aggiunti a mano o da un file. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno e aggiunge conti e budget illimitati, movimenti ripetuti, grafici di pianificazione, foto degli scontrini ed esportazione in PDF ed Excel. Medici costa 4,99 USD al mese o 39,99 USD all'anno e aggiunge il collegamento bancario. I prezzi dipendono dal paese. Entrambi i piani iniziano con un periodo di prova gratuito di 30 giorni, che chiede i tuoi dati di pagamento",
+        "price": "Gratis per due conti e due budget, con movimenti aggiunti a mano o da un file. Negli Stati Uniti, Pro costa 2,99 USD al mese o 19,99 USD all'anno e aggiunge conti e budget illimitati, movimenti ripetuti, grafici di pianificazione, foto degli scontrini ed esportazione in PDF ed Excel. Medici costa 4,99 USD al mese o 39,99 USD all'anno e aggiunge il collegamento bancario. Nell'App Store portoghese costano 2,99 € e 4,99 € al mese. I prezzi dipendono dal paese. Entrambi i piani iniziano con un periodo di prova gratuito di 30 giorni, che chiede i tuoi dati di pagamento",
         "openSource": "No",
         "since": "Da aprile 2010, avviato da un team in Slovenia; prodotto da Toshl Inc., un'azienda statunitense la cui controllata slovena fornisce i collegamenti bancari nell'Unione europea",
         "hosting": "Solo sul servizio di Toshl",
@@ -12012,7 +12012,7 @@
         "importExport": "Importa file CSV, Excel, TSV e ODS in un portafoglio contanti, nell'app web, con ogni piano. Esporta in CSV gli ultimi 30, 90 o 365 giorni con il piano gratis; Excel e lo storico completo richiedono Plus o Premium",
         "api": "Nessuna indicata"
       },
-      "chooseThem1": "Vuoi un budget semplice che ti dica quanto puoi ancora spendere oggi, con pagamenti Apple Pay (su iOS 27) e Google Wallet che si registrano da soli, e ti va bene inserire i contanti a mano",
+      "chooseThem1": "Vuoi un budget semplice che ti dica quanto puoi ancora spendere oggi, con pagamenti Apple Pay (su iOS 27) e Google Wallet che si registrano da soli, e ti va bene inserire il resto a mano",
       "chooseThem2": "Vuoi il collegamento bancario senza registrare nulla prima, negli Stati Uniti, in Canada o in uno di 31 paesi europei, e Premium per te vale la spesa",
       "chooseThem3": "Vuoi aggiungere spese da un Apple Watch, o usare l'app in una delle 21 lingue che ha e WonderMoney no, come polacco, ceco o olandese",
       "chooseUs1": "Preferisci non pagare per il collegamento bancario, né per più di un portafoglio o di un budget: WonderMoney è gratis su wonder.money e sul tuo server, senza piani a pagamento",

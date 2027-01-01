@@ -11710,7 +11710,7 @@ self.__WM_TRANSLATIONS__.en = {
         "compareToshl": {
           "bestFor": "Money in many currencies: about 200, at rates updated every hour or one you set yourself, with budgets for almost any period. Its Medici plan connects banks in more than 30 European countries with nothing to register.",
           "skipIf": "You want more than two accounts or two budgets, or bank sync, without a subscription, or a separate login for each person: in Toshl everyone uses the same one.",
-          "price": "Free for two accounts and two budgets. In the US, Pro costs US$2.99 a month or US$19.99 a year, and Medici, which has bank sync, US$4.99 or US$39.99; prices depend on the country"
+          "price": "Free for two accounts and two budgets. In the US, Pro costs US$2.99 a month or US$19.99 a year, and Medici, which has bank sync, US$4.99 or US$39.99. In the Portuguese App Store they cost €2.99 and €4.99 a month; prices depend on the country"
         },
         "compareSpendee": {
           "bestFor": "Wallets in different currencies with one total, your own exchange rate for a purchase, and a budget that shows what's left to spend each day. Premium connects banks in 31 European countries with nothing to register first.",
@@ -11968,7 +11968,7 @@ self.__WM_TRANSLATIONS__.en = {
       "heroTitle": "WonderMoney vs Toshl",
       "heroSubtitle": "Toshl is a budgeting app for phones and the web, around since 2010. Its free plan covers two accounts, and bank sync comes with its dearest plan. WonderMoney is free and open source, with your investments beside your budget. How many currencies you use, and what you'd pay for bank sync with nothing to register, decide most of this comparison.",
       "rows": {
-        "price": "Free for two accounts and two budgets, with entries added by hand or from a file. In the US, Pro costs US$2.99 a month or US$19.99 a year and adds unlimited accounts and budgets, repeating entries, planning graphs, receipt photos and exports to PDF and Excel. Medici costs US$4.99 a month or US$39.99 a year and adds bank sync. Prices depend on the country. Both plans start with a 30-day free trial that asks for your payment details",
+        "price": "Free for two accounts and two budgets, with entries added by hand or from a file. In the US, Pro costs US$2.99 a month or US$19.99 a year and adds unlimited accounts and budgets, repeating entries, planning graphs, receipt photos and exports to PDF and Excel. Medici costs US$4.99 a month or US$39.99 a year and adds bank sync. In the Portuguese App Store they cost €2.99 and €4.99 a month. Prices depend on the country. Both plans start with a 30-day free trial that asks for your payment details",
         "openSource": "No",
         "since": "Since April 2010, started by a team in Slovenia; made by Toshl Inc., a US company whose Slovenian subsidiary provides the bank connections in the European Union",
         "hosting": "Toshl's own service only",
@@ -12014,7 +12014,7 @@ self.__WM_TRANSLATIONS__.en = {
         "importExport": "Imports CSV, Excel, TSV and ODS files into a cash wallet, in the web app, on every plan. Exports CSV of the last 30, 90 or 365 days on the free plan; Excel and your full history need Plus or Premium",
         "api": "None listed"
       },
-      "chooseThem1": "You want one simple budget that tells you what you can still spend today, with Apple Pay payments (on iOS 27) and Google Wallet payments that log themselves, and entering cash by hand suits you",
+      "chooseThem1": "You want one simple budget that tells you what you can still spend today, with Apple Pay payments (on iOS 27) and Google Wallet payments that log themselves, and entering the rest by hand suits you",
       "chooseThem2": "You want bank sync with nothing to register first, in the US, Canada or one of 31 European countries, and Premium is worth it to you",
       "chooseThem3": "You want to add expenses from an Apple Watch, or use the app in one of the 21 languages it has and WonderMoney doesn't, such as Polish, Czech or Dutch",
       "chooseUs1": "You'd rather not pay for bank sync, or for more than one wallet or one budget: WonderMoney is free at wonder.money and on your own server, with no paid tier",
