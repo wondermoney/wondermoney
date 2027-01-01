@@ -513,15 +513,16 @@ async function applyTransactionUpdate(
   }
   if (updatedAmount !== undefined) await assertRepaymentsStayCovered(em, transaction, tenantKey, updatedAmount);
   const reply = { amount: pairedEntryAmount, answer: pairedEntry, asks: asksAboutEntry, question: pairedEntryQuestion };
-  const ends = lockedEdit !== null && updatedAmount !== undefined && !retypes
+  // The type the row already has, sent along with the amount, changes nothing.
+  const newType = transactionType === transaction.transactionTypeKey?.name ? undefined : transactionType;
+  const ends = lockedEdit !== null && updatedAmount !== undefined && newType === undefined && !transferIncoming
     && await endsTransfer(em, transaction, { before: amountBefore, now: { ...paymentAmountOf(transaction), amount: updatedAmount } }, actor, reply);
-  const typeName = ends ? 'PAYMENT' : transactionType;
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (retypes || ends) {
     // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
     // hidden destination writes the row directly, and must not stand without the type and audit entry.
     const retype = async (tx: EntityManager) => {
-      const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName });
+      const outcome = await retypeTransaction(tx, { actor: user, tenant, transaction, ...(ends ? { endsTransfer: true } : { destination: transferDestination, typeName: newType }) });
       if (transaction.manualTransferRole && (outcome.typeChanged || outcome.destinationChanged)) {
         const remove = await detachManualPair(tx, actor, transaction, pairedEntry === 'update' ? undefined : pairedEntry);
         // Matching waits for the rest of the edit: the payment, unlinked for now, could pair elsewhere.

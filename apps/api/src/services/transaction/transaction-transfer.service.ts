@@ -56,6 +56,11 @@ export interface RetypeInput {
   actor: Appuser;
   /** Undefined: leave as it is. Null: clear it. */
   destination?: null | TransferDestinationInput;
+  /**
+   * The row is an outgoing transfer whose new amount ends it, and goes back to a payment. No amount or
+   * direction is checked: depending on the edit the row may hold the new amount already, or an earlier 0.
+   */
+  endsTransfer?: boolean;
   tenant: Tenant;
   /** The loaded row, with `accountKey`, `transactionTypeKey` and {@link TRANSFER_DESTINATION_POPULATE} populated. */
   transaction: Transaction;
@@ -80,9 +85,9 @@ export interface RetypeResult {
 export async function retypeTransaction(em: EntityManager, input: RetypeInput): Promise<RetypeResult> {
   const { actor, tenant, transaction } = input;
   const currentType = transaction.transactionTypeKey?.name ?? null;
-  const nextType = input.typeName ?? currentType;
+  const nextType = input.endsTransfer ? 'PAYMENT' : input.typeName ?? currentType;
 
-  if (input.typeName !== undefined) {
+  if (!input.endsTransfer && input.typeName !== undefined) {
     const amount = transaction.settlementAmount ?? 0;
     if (amount === 0) throw new BadRequestError('A transaction with no amount cannot be re-typed');
     const allowed = amount < 0 ? ['PAYMENT', 'TRANSFER_OUT'] : ['DEPOSIT', 'TRANSFER_IN'];

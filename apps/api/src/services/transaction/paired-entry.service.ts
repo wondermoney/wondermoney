@@ -188,7 +188,8 @@ export async function followOrAsk(em: EntityManager, payment: Transaction, befor
   if (answer === undefined || reply.question !== id || !answers.includes(answer)) {
     throw new ConflictError('What should happen to the added transaction?', ERROR_CODE.TRANSFER_DECISION_REQUIRED, await detailsOf(moved, account, { answers, id, reason }));
   }
-  // The pair is over. For a new amount the edit has undone the transfer by now (`endsTransfer`): only a new date gets here.
+  // The pair is over. For a new amount the edit has undone the transfer by now (`endsTransfer`). Left are a new
+  // date that works the amount out to 0, and a request that also pairs the payment again, which is refused next.
   if (reason === 'transfer_ends') return detachManualPair(em, actor, payment, answer === 'delete' ? 'delete' : 'keep');
   if (answer === 'update') await updateEntry(moved, account, actor.appuserKey, reply.amount);
   await em.flush();
@@ -197,9 +198,9 @@ export async function followOrAsk(em: EntityManager, payment: Transaction, befor
 
 /**
  * Whether the person answered that the amount `now`, none or money in, ends the transfer. Read before the
- * amount is written: the edit then first undoes the transfer, as "not a transfer" does. The payment and its
- * history are so the same as after undoing any transfer and changing its amount in one save, and tell a member
- * who can't see the entry's account nothing about it. An outdated answer is left to {@link followOrAsk}.
+ * amount is written: the edit then first undoes the transfer, as "not a transfer" does. That leaves the same
+ * payment and history as undoing any transfer and changing its amount in one save, so a member who can't see
+ * the entry's account learns nothing about it. An outdated answer is left to {@link followOrAsk}.
  */
 export async function endsTransfer(em: EntityManager, payment: Transaction, { before, now }: { before: PaymentAmount; now: PaymentAmount }, actor: AccountActor, { answer, question }: EntryReply): Promise<boolean> {
   if (now.amount === null || now.amount < 0 || answer === undefined || question === undefined) return false;
