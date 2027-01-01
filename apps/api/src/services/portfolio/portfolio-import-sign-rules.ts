@@ -2,6 +2,14 @@ import type { PortfolioColumnMapping, PortfolioColumnMappingTransformations, Por
 import { nonTradeRowSkip } from './portfolio-csv-column-mapping.utils';
 
 type Cell = number | string | undefined;
+type Direction = 'BUY' | 'SELL';
+
+interface DirectionMapping {
+  columnMapping: PortfolioColumnMapping;
+  derivedValues?: PortfolioImportDerivedValues;
+  fixedValues?: PortfolioImportFixedValues;
+  transformations: PortfolioColumnMappingTransformations;
+}
 
 /** The type of trade a broker's label names; undefined for any other label. */
 export function labelledTransactionType(label: string | undefined): 'BUY' | 'DIVIDEND' | 'SELL' | undefined {
@@ -11,6 +19,29 @@ export function labelledTransactionType(label: string | undefined): 'BUY' | 'DIV
   if (normalized === 'SELL' || normalized === 'S' || normalized === 'SALE' || normalized === 'MARKET SELL' || normalized === 'LIMIT SELL') return 'SELL';
   if (normalized === 'DIVIDEND' || normalized === 'DIV' || normalized === 'CASH DIVIDEND' || normalized === 'DIVIDEND (ORDINARY)' || normalized === 'DIVIDEND (RETURN OF CAPITAL)') return 'DIVIDEND';
   return undefined;
+}
+
+/** The mapping without what decides its direction, apart from a column: the person is asked for it. */
+export function withoutChosenDirection<Mapping extends Partial<DirectionMapping>>(mapping: Mapping): Mapping {
+  return {
+    ...mapping,
+    derivedValues: { ...mapping.derivedValues, transactionType: undefined },
+    fixedValues: { ...mapping.fixedValues, transactionType: undefined },
+    transformations: { ...mapping.transformations, negativeAmountMeansBuy: undefined, quantitySignIndicatesDirection: undefined },
+  };
+}
+
+/**
+ * Whether the file contradicts the sign its directions are read from: that column never changes
+ * sign while the other one does, so every trade would get one direction. A file with one sign in
+ * each, as a month with a single sale, contradicts nothing.
+ */
+export function contradictsDerivedDirection(rows: Record<string, Cell>[], mapping: DirectionMapping): boolean {
+  const derived = mapping.fixedValues?.transactionType ? undefined : mapping.derivedValues?.transactionType;
+  const directions = derived && tradeDirections(rows, mapping.columnMapping);
+  if (!directions) return false;
+  const [own, other] = derived === 'quantitySign' ? [directions.byQuantity, directions.byTotal] : [directions.byTotal, directions.byQuantity];
+  return own.length < 2 && other.length === 2;
 }
 
 /**
@@ -23,29 +54,15 @@ export function labelledTransactionType(label: string | undefined): 'BUY' | 'DIV
  * it is signed at all: then the other column must have one sign too, and say the same direction.
  * With no other sign to compare, a minus is taken as written and a plus is not.
  */
-export function withoutUnsupportedSignRules(rows: Record<string, Cell>[], mapping: { columnMapping: PortfolioColumnMapping; derivedValues?: PortfolioImportDerivedValues; fixedValues?: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }): PortfolioColumnMappingTransformations {
+export function withoutUnsupportedSignRules(rows: Record<string, Cell>[], mapping: DirectionMapping): PortfolioColumnMappingTransformations {
   const { negativeAmountMeansBuy, quantitySignIndicatesDirection, ...rest } = mapping.transformations;
   if (!negativeAmountMeansBuy && !quantitySignIndicatesDirection) return mapping.transformations;
   if (mapping.fixedValues?.transactionType || mapping.derivedValues?.transactionType) return mapping.transformations;
+  const directions = tradeDirections(rows, mapping.columnMapping);
+  if (!directions) return mapping.transformations;
 
-  const cell = (row: Record<string, Cell>, field: keyof PortfolioColumnMapping) => mapping.columnMapping[field] ? row[mapping.columnMapping[field]] : undefined;
-  const labelOf = (row: Record<string, Cell>) => cell(row, 'transactionType')?.toString().trim() ?? '';
-  const isFilled = (row: Record<string, Cell>, field: keyof PortfolioColumnMapping) => Boolean(cell(row, field)?.toString().trim());
-  const trades = rows.filter((row) => {
-    const label = labelOf(row);
-    const isTradeLabel = !label || (!nonTradeRowSkip(label, { movesShares: true }) && ['BUY', 'SELL'].includes(labelledTransactionType(label) ?? ''));
-    return isTradeLabel && signOf(cell(row, 'quantity')) !== 0 && isFilled(row, 'transactionDate') && (isFilled(row, 'isin') || isFilled(row, 'ticker') || isFilled(row, 'assetName'));
-  });
-  // Every trade names its own direction, or there is none to read.
-  if (trades.every((row) => labelOf(row))) return mapping.transformations;
-
-  const directions = (field: 'quantity' | 'totalAmount', minus: 'BUY' | 'SELL') => {
-    const signs = new Set(trades.map((row) => signOf(cell(row, field))).filter((sign) => sign !== 0));
-    return [...signs].map((sign) => (sign < 0) === (minus === 'BUY') ? 'BUY' : 'SELL');
-  };
-  const byQuantity = directions('quantity', 'SELL');
-  const byTotal = directions('totalAmount', 'BUY');
-  const isSupported = (own: string[], other: string[], minus: 'BUY' | 'SELL') =>
+  const { byQuantity, byTotal } = directions;
+  const isSupported = (own: Direction[], other: Direction[], minus: Direction) =>
     own.length === 2 || (own.length === 1 && (other.length === 0 ? own[0] === minus : other.length === 1 && own[0] === other[0]));
 
   return {
@@ -53,6 +70,25 @@ export function withoutUnsupportedSignRules(rows: Record<string, Cell>[], mappin
     ...(negativeAmountMeansBuy && isSupported(byTotal, byQuantity, 'BUY') ? { negativeAmountMeansBuy } : {}),
     ...(quantitySignIndicatesDirection && isSupported(byQuantity, byTotal, 'SELL') ? { quantitySignIndicatesDirection } : {}),
   };
+}
+
+/** The directions the signs of the file's trades give, by column; undefined when every trade names its own. */
+function tradeDirections(rows: Record<string, Cell>[], columnMapping: PortfolioColumnMapping): undefined | { byQuantity: Direction[]; byTotal: Direction[] } {
+  const cell = (row: Record<string, Cell>, field: keyof PortfolioColumnMapping) => columnMapping[field] ? row[columnMapping[field]] : undefined;
+  const labelOf = (row: Record<string, Cell>) => cell(row, 'transactionType')?.toString().trim() ?? '';
+  const isFilled = (row: Record<string, Cell>, field: keyof PortfolioColumnMapping) => Boolean(cell(row, field)?.toString().trim());
+  const trades = rows.filter((row) => {
+    const label = labelOf(row);
+    const isTradeLabel = !label || (!nonTradeRowSkip(label, { movesShares: true }) && ['BUY', 'SELL'].includes(labelledTransactionType(label) ?? ''));
+    return isTradeLabel && signOf(cell(row, 'quantity')) !== 0 && isFilled(row, 'transactionDate') && (isFilled(row, 'isin') || isFilled(row, 'ticker') || isFilled(row, 'assetName'));
+  });
+  if (trades.every((row) => labelOf(row))) return undefined;
+
+  const directions = (field: 'quantity' | 'totalAmount', minus: Direction) => {
+    const signs = new Set(trades.map((row) => signOf(cell(row, field))).filter((sign) => sign !== 0));
+    return [...signs].map((sign): Direction => (sign < 0) === (minus === 'BUY') ? 'BUY' : 'SELL');
+  };
+  return { byQuantity: directions('quantity', 'SELL'), byTotal: directions('totalAmount', 'BUY') };
 }
 
 /** A number cell's sign whatever its separators: a minus before or after it, or brackets. Empty and zero cells have none. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { withoutUnsupportedSignRules } from '../portfolio-import-sign-rules';
+import { contradictsDerivedDirection, withoutUnsupportedSignRules } from '../portfolio-import-sign-rules';
 
 describe('a suggested sign rule against the file', () => {
   const columnMapping = { currency: 'Currency', quantity: 'Quantity', ticker: 'Symbol', totalAmount: 'Total', transactionDate: 'Date' };
@@ -56,6 +56,26 @@ describe('a suggested sign rule against the file', () => {
 
     expect(kept(file(['10', '-1000'], ['4', '480']), unmapped)).toEqual([]);
     expect(kept(file(['10', ''], ['-4', '']), unmapped)).toEqual(['quantity']);
+  });
+
+  it.each([
+    ['one sale', file(['4', '480']), []],
+    ['one purchase', file(['10', '-1000']), []],
+    ['both columns with both signs', file(['10', '-1000'], ['-4', '480']), []],
+    ['positive quantities beside totals with both signs', file(['10', '-1000'], ['4', '480']), ['quantitySign']],
+    ['positive totals beside quantities with both signs', file(['10', '1000'], ['-4', '480']), ['totalAmountSign']],
+    ['empty totals beside quantities with both signs', file(['10', ''], ['-4', '']), ['totalAmountSign']],
+  ] as const)('contradicts a sign the person chose only when the other column tells the trades apart: %s', (_, rows, contradicted) => {
+    const signs = (['quantitySign', 'totalAmountSign'] as const).filter((transactionType) => contradictsDerivedDirection(rows, { columnMapping, derivedValues: { transactionType }, transformations: {} }));
+    expect(signs).toEqual(contradicted);
+  });
+
+  it('contradicts no sign that decides nothing', () => {
+    const rows = file(['10', '-1000', 'Buy'], ['4', '480', 'Sell']);
+    const bySign = { columnMapping, derivedValues: { transactionType: 'quantitySign' as const }, transformations: {} };
+
+    expect(contradictsDerivedDirection(rows, { ...bySign, columnMapping: { ...columnMapping, transactionType: 'Type' } })).toBe(false);
+    expect(contradictsDerivedDirection(rows, { ...bySign, fixedValues: { transactionType: 'BUY' } })).toBe(false);
   });
 
   it('keeps the other formatting rules', () => {
