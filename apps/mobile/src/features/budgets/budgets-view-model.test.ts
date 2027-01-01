@@ -1,7 +1,7 @@
 import { initMobileI18n } from '@/lib/i18n'
 
 import { budgetCategoryRowSchema, budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
-import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPace, budgetPeriodLabel, budgetsLead, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
+import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPace, budgetPeriodLabel, budgetsLead, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, isUnplanned, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const child = (
@@ -98,6 +98,19 @@ describe('budget view model', () => {
   it('adds the rollover to the recurrence-normalized plan, not the raw amount', () => {
     const value = mapBudget({ ...budgetFixture, categories: [parentRow, rolloverChildRow(15, { category_budgeted_amount: 120, category_recurrency: 'QUARTERLY', category_amount: 0 })] }, fixtureT)
     expect(value.categories[0].children[0]).toMatchObject({ rawAmount: 120, budgeted: 40, rolledOver: 15, planned: 55 })
+  })
+
+  it('adds the month\'s adjustment to what a line may spend, never to its plan', () => {
+    const value = mapBudget({ ...budgetFixture, categories: [parentRow, { ...rolloverChildRow(40), category_adjustment: -15 }] }, fixtureT)
+    expect(value.categories[0].children[0]).toMatchObject({ adjustment: -15, budgeted: 100, planned: 125, rolledOver: 40 })
+    expect(value.categories[0]).toMatchObject({ adjustment: -15, budgeted: 100, planned: 125 })
+    expect(value.totals).toMatchObject({ budgeted: 100, planned: 125 })
+  })
+
+  it('keeps a category with only an adjustment among the planned ones', () => {
+    const idle = { category_amount: 0, category_budgeted_amount: 0 }
+    const [group] = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, ...idle }, { ...rolloverChildRow(0, idle), category_adjustment: 400 }] }, fixtureT).categories
+    expect(isUnplanned(group!)).toBe(false)
   })
 
   it('reads a budget without rollover exactly as before', () => {

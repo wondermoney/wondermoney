@@ -607,6 +607,10 @@
   "toast-portfolio-add-transaction-success": "Transaction saved. We’re updating historical performance.",
   "toast-add-transaction-error": "Error adding transaction. Please, try again later.",
   "toast-receipt-already-saved": "This receipt was already saved. If you changed anything since, edit the transaction.",
+  "saveUnconfirmed": {
+    "title": "We couldn't confirm that this was saved",
+    "description": "It may have gone through. Look for it before you save again."
+  },
   "toast-edit-transaction-success": "Transaction updated successfully.",
   "toast-edit-transaction-error": "Error updating transaction. Please, try again later.",
   "toast-import-transactions-success": "Transactions imported successfully.",
@@ -2481,7 +2485,7 @@
     "debt-payoff-by": "Payoff by",
     "debt-payoff-timeline": "Payoff timeline",
     "debt-never-pays-off": "Payment too low",
-    "debt-never-pays-off-hint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra payment.",
+    "debt-never-pays-off-hint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra monthly payment.",
     "debt-payoff-plan": "Payoff plan",
     "debt-apr": "interest rate",
     "debt-payoff-date": "Payoff date",

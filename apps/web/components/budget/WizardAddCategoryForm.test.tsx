@@ -88,3 +88,29 @@ test("switching back to no parent clears the budget, so the category can still b
   await vi.waitFor(() => assert.equal(api.createCategory.mock.calls.length, 1));
   assert.equal(api.addBudgetCategory.mock.calls.length, 0);
 });
+
+test("trying again after the budget refused the category does not create it twice", async () => {
+  api.addBudgetCategory.mockRejectedValueOnce(new Error("Network Error"));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <WizardAddCategoryForm budgetId="3" />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: enMessages["budget-show-advanced-category-options"] }),
+  );
+  await userEvent.type(screen.getByRole("textbox", { name: new RegExp(enMessages.name) }), "Rent");
+  await choose(parentSelect(), "Housing");
+  const amount = screen.getByRole("textbox", { name: enMessages["budget-amount"] });
+  await userEvent.clear(amount);
+  await userEvent.type(amount, "50");
+
+  const save = screen.getByRole("button", { name: enMessages["create-category"] });
+  await userEvent.click(save);
+  await vi.waitFor(() => assert.equal(api.addBudgetCategory.mock.calls.length, 1));
+  await userEvent.click(save);
+  await vi.waitFor(() => assert.equal(api.addBudgetCategory.mock.calls.length, 2));
+  assert.equal(api.createCategory.mock.calls.length, 1);
+});

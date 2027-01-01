@@ -24,3 +24,17 @@ export function goalProgress(goal: {
   if (typeof available !== "number" || !(target > 0)) return null;
   return clamp((available / target) * 100);
 }
+
+/**
+ * A debt whose monthly payment never pays it off. Its status is `behind`, and
+ * it says the payment is too low: several languages use their word for behind
+ * for an overdue bill.
+ */
+export function isPaymentTooLow(summary: {
+  debtProjection?: { paysOff: boolean };
+  status: string;
+}): boolean {
+  return (
+    summary.status === "behind" && summary.debtProjection?.paysOff === false
+  );
+}

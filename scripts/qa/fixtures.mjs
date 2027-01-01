@@ -239,6 +239,20 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     if (budget.goalContributions?.amount !== 100 || budget.incomes.length !== 1)
       throw Error('Expected €100 a month for goals against the income')
   }
+  if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
+    const adjustment = fixture === 'budget-adjustment' ? 400 : 0
+    const { budgets } = await read('/v1/budget/full')
+    const [current] = budgets ?? []
+    if (budgets?.length !== 1 || current.name !== 'Rolling plan') throw Error('Expected the one rolling budget')
+    const { budget } = await read(`/v1/budget/${current.budgetKey}/${current.year}/${current.month}`)
+    const row = budget.categories.find((category) => category.child_category_name === 'GROCERIES')
+    if (
+      row?.category_rollover_enabled !== adjustment > 0 ||
+      row.category_adjustment !== adjustment ||
+      row.category_available !== 50 + adjustment
+    )
+      throw Error('Expected a €50 plan with only the adjustment of its fixture')
+  }
   if (plan.assistant) {
     const { features } = await read('/v1/instance')
     const { consent } = await read('/v1/assistant/consent')

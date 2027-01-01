@@ -1368,6 +1368,8 @@ class HouseholdRestore {
     const lines = this.rows['budget-categories'];
     const lineKeys = await allocateKeys(this.db, 'budget_template_category', 'budget_template_category_key', lines.length);
     await insertRows(this.db, 'budget_template_category', lines.map((row, index) => ({
+      // The app never keeps one with rollover off (`budget-adjustment.ts`).
+      adjustment: row.rolloverEnabled ? row.adjustment : null,
       amount_budgeted: row.amount,
       budget_key: this.budgets.get(row.budgetId),
       budget_template_category_key: lineKeys[index],

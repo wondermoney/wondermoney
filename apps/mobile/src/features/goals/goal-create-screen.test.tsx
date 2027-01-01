@@ -66,13 +66,17 @@ describe('GoalCreateScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Pay off debt' }))
     await fireEvent.press(view.getByRole('button', { name: /^Priority,/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'High' }))
+    // The line under the figure says what it is.
+    expect(view.getByText('Current balance')).toBeOnTheScreen()
+    expect(view.queryByText('Target amount')).toBeNull()
     await fireEvent.changeText(view.getByLabelText('Current balance'), '1,234.50')
-    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '25')
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '10')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '25')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '10')
     expect(view.getByRole('button', { name: 'Review goal' })).toBeDisabled()
     await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.25')
     await fireEvent.press(view.getByRole('button', { name: 'Review goal' }))
     expect(view.getByLabelText('Priority: High')).toBeOnTheScreen()
+    for (const row of ['Current balance: €1,234.50', 'Minimum monthly payment: €25.00', 'Extra monthly payment: €10.00']) expect(view.getByLabelText(row)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Confirm and create' }))
     expect(submit).toHaveBeenCalledWith({ name: 'Card', type: 'debt_paydown', priority: 2, currentBalance: 1234.5, minimumPayment: 25, extraPayment: 10, annualInterestRatePercent: 5.25 })
   })
@@ -84,10 +88,10 @@ describe('GoalCreateScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Pay off debt' }))
     await fireEvent.changeText(view.getByLabelText('Goal name'), 'Card')
     await fireEvent.changeText(view.getByLabelText('Current balance'), '500')
-    await fireEvent.changeText(view.getByLabelText('Minimum payment'), '25')
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '1.234')
+    await fireEvent.changeText(view.getByLabelText('Minimum monthly payment'), '25')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '1.234')
     expect(view.getByText('Enter zero or a positive amount. The smallest unit is €0.01.')).toBeOnTheScreen()
-    await fireEvent.changeText(view.getByLabelText('Extra payment'), '0')
+    await fireEvent.changeText(view.getByLabelText('Extra monthly payment'), '0')
     await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '1000.001')
     expect(view.getByText('Enter a rate between 0 and 1,000%.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Annual interest rate (%)'), '5.375')
@@ -135,9 +139,9 @@ describe('GoalCreateScreen', () => {
   })
 
   it.each([
-    ['JPY', '500.5', '¥1', '500', '500'],
-    ['EUR', '100.1234', '€0.01', '100.12', '100.12'],
-    ['KWD', '100.1234', 'KWD\u00a00.001', '100.123', '100.123'],
+    ['JPY', '500.5', '¥1', '500', '¥500'],
+    ['EUR', '100.1234', '€0.01', '100.12', '€100.12'],
+    ['KWD', '100.1234', 'KWD\u00a00.001', '100.123', 'KWD\u00a0100.123'],
   ])('takes and reviews no more decimals than %s has', async (currencyCode, tooMany, unit, typed, shown) => {
     const view = await renderScreen({ currencyCode })
     await fireEvent.changeText(view.getByLabelText('Goal name'), 'Trip')

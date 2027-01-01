@@ -11,6 +11,10 @@ export interface BudgetEditRequest {
   recurrency?: string;
   /** With `applyToFollowingMonths` (default true) it applies to every later stored month too. */
   rolloverEnabled?: boolean;
+  /** Set for `month` only, whatever `applyToFollowingMonths` says: negative takes out, null removes it. */
+  adjustment?: number | null;
+  /** Agreed to lose the adjustments of the months rollover is turned off for (see `BUDGET_ADJUSTMENT_REMOVAL_UNCONFIRMED`). */
+  removeAdjustments?: boolean;
   applyToFollowingMonths?: boolean;
 }
 
@@ -25,12 +29,16 @@ const useEditBudgetCategory = () => {
       recurrency,
       applyToFollowingMonths,
       rolloverEnabled,
+      adjustment,
+      removeAdjustments,
     }: BudgetEditRequest) =>
       api.patch(`/v1/budget/${budgetKey}/${year}/${month}/${categoryKey}`, {
         amount,
         recurrency,
         applyToFollowingMonths,
         rolloverEnabled,
+        adjustment,
+        removeAdjustments,
       }),
   });
 };

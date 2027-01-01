@@ -144,6 +144,9 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * did, else null. A restored account has no bank connection to wait for, so a restore makes an unanswered
  * entry one of its account's balance, as removing the connection does.
  *
+ * 1.35 adds `adjustment` to `data/budget-categories.json`: the amount set for that month on top of its
+ * plan and of what rollover carries in, negative when it takes out, or null for none.
+ *
  * 1.34 adds `countsGoals` to `data/budgets.json`: whether the household chose the budget to count its
  * goals in Left to plan. At most one household budget has it.
  *
@@ -160,7 +163,7 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.34';
+export const EXPORT_FORMAT_VERSION = '1.35';
 
 export interface ExportManifest {
   appVersion: string;

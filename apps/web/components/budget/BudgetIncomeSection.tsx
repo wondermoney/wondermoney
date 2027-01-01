@@ -34,7 +34,7 @@ import type {
   BudgetIncome,
   GoalContributions,
 } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
@@ -128,6 +128,7 @@ export function BudgetIncomeSection({
     try {
       await write();
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return false;
       if (notifyIfRateLimited(error)) return false;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {

@@ -11,7 +11,11 @@ import GoalDetailHeader from "./GoalDetailHeader";
 vi.mock("@/components/ui/Link", () => ({ Link: () => null }));
 afterEach(cleanup);
 
-function show(status: GoalSummary["status"], goal: Partial<Goal> = {}) {
+function show(
+  status: GoalSummary["status"],
+  goal: Partial<Goal> = {},
+  summary: Partial<GoalSummary> = {},
+) {
   render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <GoalDetailHeader
@@ -34,6 +38,7 @@ function show(status: GoalSummary["status"], goal: Partial<Goal> = {}) {
           requiredMonthlyContribution: 50,
           spentAmount: 0,
           status,
+          ...summary,
         }}
         onArchive={vi.fn()}
         onAssignMoney={vi.fn()}
@@ -62,4 +67,27 @@ test("a paused goal shows its badge and no progress status", () => {
 test("a goal with no target amount has no progress to judge", () => {
   show("funded", { targetAmount: 0 });
   expect(screen.queryByText("Funded")).toBeNull();
+});
+
+test("a debt that is never paid off says its payment is too low", () => {
+  show(
+    "behind",
+    { type: "debt_paydown" },
+    {
+      debtProjection: {
+        currentBalance: 1000,
+        monthlyPayment: 15,
+        months: null,
+        originalBalance: 1000,
+        paidOffAmount: 0,
+        payoffDate: null,
+        paysOff: false,
+        progressPercentage: 0,
+        totalInterest: 0,
+      },
+      monthlyShortfall: null,
+    },
+  );
+  expect(screen.getByText("Payment too low")).toBeTruthy();
+  expect(screen.queryByText("Behind")).toBeNull();
 });

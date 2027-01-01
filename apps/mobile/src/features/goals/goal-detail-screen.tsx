@@ -41,6 +41,7 @@ import { tomorrow } from './goal-date'
 import { GoalPriorityField } from './goal-priority-field'
 import { goalMetadataWriteSchema, parseDebtInput, parseGoalTargetDate, parseLocalizedGoalMoney, type GoalMetadataWrite } from './goals-contract'
 import { formatGoalDate, goalStatusTone } from './goals-screen'
+import { goalProgressLabelKey } from './goals-view-model'
 import { classifyGoalWriteFailure, type GoalWriteFailure } from './use-goal-mutations'
 
 
@@ -203,7 +204,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
               label={t('goals.available')}
               labelBelow
               locale={locale}
-              status={progressStatus(goal.status, t)}
+              status={progressStatus(goal, t)}
               value={roundDownToCurrency(goal.availableAmount, goal.currencyCode)}
             />
             <LeadStats>
@@ -298,9 +299,9 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
 }
 
 /** How the goal is doing, as the figure's status line: only where it says more than the chip. */
-function progressStatus(status: GoalDetailViewModel['status'], t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
+function progressStatus({ debtProjection, status }: GoalDetailViewModel, t: (key: string) => string): { label: string; tone: 'success' | 'warning' } | undefined {
   if (status === 'on-track' || status === 'funded') return { label: t(`goals.status.${status}`), tone: 'success' }
-  if (status === 'behind') return { label: t('goals.status.behind'), tone: 'warning' }
+  if (status === 'behind') return { label: t(goalProgressLabelKey(status, debtProjection)), tone: 'warning' }
   return undefined
 }
 

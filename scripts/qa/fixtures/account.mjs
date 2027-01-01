@@ -250,11 +250,11 @@ async function addMoney(
     for (const budgetKey of budgets) {
       for (const { source, ...line } of lines) {
         em.create(BudgetTemplateCategory, {
+          rolloverEnabled: true,
           ...line,
           budgetKey,
           categoryKey: source ? await em.findOneOrFail(Category, { name: source, isSystemCategory: true }) : category,
           accounts: [account],
-          rolloverEnabled: true,
         })
       }
     }

@@ -5,6 +5,7 @@ import { RecurringCadence } from '@service/recurring/recurring-types';
 import { computeForecast, type ForecastMonthInput, type ForecastRowInput, projectOccurrences } from '../budget-forecast';
 
 const row = (overrides: Partial<ForecastRowInput> = {}): ForecastRowInput => ({
+  adjustment: 0,
   budgeted: 100,
   categoryKey: 1,
   projected: 0,
@@ -50,6 +51,24 @@ describe('budget forecast', () => {
 
     expect(november).toMatchObject({ kind: 'current', spent: 40 });
     expect(december).toMatchObject({ kind: 'future', spent: null });
+  });
+
+  it('adds an adjustment to what its own month may spend, apart from the plan and the carry', () => {
+    const [november, december, january] = computeForecast([
+      current({ rows: [row({ adjustment: 400, budgeted: 50, carriedIn: 10, carriedInComplete: true, rolloverEnabled: true, spent: 0, spentComplete: true })] }),
+      future(2026, 12, { rows: [row({ adjustment: -20, rolloverEnabled: true })] }),
+      future(2027, 1, { rows: [row({ rolloverEnabled: true })] }),
+    ], carry);
+
+    expect(november).toMatchObject({ adjustment: 400, available: 460, budgeted: 50, carriedIn: 10, expectedSpend: 460 });
+    expect(december).toMatchObject({ adjustment: -20, available: 80, budgeted: 100, carriedIn: 0, expectedSpend: 80 });
+    expect(january).toMatchObject({ adjustment: 0, available: 100, carriedIn: 0 });
+  });
+
+  it('ignores an adjustment on a row with rollover off', () => {
+    const [november] = computeForecast([current({ rows: [row({ adjustment: 400, spent: 0 })] })], carry);
+
+    expect(november).toMatchObject({ adjustment: 0, available: 100 });
   });
 
   it('expects a month to spend its plan when spending and recurring items stay within it', () => {

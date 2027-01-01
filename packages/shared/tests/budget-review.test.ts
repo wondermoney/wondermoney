@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { budgetReview, previewBudgetEdit } from '../lib/budget-recurrence';
+import { budgetReview, previewBudgetEdit, signedAdjustment } from '../lib/budget-recurrence';
 
 const member = { appuserKey: 3, role: 'member' };
 const household = { viewerAppuserKey: 3, members: [{ appuserKey: 1, role: 'owner' }, member] };
-const line = { id: 8, budgeted: 100, spent: 125, rolledOver: 20, rolloverEnabled: true };
+const line = { id: 8, budgeted: 100, spent: 125, adjustment: 0, rolledOver: 20, rolloverEnabled: true };
 const month = {
   household, budgetId: 7, year: 2027, month: 1,
   period: { firstDay: '2026-12-25', lastDay: '2027-01-24' },
@@ -21,6 +21,11 @@ describe('the budget month review', () => {
     const zero = { ...line, id: 9, budgeted: 0, spent: 12, rolledOver: 0 };
     expect(budgetReview({ ...month, lines: [line, zero] }, today)).toMatchObject({ line: zero, over: 12 });
     expect(budgetReview({ ...month, lines: [{ ...line, rolledOver: -10 }] }, today)?.over).toBe(35);
+  });
+
+  it('counts the month\'s adjustment in what the category had to spend', () => {
+    expect(budgetReview({ ...month, lines: [{ ...line, adjustment: 5 }] }, today)).toBeNull();
+    expect(budgetReview({ ...month, lines: [{ ...line, adjustment: -10 }] }, today)?.over).toBe(15);
   });
 
   it.each([0, -5, 120, 120.001, 110, NaN])('skips refunded, equal, sub-cent, under or missing spending (%s)', spent => {
@@ -59,5 +64,29 @@ describe('reviewing a draft monthly equivalent', () => {
   it('compares what the edit leaves with the income after what goals take', () => {
     expect(previewBudgetEdit({ ...plan, goals: 50 }, 115, true)).toEqual({ remaining: 10, total: 315, gap: 60 });
     expect(previewBudgetEdit({ ...plan, incomes: [{ amount: 400 }], goals: 50 }, 115, true)?.gap).toBeNull();
+  });
+
+  it('adds the month\'s adjustment, saved or being typed, to what is left and never to the plan', () => {
+    const adjusted = { ...plan, adjustment: 30 };
+    expect(previewBudgetEdit(adjusted, 100, true)).toEqual({ remaining: 25, total: 300, gap: null });
+    expect(previewBudgetEdit(adjusted, 100, true, -10)).toEqual({ remaining: -15, total: 300, gap: null });
+    expect(previewBudgetEdit(adjusted, 100, false)).toEqual({ remaining: -25, total: 300, gap: null });
+  });
+});
+
+describe('a typed adjustment', () => {
+  it('takes its sign from the choice beside it', () => {
+    expect(signedAdjustment(400, false, 'EUR')).toBe(400);
+    expect(signedAdjustment(12.5, true, 'EUR')).toBe(-12.5);
+    expect(Object.is(signedAdjustment(0, true, 'EUR'), 0)).toBe(true);
+  });
+
+  it.each([[-1, 'EUR'], [NaN, 'EUR'], [1_000_000_000, 'EUR'], [1.005, 'EUR'], [1.234, 'JPY'], [1.2345, 'KWD']])('refuses %s %s, as the API does', (amount, currency) => {
+    expect(signedAdjustment(amount, false, currency)).toBeNull();
+  });
+
+  it('keeps the decimals the API keeps', () => {
+    expect(signedAdjustment(1.234, false, 'KWD')).toBe(1.234);
+    expect(signedAdjustment(1.23, false, 'JPY')).toBe(1.23);
   });
 });

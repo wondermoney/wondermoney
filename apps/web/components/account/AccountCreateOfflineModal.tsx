@@ -31,6 +31,7 @@ import useAccountTypes, {
 } from "@/lib/api/account/useAccountTypes";
 import useCreateOfflineAccount from "@/lib/api/account/useCreateOfflineAccount";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import {
   buildCurrencyOptions,
@@ -134,6 +135,7 @@ const AccountAddOfflineModal = ({
           });
         },
         onError: (error) => {
+          if (isSaveUnconfirmedError(error)) return;
           if (notifyIfRateLimited(error)) return;
           setError("root", {
             type: "server",

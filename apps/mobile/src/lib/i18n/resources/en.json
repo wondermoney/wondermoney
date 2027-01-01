@@ -3392,10 +3392,14 @@
       "network-ambiguous": "The connection was lost while saving. The result is unknown, so this app will not retry automatically. Refresh before trying again.",
       "invalid-response": "The server did not confirm the category change safely. Your values were retained.",
       "invalid": "Enter a positive amount and explicitly select a recurrence.",
+      "adjustment-over-left": "You can’t take out more than this category has left this month.",
+      "adjustment-left-unknown": "Some spending couldn’t be converted, so we can’t tell what’s left to take out.",
       "general": "The category change could not be saved. Your values were retained."
     },
     "scopeForward": "Selected month and all following months",
-    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change."
+    "confirmMessage": "Apply this amount and recurrence from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmChangesMessage": "Apply your changes from {{start}} onward, including later years? Earlier months, account balances, and spending transactions will not change.",
+    "confirmAdjustmentStays": "The starting balance or adjustment stays in this month."
   },
   "budgetIncome": {
     "title": "Income",
@@ -3616,6 +3620,7 @@
     "chartCaption": "Planned income against expected spending per month. Expected spending is each category's plan, or more where spending so far plus upcoming recurring items already exceed it.",
     "planned": "Planned",
     "carried": "Carried in",
+    "adjustments": "Adjustments",
     "spentSoFar": "Spent so far",
     "recurringProjected": "Recurring (projected)",
     "expectedSpending": "Expected spending",
@@ -3815,8 +3820,8 @@
     "high": "High",
     "currentBalance": "Current balance",
     "annualInterestRatePercent": "Annual interest rate (%)",
-    "minimumPayment": "Minimum payment",
-    "extraPayment": "Extra payment",
+    "minimumPayment": "Minimum monthly payment",
+    "extraPayment": "Extra monthly payment",
     "rateError": "Enter a rate between 0 and 1,000%.",
     "extraError": "Enter zero or a positive amount. The smallest unit is {{amount}}.",
     "checking": "Checking available money…",
@@ -3832,7 +3837,6 @@
     "optional": "Optional",
     "moneyHint": "Enter a positive amount with up to four decimal places",
     "dateHint": "Optional. Choose a date in the future",
-    "currencyTitle": "Uses your profile currency",
     "currencyHelper": "Your goal uses the currency in your profile.",
     "validation": "Check every required field. Amounts must be positive with no more than four decimal places, and the optional date must be in the future",
     "review": "Review goal",
@@ -4039,7 +4043,7 @@
     "payoffDate": "Payoff date",
     "never": "Never",
     "monthlyPayment": "Monthly payment",
-    "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra payment.",
+    "neverPaysOffHint": "The monthly payment doesn't cover the interest, so this debt never gets paid off. Increase the minimum or extra monthly payment.",
     "targetAmount": "Target amount",
     "lessThan": "Less than {{amount}}"
   },
@@ -7015,6 +7019,22 @@
     "stale": "The figures changed. Check the updated amounts before trying again.",
     "gone": "Nothing was moved. The figures changed and this move is no longer possible.",
     "failed": "Could not confirm the move. Check this month’s plan before trying again."
+  },
+  "budgetAdjustment": {
+    "starting": "Starting balance",
+    "startingHelp": "What this category already has. It’s added to this month only, and your plan stays the same.",
+    "startingThisMonth": "If this applies to this month only, the balance won’t carry into next month, unless that month already rolls over.",
+    "label": "Adjustment this month",
+    "help": "Changes what this category can spend this month. Your plan stays the same.",
+    "direction": "Add or take out",
+    "add": "Add",
+    "takeOut": "Take out",
+    "lineIn": "+{{amount}} adjustment",
+    "lineOut": "−{{amount}} adjustment",
+    "invalid": "Enter a positive amount with the currency’s decimals, or leave it empty.",
+    "removeTitle": "Turn rollover off?",
+    "removeBody": "This category has a starting balance or adjustment in the months you’re changing. Turning rollover off removes it.",
+    "removeConfirm": "Turn off and remove"
   },
   "budgetReview": {
     "helper": "Enter the amount per occurrence. Changing the plan leaves recorded spending unchanged.",

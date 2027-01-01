@@ -607,6 +607,10 @@
   "toast-portfolio-add-transaction-success": "Transação guardada. Estamos a atualizar o desempenho histórico.",
   "toast-add-transaction-error": "Erro a adicionar transação. Por favor, tenta mais tarde.",
   "toast-receipt-already-saved": "Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.",
+  "saveUnconfirmed": {
+    "title": "Não foi possível confirmar se isto ficou guardado",
+    "description": "Pode ter ficado. Verifica se já lá está antes de guardares novamente."
+  },
   "toast-edit-transaction-success": "Transação atualizada com sucesso",
   "toast-edit-transaction-error": "Erro a atualizar transação. Por favor, tenta mais tarde.",
   "toast-import-transactions-success": "Transações importadas com sucesso",
@@ -2480,8 +2484,8 @@
     "debt-remaining": "Em dívida",
     "debt-payoff-by": "Quitação até",
     "debt-payoff-timeline": "Cronograma de quitação",
-    "debt-never-pays-off": "Pagamento baixo",
-    "debt-never-pays-off-hint": "O pagamento mensal não cobre os juros, por isso esta dívida nunca é quitada. Aumenta o pagamento mínimo ou extra.",
+    "debt-never-pays-off": "Pagamento demasiado baixo",
+    "debt-never-pays-off-hint": "O pagamento mensal não cobre os juros, por isso esta dívida nunca é quitada. Aumenta o pagamento mensal mínimo ou extra.",
     "debt-payoff-plan": "Plano de quitação",
     "debt-apr": "TAN",
     "debt-payoff-date": "Data de quitação",

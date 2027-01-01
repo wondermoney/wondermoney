@@ -1,5 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
@@ -9,7 +10,8 @@ import type { MoveGoalMoneyOutRequest } from "./types";
 const useMoveGoalMoneyOut = (goalKey: number) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [goalsQueryKey, goalQueryKey(goalKey), goalActivityListQueryKey(goalKey)],
     mutationFn: (body: MoveGoalMoneyOutRequest) => api.post(`/v1/goals/${goalKey}/move-out`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: goalsQueryKey });

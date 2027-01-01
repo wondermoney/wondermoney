@@ -139,6 +139,44 @@ budget-goals:
     - apps/mobile/src/features/budgets/budget-income-section.tsx
     - apps/mobile/src/features/budgets/budget-edit-screen.tsx
     - packages/shared/lib/budget-recurrence
+budget-adjustment:
+  title: Correct what a category that rolls over has this month
+  fixture: budget-adjustment
+  precondition: An editable month whose one category rolls over and has an adjustment. Stop before saving
+  screens: [budget-adjustment-line, budget-adjustment-edit]
+  flows: { web: budget-adjustment-web }
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-adjustment.ts
+    - apps/api/src/services/budget/budget-rollover.ts
+    - apps/api/src/controller/budget.ts
+    - apps/web/components/budget/AdjustmentLine.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+    - apps/web/components/budget/BudgetTable.tsx
+    - apps/mobile/src/features/budgets/budget-parts.tsx
+    - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+    - packages/shared/lib/budget-recurrence
+budget-starting-balance:
+  title: Turn rollover on with what the category already has
+  fixture: budget-starting-balance
+  precondition: An editable month whose one category doesn't roll over. Stop before saving
+  screens: [budget-starting-balance]
+  flows: { web: budget-starting-balance-web }
+  sources:
+    - scripts/qa/fixtures/plan.mjs
+    - apps/api/src/services/budget/budget-adjustment.ts
+    - apps/api/src/services/budget/budget-rollover.ts
+    - apps/api/src/controller/budget.ts
+    - apps/web/components/budget/AdjustmentLine.tsx
+    - apps/web/components/budget/BudgetCategoryActionsMenu.tsx
+    - apps/web/components/budget/BudgetCategoryEditSheet.tsx
+    - apps/web/components/budget/BudgetTable.tsx
+    - apps/mobile/src/features/budgets/budget-parts.tsx
+    - apps/mobile/src/features/budgets/budget-category-editor.tsx
+    - apps/mobile/src/features/budgets/use-budget-category-mutation.ts
+    - packages/shared/lib/budget-recurrence
 native-budget:
   title: Explore native budget controls
   profiles:

@@ -26,6 +26,8 @@ export const reviewed = new Map(
     imports: 'imports',
     'budget-overrun': 'overrun',
     'budget-move': 'budget-move',
+    'budget-adjustment': 'budget-adjustment',
+    'budget-starting-balance': 'budget-starting-balance',
     'budget-change': 'owner',
     'goal-contribution': 'contribution',
     savings: 'owner',

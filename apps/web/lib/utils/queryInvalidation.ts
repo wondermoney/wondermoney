@@ -22,7 +22,7 @@ import { reportsKeys } from "@/lib/api/reports/keys";
  * calling two that overlap.
  */
 
-const TRANSACTION_LIST_KEYS = [
+export const transactionListKeys = [
   ["transactions"],
   ["accounts-transactions"],
   ["accounts-transactions-infinite"],
@@ -32,7 +32,7 @@ const TRANSACTION_LIST_KEYS = [
 /** Resolves once the transaction lists on screen that are being read again have been. */
 export const transactionListsRead = (qc: QueryClient) =>
   Promise.all(
-    TRANSACTION_LIST_KEYS.map((queryKey) =>
+    transactionListKeys.map((queryKey) =>
       // Joins the reads under way instead of starting them over.
       qc.refetchQueries({ queryKey, type: "active" }, { cancelRefetch: false }),
     ),
@@ -277,7 +277,7 @@ export const invalidateSpendingOwners = async (qc: QueryClient) => {
 export const invalidateTransactions = async (qc: QueryClient) => {
   await Promise.all(
     [
-      ...TRANSACTION_LIST_KEYS,
+      ...transactionListKeys,
       // The home screen's "N to review" line.
       ["account-transaction-review-summary"],
       ["accounts-metrics"],
@@ -303,7 +303,7 @@ export const invalidateRecurring = async (qc: QueryClient) => {
   await Promise.all([
     ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // Ledger rows carry the series type and status.
-    ...TRANSACTION_LIST_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
+    ...transactionListKeys.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // `["budget", budgetKey, "forecast", months]`: only the forecast, not the
     // rest of the budget.
     qc.invalidateQueries({

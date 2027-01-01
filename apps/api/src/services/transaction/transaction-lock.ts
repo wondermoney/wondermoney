@@ -1,5 +1,7 @@
 import type { EntityManager } from '@mikro-orm/core';
 
+import { ManualTransferRole } from '@entity/Transaction';
+
 /**
  * The order in which a database transaction locks what a household's transactions hang on. Every
  * writer follows it, skipping what it doesn't need, so no two can wait for each other in a circle:
@@ -85,6 +87,30 @@ export async function lockTransactionRows(em: EntityManager, tenantKey: number, 
     'all',
     em.getTransactionContext(),
   );
+}
+
+/** The entry added to a manual account as the other side of a transfer, and its account. */
+export interface AddedEntry {
+  accountKey: number;
+  transactionKey: number;
+}
+
+/**
+ * The entry added for this payment (`ManualTransferRole.CREATED`), which follows its amount
+ * (`paired-entry.service.ts`); null when it has none. Read with the household stated and no member's
+ * view: whoever changes the payment locks the entry too, on an account they may not see. Its accounts are
+ * locked with the payment's, so read it before locking them and again once both rows are locked.
+ */
+export async function addedEntryOf(em: EntityManager, tenantKey: number, paymentKey: number): Promise<AddedEntry | null> {
+  const [row] = await em.getConnection().execute<{ account_key: number; transaction_key: number }[]>(
+    `select entry.account_key, entry.transaction_key
+       from "transaction" payment join "transaction" entry on entry.transaction_key = payment.transfer_counterpart_key and entry.transfer_counterpart_key = payment.transaction_key and entry.tenant_key = payment.tenant_key
+      where payment.tenant_key = ? and payment.transaction_key = ? and payment.manual_transfer_role = ? and entry.manual_transfer_role = ? and entry.deleted_at is null and entry.account_key is not null`,
+    [tenantKey, paymentKey, ManualTransferRole.OUTGOING, ManualTransferRole.CREATED],
+    'all',
+    em.getTransactionContext(),
+  );
+  return row ? { accountKey: row.account_key, transactionKey: row.transaction_key } : null;
 }
 
 /** Run `write` in a database transaction that holds these accounts of the household. */

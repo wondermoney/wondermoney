@@ -21,14 +21,17 @@ export type BudgetCategoryViewModel = Readonly<{
   id: number
   name: string
   /**
-   * What the line may spend: its monthly plan plus what last month rolled over. Remaining, the
-   * share of the plan and "over" all measure against this. Without rollover it is the plan.
+   * What the line may spend: its monthly plan plus what last month rolled over and this month's
+   * adjustment. Remaining, the share of the plan and "over" all measure against this. Without
+   * rollover it is the plan.
    */
   planned: number
   /** The line's own monthly plan, before any rollover. */
   budgeted: number
   /** What last month left over (negative when it overspent); 0 when nothing carries. */
   rolledOver: number
+  /** The amount set for this month on top of the plan, negative when it takes out; 0 for none. */
+  adjustment: number
   /** Rollover is on for the line (a parent: for any of its subcategories). */
   rolloverEnabled: boolean
   /** The carried amount rests on spending that could not be converted, so it may be too high. */
@@ -136,7 +139,7 @@ const swatch = (row: BudgetCategoryRowDto) => ({
 
 /**
  * A subcategory's plan is its recurrence-normalized monthly amount (as web shows it), and what it
- * may spend adds last month's rollover on top. The API's `category_available` adds the rollover to
+ * may spend adds last month's rollover and this month's adjustment on top. The API's `category_available` adds them to
  * the raw amount instead; the two agree for monthly lines, and this keeps the shown plan, the
  * carried line and the remaining figure adding up for the others.
  */
@@ -150,9 +153,10 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string, currency: string):
     recurrence: row.category_recurrency,
     budgeted,
     rolledOver: row.category_rolled_over,
+    adjustment: row.category_adjustment,
     rolloverEnabled: row.category_rollover_enabled,
     rolloverIncomplete: row.category_rollover_incomplete,
-    ...metrics(budgeted + row.category_rolled_over, row.category_amount, currency),
+    ...metrics(budgeted + row.category_rolled_over + row.category_adjustment, row.category_amount, currency),
   }
 }
 
@@ -177,8 +181,9 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
       ...swatch(parent),
       children,
       budgeted: children.reduce((sum, child) => sum + child.budgeted, 0),
-      // A parent's rollover is its subcategories' (the API sums them the same way).
+      // A parent's rollover and adjustment are its subcategories' (the API sums them the same way).
       rolledOver: children.reduce((sum, child) => sum + child.rolledOver, 0),
+      adjustment: children.reduce((sum, child) => sum + child.adjustment, 0),
       rolloverEnabled: children.some((child) => child.rolloverEnabled),
       rolloverIncomplete: children.some((child) => child.rolloverIncomplete),
       ...metrics(planned, parent.category_amount, currency),
@@ -441,9 +446,9 @@ export function closestToLimit(budgets: readonly BudgetViewModel[], count: numbe
     .slice(0, count)
 }
 
-/** Web's `isUnplanned`: nothing planned, carried or spent, in the category or anything under it. */
+/** Web's `isUnplanned`: nothing planned, carried, adjusted or spent, in the category or anything under it. */
 export const isUnplanned = (category: BudgetCategoryGroupViewModel): boolean => (
-  [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.spent)
+  [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.adjustment && !line.spent)
 )
 
 /**

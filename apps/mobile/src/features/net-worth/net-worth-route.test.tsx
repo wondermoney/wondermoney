@@ -768,11 +768,11 @@ describe('NetWorthRoute', () => {
       budget: budget(7, 'Household', [{
         category_amount: 550, category_bg_color: null, category_budgeted_amount: 0, category_icon: null, category_is_system_category: false,
         category_key: 11, category_text_color: null, parent_category_name: 'FOOD', category_recurrency: null, child_category_name: null,
-        category_rolled_over: 0, category_available: 0, category_rollover_enabled: false, category_rollover_incomplete: false,
+        category_adjustment: 0, category_rolled_over: 0, category_available: 0, category_rollover_enabled: false, category_rollover_incomplete: false,
       }, {
         category_amount: 550, category_bg_color: null, category_budgeted_amount: 500, category_icon: null, category_is_system_category: false,
         category_key: 12, category_text_color: null, parent_category_name: 'FOOD', category_recurrency: 'MONTHLY', child_category_name: 'GROCERIES',
-        category_rolled_over: 0, category_available: 500, category_rollover_enabled: false, category_rollover_incomplete: false,
+        category_adjustment: 0, category_rolled_over: 0, category_available: 500, category_rollover_enabled: false, category_rollover_incomplete: false,
       }]),
       hasNextMonth: false,
       hasPreviousMonth: true,

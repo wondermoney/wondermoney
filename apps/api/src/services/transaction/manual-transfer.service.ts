@@ -146,8 +146,11 @@ async function isSomethingElse(em: EntityManager, tenantKey: number, row: Transa
 
 const dayStart = (day: number) => new Date(day * 24 * 60 * 60 * 1000);
 
-/** Link the transfer to its other side on a manual account, adding it when it isn't there. Call under the matching lock. */
-export async function pairIncoming(em: EntityManager, actor: AccountActor, source: Transaction, accountKey: number, received?: number) {
+/**
+ * Link the transfer to its other side on a manual account, adding it when it isn't there. Call under the
+ * matching lock. Returns the day of the row it was paired with before, to match again on.
+ */
+export async function pairIncoming(em: EntityManager, actor: AccountActor, source: Transaction, accountKey: number, received?: number): Promise<Date | undefined> {
   const account = await destinationAccount(em, actor, accountKey);
   await assertAccountWritable(em, account, actor);
   if (account.closed || isBankLinkedAccount(account)) throw new BadRequestError('Choose an open manual account');
@@ -158,7 +161,7 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
   }
   const tenantKey = actor.tenantKey;
   const link = await changeableLink(em, actor, source.transactionKey);
-  if (isPairedWith(link, accountKey)) return;
+  if (isPairedWith(link, accountKey)) return undefined;
   if (link) throw alreadyLinked();
   const estimate = await suggestedAmount(em, sent, account, tenantKey);
   const amount = received ?? estimate.amount;
@@ -168,7 +171,7 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
   }
   const match = await incomingAlreadyThere(em, tenantKey, account, { amount, date: sent.date, differentCurrency: estimate.differentCurrency });
   if (match === 'review') throw new ConflictError('Check the destination for matching deposits', ERROR_CODE.TRANSFER_MATCH_REVIEW);
-  await clearPair(em, actor, source);
+  const freedOn = await clearPair(em, actor, source);
   let incoming: Transaction;
   let role = ManualTransferRole.CREATED;
   if (match) {
@@ -192,4 +195,5 @@ export async function pairIncoming(em: EntityManager, actor: AccountActor, sourc
   incoming.manualTransferRole = role;
   incoming.transferExchangeRate = rate;
   await em.flush();
+  return freedOn;
 }

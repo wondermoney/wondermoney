@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import useFundGoalTransaction from "@/lib/api/goals/useFundGoalTransaction";
 import useGoals from "@/lib/api/goals/useGoals";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
@@ -172,6 +172,7 @@ export default function FundTransactionFromGoalDialog({
         { onSuccess: () => onOpenChange(false) },
       );
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),
