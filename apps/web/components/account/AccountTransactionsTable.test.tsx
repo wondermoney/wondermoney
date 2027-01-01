@@ -172,6 +172,25 @@ test("a completed merchant edit cannot replace the merchant on a different inspe
   assert.equal(screen.queryByText(saved.website), null);
 });
 
+test("a transfer without a description is named in the table, on the phone and in its details, without saying it twice", async () => {
+  const added = { ...row(1, 3, ""), transactionTypeKey: { name: "TRANSFER_IN" } };
+  const sent = {
+    ...row(2, 4, ""),
+    transactionTypeKey: { name: "TRANSFER_OUT" },
+    transferDestination: { type: "account" as const, key: 3, name: "Savings pot" },
+  };
+  renderTable(undefined, [added, sent, { ...sent, ...row(3, 4, "July savings") }]);
+
+  // The phone list and the table render the same rows.
+  assert.equal(screen.getAllByText("Incoming transfer").length, 2);
+  assert.equal(screen.queryByText("Transfer"), null);
+  assert.equal(within(tableRow("Incoming transfer")).queryByText("Transfer"), null);
+  assert.equal(within(tableRow("Transfer to Savings pot")).getAllByText("Transfer to Savings pot").length, 1);
+  assert.ok(within(tableRow("July savings")).getByText("Transfer to Savings pot"));
+  fireEvent.click(tableRow("Incoming transfer"));
+  assert.ok(within(screen.getByRole("dialog")).getByText("Incoming transfer"));
+});
+
 describe("rows of an account shared to view only", () => {
   test("every row keeps its actions when the person may change every account", () => {
     renderTable();

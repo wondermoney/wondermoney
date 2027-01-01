@@ -68,6 +68,7 @@ export function useBudgetMonthReviewState({ data, rows, totalPlanned }: Month) {
         spent: row.spent,
         budgeted: getMonthlyBudgetedValue(row),
         rolledOver: row.rolledOver ?? 0,
+        adjustment: row.adjustment ?? 0,
         rolloverEnabled: row.rolloverEnabled ?? false,
         rolloverIncomplete: row.rolloverIncomplete,
       })),

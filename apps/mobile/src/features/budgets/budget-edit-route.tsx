@@ -29,6 +29,7 @@ export function BudgetEditRoute() {
         description: detail.data.budget.description ?? null,
         rolloverCarriesOverspend: detail.data.budget.rolloverCarriesOverspend ?? null,
         periodStartDay: detail.data.budget.periodStartDay ?? null,
+        countsGoals: detail.data.budget.visibility === 'personal' || detail.data.budget.countsGoalsAutomatically ? null : detail.data.budget.countsGoals ?? null,
       },
       refreshing: detail.isRefreshing,
     }

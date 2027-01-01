@@ -15,6 +15,24 @@
     "gone": "Nada foi movido. Os valores mudaram e esta alteração já não é possível.",
     "failed": "Não foi possível confirmar a alteração. Verifica o plano deste mês antes de tentares novamente."
   },
+  "budgetAdjustment": {
+    "starting": "Saldo inicial",
+    "starting-help": "O que esta categoria já tem. É somado só a este mês e o teu plano fica igual.",
+    "starting-this-month": "Se isto se aplicar só a este mês, o saldo não transita para o mês seguinte, a não ser que esse mês já tenha a transição ativa.",
+    "label": "Ajuste deste mês",
+    "help": "Muda o que esta categoria pode gastar este mês. O teu plano fica igual.",
+    "direction": "Somar ou retirar",
+    "add": "Somar",
+    "take-out": "Retirar",
+    "line-in": "<money>+{amount}</money> de ajuste",
+    "line-out": "<money>−{amount}</money> de ajuste",
+    "invalid": "Introduz um montante positivo com as casas decimais da moeda, ou deixa vazio.",
+    "over-left": "Não podes retirar mais do que resta nesta categoria este mês.",
+    "left-unknown": "Alguns gastos não puderam ser convertidos, por isso não sabemos quanto resta para retirar.",
+    "remove-title": "Desligar a transição?",
+    "remove-body": "Esta categoria tem um saldo inicial ou um ajuste nos meses que estás a alterar. Se desligares a transição, é removido.",
+    "remove-confirm": "Desligar e remover"
+  },
   "budgetReview": {
     "helper": "Introduz o valor por ocorrência. Alterar o plano mantém as despesas registadas.",
     "review": "Rever plano",
@@ -85,6 +103,7 @@
     "monthly": "Rendimento por mês",
     "left": "Por planear",
     "over": "Planeaste mais <money></money> por mês do que o teu rendimento.",
+    "over-with-goals": "As tuas categorias e os teus objetivos precisam de mais <money></money> por mês do que o teu rendimento.",
     "review": "Rever o rendimento",
     "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
     "payment": "<money></money>, {times}",
@@ -94,6 +113,12 @@
     "delete-description": "Os valores das categorias e as tuas transações ficam como estão.",
     "saved": "Rendimento guardado",
     "deleted": "Rendimento eliminado"
+  },
+  "budgetGoals": {
+    "line": "Objetivos",
+    "unconverted": "{count, plural, one {# objetivo em {currencies} fica de fora até haver uma taxa de câmbio.} other {# objetivos em {currencies} ficam de fora até haver uma taxa de câmbio.}}",
+    "setting": "Descontar os objetivos do valor por planear",
+    "setting-help": "O que os teus objetivos de poupança precisam por mês só conta num orçamento do agregado. Se ligares esta opção aqui, desliga-se nos outros."
   },
   "budgetForecast": {
     "title": "Previsão",
@@ -105,6 +130,7 @@
     "month": "Mês",
     "planned": "Planeado",
     "carried": "Transitado",
+    "adjustments": "Ajustes",
     "spent-so-far": "Gasto até agora",
     "recurring-projected": "Recorrentes (projeção)",
     "expected-spending": "Gastos esperados",

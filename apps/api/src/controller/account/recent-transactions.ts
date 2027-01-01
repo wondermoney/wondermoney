@@ -130,8 +130,9 @@ function mapRecentTransaction(transaction: Transaction): RecentTransactionDto {
 }
 
 /** The first assigned category's icon and colours, as the transactions list reads them. */
-function normalizeDisplayDescription(description: string | undefined): null | string {
-  if (description === undefined) return null;
+function normalizeDisplayDescription(description: null | string | undefined): null | string {
+  // Null as stored: an entry added with a transfer has none.
+  if (description == null) return null;
   const normalized = description.trim().replace(/\s+/g, ' ');
   return normalized.length > 0 ? normalized : null;
 }

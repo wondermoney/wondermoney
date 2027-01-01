@@ -5,6 +5,8 @@ import { big, toNumber } from '@utils/money';
 
 /** One budget category in one month of the forecast window. */
 export interface ForecastRowInput {
+  /** The month's own adjustment (`BudgetTemplateCategory.adjustment`), 0 for none. Counted with rollover on. */
+  adjustment: number;
   /** The row's monthly plan (its amount spread by its recurrency, as the budget month shows it). */
   budgeted: number;
   /** Current month only: what rollover carries in, as the budget month shows it. */
@@ -28,7 +30,9 @@ export interface ForecastRowInput {
  * `carriedIn`); every later one is in the future, consecutive with the one before.
  */
 export interface ForecastMonth {
-  /** `budgeted + carriedIn`: what the month may spend. */
+  /** The adjustments set for the month, net. Never part of `carriedIn` or `budgeted`. */
+  adjustment: number;
+  /** `budgeted + carriedIn + adjustment`: what the month may spend. */
   available: number;
   budgeted: number;
   /**
@@ -43,11 +47,13 @@ export interface ForecastMonth {
    * so far plus the upcoming recurring items exceed it. Never below zero.
    */
   expectedSpend: number;
+  /** What the budget plans to put into goals (`budget-goals.service.ts`): 0 when it doesn't count them. Never spending. */
+  goals: number;
   income: number;
   /** `current` has actual spending so far; `future` is projected only. */
   kind: 'current' | 'future';
   month: number;
-  /** `income - expectedSpend`. */
+  /** `income - expectedSpend - goals`. */
   net: number;
   /** What recurring items are expected to take in the rest of the month. A projection, never actual. */
   projectedSpend: number;
@@ -57,6 +63,10 @@ export interface ForecastMonth {
 }
 
 export interface ForecastMonthInput {
+  /** The month's planned goal contributions. */
+  goals: number;
+  /** False when a goal had no rate into the budget's currency and is left out of `goals`. */
+  goalsComplete: boolean;
   /** The budget's planned income for the month. */
   income: number;
   month: number;
@@ -74,7 +84,7 @@ interface CategoryState {
 /**
  * The forecast of a budget over a window of months starting at the current one.
  *
- * Per category, a month may spend `available = budgeted + carry` and is expected to spend
+ * Per category, a month may spend `available = budgeted + carry + adjustment` and is expected to spend
  * `max(available, spent + projected, 0)`: its plan, unless what it has spent plus what recurring
  * items will take is already more. A carry into a future month follows the rollover rule
  * (`budget-rollover.ts`: both months have rollover on) applied to that expectation:
@@ -83,7 +93,7 @@ interface CategoryState {
  *
  * which is never positive (a month is expected to use its whole plan), so only a projected
  * overspend carries, and only when the budget carries overspend. Net is the month's planned income
- * less its expected spending.
+ * less its expected spending and what is planned for goals.
  */
 export function computeForecast(months: readonly ForecastMonthInput[], options: { carryOverspend: boolean }): ForecastMonth[] {
   let previous = new Map<number, CategoryState>();
@@ -92,11 +102,12 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
     const states = new Map<number, CategoryState>();
     let budgeted = big(0);
     let carriedIn = big(0);
+    let adjusted = big(0);
     let available = big(0);
     let expected = big(0);
     let projected = big(0);
     let spent = big(0);
-    let complete = true;
+    let complete = input.goalsComplete;
 
     for (const row of input.rows) {
       let carry = big(0);
@@ -112,13 +123,15 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
           incomplete ||= before.incomplete;
         }
       }
-      const rowAvailable = big(row.budgeted).plus(carry);
+      const adjustment = big(row.rolloverEnabled ? row.adjustment : 0);
+      const rowAvailable = big(row.budgeted).plus(carry).plus(adjustment);
       const committed = big(isCurrent ? row.spent : 0).plus(row.projected);
       const rowExpected = maxOf(rowAvailable, committed, big(0));
       states.set(row.categoryKey, { available: rowAvailable, expected: rowExpected, incomplete, rolloverEnabled: row.rolloverEnabled });
 
       budgeted = budgeted.plus(row.budgeted);
       carriedIn = carriedIn.plus(carry);
+      adjusted = adjusted.plus(adjustment);
       available = available.plus(rowAvailable);
       expected = expected.plus(rowExpected);
       projected = projected.plus(row.projected);
@@ -128,15 +141,17 @@ export function computeForecast(months: readonly ForecastMonthInput[], options: 
 
     previous = states;
     return {
+      adjustment: toNumber(adjusted),
       available: toNumber(available),
       budgeted: toNumber(budgeted),
       carriedIn: toNumber(carriedIn),
       complete,
       expectedSpend: toNumber(expected),
+      goals: toNumber(input.goals),
       income: toNumber(input.income),
       kind: isCurrent ? 'current' : 'future',
       month: input.month,
-      net: toNumber(big(input.income).minus(expected)),
+      net: toNumber(big(input.income).minus(expected).minus(input.goals)),
       projectedSpend: toNumber(projected),
       spent: isCurrent ? toNumber(spent) : null,
       year: input.year,

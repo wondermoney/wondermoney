@@ -34,6 +34,7 @@ import {
   isDemoReadOnlyError,
   isLoanBalanceBelowZeroError,
   isLoanClosedError,
+  isSaveUnconfirmedError,
 } from "@/lib/api/errors";
 import type {
   LoanAdjustment,
@@ -139,6 +140,7 @@ export default function LoanAdjustmentDialog({
       else await mutations.create.mutateAsync(body);
       onOpenChange(false);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tCommon("demo-read-only-title"), {
           description: tCommon("demo-read-only-description"),
@@ -211,7 +213,6 @@ export default function LoanAdjustmentDialog({
                 <FormLabel required>{t("date")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   value={parseDateInputValue(field.value)}
                   onSelect={(date) =>
                     field.onChange(formatDateInputValue(date))

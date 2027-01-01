@@ -1,5 +1,6 @@
 import { budgetAccountsResponseSchema, budgetAccountsWriteSchema, budgetAddCategoryWriteSchema, budgetCreateResponseSchema, budgetCreateWriteSchema, budgetCategoryWriteSchema, budgetDetailResponseSchema, budgetInventoryEndpoint, budgetInventoryResponseSchema, budgetMetadataWriteSchema, budgetMonthResponseSchema, budgetsEndpoint, budgetsResponseSchema, createBudgetsEndpoint, budgetYearResponseSchema, createBudgetAccountsEndpoint, createBudgetAddCategoryEndpoint, createBudgetCategoryEndpoint, createBudgetDetailEndpoint, createBudgetEndpoint, createBudgetMetadataEndpoint, createBudgetMonthEndpoint, createBudgetYearEndpoint, createBudgetYearUntilMonthEndpoint, createDeleteBudgetCategoryForMonthEndpoint, createDeleteBudgetEndpoint, createRemoveBudgetCategoryEndpoint, createUpdateBudgetAccountsEndpoint, parseBudgetId } from './budgets-contract'
-import { budgetFixture, budgetYearFixture, childRow, parentRow } from './test-fixtures'
+import { mapBudget } from './budgets-view-model'
+import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow } from './test-fixtures'
 
 describe('budgets contracts', () => {
   it('pins both read-only endpoints and accepts documented nullable fields and raw income extras', () => {
@@ -42,12 +43,12 @@ describe('budgets contracts', () => {
   })
 
   it('reads each category\'s rollover, and defaults it for a server without rollover', () => {
-    const legacyRow = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith('category_rollover') && key !== 'category_rolled_over' && key !== 'category_available'))
+    const legacyRow = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith('category_rollover') && key !== 'category_adjustment' && key !== 'category_rolled_over' && key !== 'category_available'))
     const { rolloverCarriesOverspend: _carry, ...legacyBudget } = budgetFixture
     const legacy = budgetMonthResponseSchema.parse({ budget: { ...legacyBudget, categories: [legacyRow(parentRow), legacyRow(childRow)] }, hasPreviousMonth: false, hasNextMonth: false })
     expect(legacy.rolloverComplete).toBe(true)
     expect(legacy.budget.rolloverCarriesOverspend).toBe(true)
-    expect(legacy.budget.categories[1]).toMatchObject({ category_rolled_over: 0, category_available: 100, category_rollover_enabled: false, category_rollover_incomplete: false })
+    expect(legacy.budget.categories[1]).toMatchObject({ category_adjustment: 0, category_rolled_over: 0, category_available: 100, category_rollover_enabled: false, category_rollover_incomplete: false })
 
     const current = budgetMonthResponseSchema.parse({
       budget: { ...budgetFixture, rolloverCarriesOverspend: false, categories: [{ ...parentRow, category_rolled_over: -25, category_available: 75, category_rollover_enabled: true, category_rollover_incomplete: true }, { ...childRow, category_rolled_over: -25, category_available: 75, category_rollover_enabled: true, category_rollover_incomplete: true }] },
@@ -60,6 +61,14 @@ describe('budgets contracts', () => {
     expect(current.budget.categories[1]).toMatchObject({ category_rolled_over: -25, category_available: 75, category_rollover_enabled: true, category_rollover_incomplete: true })
     expect(budgetsResponseSchema.safeParse({ budgets: [{ ...budgetFixture, categories: [{ ...childRow, category_rolled_over: 'x' }] }] }).success).toBe(false)
     expect(budgetDetailResponseSchema.parse({ budget: { budgetKey: 7, name: 'Plan', rolloverCarriesOverspend: false } }).budget.rolloverCarriesOverspend).toBe(false)
+  })
+
+  it('reads what a month counts for goals, and nothing from a server that has no such setting', () => {
+    const month = (extra: object) => budgetMonthResponseSchema.parse({ budget: { ...budgetFixture, ...extra }, hasPreviousMonth: false, hasNextMonth: false }).budget
+    const goalContributions = { amount: 300, unconvertedCurrencies: ['CHF'], unconvertedGoals: 1 }
+    expect(mapBudget(month({ goalContributions }), fixtureT).goalContributions).toEqual(goalContributions)
+    for (const extra of [{}, { goalContributions: null }]) expect(mapBudget(month(extra), fixtureT).goalContributions).toBeNull()
+    expect(budgetMetadataWriteSchema.safeParse({ countsGoals: true }).success).toBe(true)
   })
 
   it('requires strict navigation flags for month detail', () => {
@@ -102,6 +111,7 @@ describe('budgets contracts', () => {
     expect(endpoint.schema.safeParse(undefined).success).toBe(true)
     expect(endpoint.schema.safeParse({}).success).toBe(false)
     expect(budgetCategoryWriteSchema.parse({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })).toEqual({ amount: 120.5, recurrency: 'QUARTERLY', applyToFollowingMonths: false })
+    expect(budgetCategoryWriteSchema.parse({ applyToFollowingMonths: true, rolloverEnabled: true })).toEqual({ applyToFollowingMonths: true, rolloverEnabled: true })
     for (const body of [
       {},
       { amount: 0, recurrency: 'MONTHLY', applyToFollowingMonths: false },

@@ -2,16 +2,17 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { chooseSwissFranc, serverCurrencies } from '@/test/currency-picker'
 
 import { ExpenseGroupCreateScreen } from './expense-group-create-screen'
 import { MAX_GROUP_PEOPLE } from './expense-groups-contract'
 
-async function renderScreen(defaultCurrency: string | null) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(defaultCurrency: string | null, language = 'en') {
+  const i18n = await initMobileI18n(language)
   const onSubmit = jest.fn()
   const screen = (currency: string | null) => (
     <I18nextProvider i18n={i18n}>
-      <ExpenseGroupCreateScreen candidates={[]} currencies={['EUR', 'USD']} defaultCurrency={currency} error={null} onClose={jest.fn()} onSubmit={onSubmit} pending={false} />
+      <ExpenseGroupCreateScreen candidates={[]} currencies={serverCurrencies} defaultCurrency={currency} error={null} onClose={jest.fn()} onSubmit={onSubmit} pending={false} />
     </I18nextProvider>
   )
   const view = await render(screen(defaultCurrency))
@@ -35,5 +36,17 @@ describe('ExpenseGroupCreateScreen', () => {
     await fireEvent.changeText(view.getByPlaceholderText('Lisbon trip'), 'Lisbon trip')
     await fireEvent.press(view.getByRole('button', { name: 'Create' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Lisbon trip', currencyCode: 'USD' }))
+  })
+
+  it("names currencies in the reader's language, the viewer's own first, and finds one by its name", async () => {
+    const { view, onSubmit } = await renderScreen('USD', 'pt-PT')
+    await fireEvent.press(view.getByRole('button', { name: 'Moeda, USD · Dólar dos Estados Unidos' }))
+    expect(view.getAllByRole('radio').slice(0, 2).map((option) => option.props.accessibilityLabel)).toEqual(['USD · Dólar dos Estados Unidos', 'EUR · Euro'])
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · Dólar dos Estados Unidos' }))
+    const name = await chooseSwissFranc(view, /^Moeda,/)
+    expect(view.getByRole('button', { name: `Moeda, ${name}` })).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Nome'), 'Férias')
+    await fireEvent.press(view.getByRole('button', { name: 'Criar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ currencyCode: 'CHF' }))
   })
 })

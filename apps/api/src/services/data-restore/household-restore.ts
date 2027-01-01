@@ -1356,16 +1356,20 @@ class HouseholdRestore {
   private async budgetRows(): Promise<void> {
     const list = this.rows.budgets;
     const keys = await allocateKeys(this.db, 'budget', 'budget_key', list.length);
+    // One household budget at most counts goals: a file saying otherwise restores with its first one.
+    const countsGoals = list.find((row) => row.countsGoals && row.ownerMemberId === null);
     await insertRows(this.db, 'budget', list.map((row, index) => {
       this.budgets.set(row.id, keys[index]!);
       // A personal budget stays personal: the restoring member's own, as everything personal is here.
-      return { appuser_key: this.target.appuserKey, budget_key: keys[index], currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
+      return { appuser_key: this.target.appuserKey, budget_key: keys[index], counts_goals: row === countsGoals, currency_key: this.currency(row.currency), description: row.description, name: row.name, num_adults: row.numAdults, num_dependents: row.numDependents, owner_appuser_key: this.member(row.ownerMemberId), period_start_day: row.periodStartDay, rollover_carries_overspend: row.rolloverCarriesOverspend, tenant_key: this.target.tenantKey, ...this.stamp() };
     }));
     this.count('budgets', list.length);
 
     const lines = this.rows['budget-categories'];
     const lineKeys = await allocateKeys(this.db, 'budget_template_category', 'budget_template_category_key', lines.length);
     await insertRows(this.db, 'budget_template_category', lines.map((row, index) => ({
+      // The app never keeps one with rollover off (`budget-adjustment.ts`).
+      adjustment: row.rolloverEnabled ? row.adjustment : null,
       amount_budgeted: row.amount,
       budget_key: this.budgets.get(row.budgetId),
       budget_template_category_key: lineKeys[index],

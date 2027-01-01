@@ -102,6 +102,14 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
   }
 }
 
+/**
+ * The words for how a goal is doing. "Behind" also covers a debt its payment never pays off; that
+ * one says the payment is too low, as several languages use their word for behind for an overdue bill.
+ */
+export function goalProgressLabelKey(status: GoalEffectiveStatus, payoff: Readonly<{ paysOff: boolean }> | null | undefined): string {
+  return status === 'behind' && payoff?.paysOff === false ? 'goals.payoffTooLow' : `goals.status.${status}`
+}
+
 export const mapGoals = (response: { goals: GoalListItemDto[] }): GoalListItemViewModel[] => (
   response.goals.map(mapGoalListItem)
 )

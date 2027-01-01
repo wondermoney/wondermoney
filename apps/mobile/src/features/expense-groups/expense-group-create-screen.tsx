@@ -9,18 +9,20 @@ import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/componen
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import type { AccountCurrencyDto } from '@/features/accounts/offline-account-contract'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { type CreateGroupDraft, GROUP_NAME_MAX, MAX_GROUP_PEOPLE, MEMBER_NAME_MAX } from './expense-groups-contract'
+import { groupCurrencyOptions } from './expense-groups-view-model'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type PersonLine = Readonly<{ id: number; name: string; email: string }>
 
 export type ExpenseGroupCreateScreenProps = Readonly<{
-  /** Currency codes to choose from (the API's currency list). */
-  currencies: readonly string[]
+  /** The API's currency list. */
+  currencies: readonly AccountCurrencyDto[]
   defaultCurrency: string | null
   /** The household's other members, who join as themselves. */
   candidates: readonly Readonly<{ appuserKey: number; name: string }>[]
@@ -36,7 +38,8 @@ export type ExpenseGroupCreateScreenProps = Readonly<{
  * kept only for reference (nothing is ever sent to it).
  */
 export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidates, pending, error, onSubmit, onClose }: ExpenseGroupCreateScreenProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const palette = usePalette()
   const [name, setName] = useState('')
   // The viewer's currency until they pick another; it may arrive after the screen opens.
@@ -55,7 +58,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
   const peopleCount = household.length + people.length
   const atPeopleLimit = peopleCount >= MAX_GROUP_PEOPLE
   const valid = !nameMissing && currency !== null && peopleCount <= MAX_GROUP_PEOPLE && personErrors.every((errors) => !errors.name && !errors.email)
-  const currencyOptions = [...new Set([...(defaultCurrency ? [defaultCurrency] : []), ...currencies])].map((code) => ({ value: code, label: code }))
+  const currencyOptions = groupCurrencyOptions([currency], currencies, locale)
 
   const submit = () => {
     setTouched(true)
@@ -100,6 +103,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
             onChange={setCurrency}
             options={currencyOptions}
             placeholder={t('expenseGroups.create.choose')}
+            searchable
             value={currency}
           />
         </FormGroup>

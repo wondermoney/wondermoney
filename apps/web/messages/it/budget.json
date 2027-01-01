@@ -15,6 +15,24 @@
     "gone": "Non è stato spostato nulla. I dati sono cambiati e questo spostamento non è più possibile.",
     "failed": "Non è stato possibile confermare lo spostamento. Controlla il piano del mese prima di riprovare."
   },
+  "budgetAdjustment": {
+    "starting": "Saldo iniziale",
+    "starting-help": "Quello che questa categoria ha già. Si aggiunge solo a questo mese e il tuo piano resta invariato.",
+    "starting-this-month": "Se vale solo per questo mese, il saldo non passa al mese successivo, a meno che quel mese abbia già il riporto attivo.",
+    "label": "Rettifica di questo mese",
+    "help": "Cambia quanto può spendere questa categoria questo mese. Il tuo piano resta invariato.",
+    "direction": "Aggiungi o togli",
+    "add": "Aggiungi",
+    "take-out": "Togli",
+    "line-in": "<money>+{amount}</money> di rettifica",
+    "line-out": "<money>−{amount}</money> di rettifica",
+    "invalid": "Inserisci un importo positivo con i decimali della valuta, oppure lascia vuoto.",
+    "over-left": "Non puoi togliere più di quanto resta in questa categoria questo mese.",
+    "left-unknown": "Non è stato possibile convertire alcune spese, quindi non sappiamo quanto resta da togliere.",
+    "remove-title": "Disattivare il riporto?",
+    "remove-body": "Questa categoria ha un saldo iniziale o una rettifica nei mesi che stai modificando. Disattivando il riporto viene eliminato.",
+    "remove-confirm": "Disattiva ed elimina"
+  },
   "budgetReview": {
     "helper": "Inserisci l’importo per ogni occorrenza. Le spese registrate restano invariate.",
     "review": "Rivedi il piano",
@@ -85,6 +103,7 @@
     "monthly": "Entrate al mese",
     "left": "Da pianificare",
     "over": "Hai pianificato <money></money> al mese in più delle tue entrate.",
+    "over-with-goals": "Le tue categorie e i tuoi obiettivi richiedono <money></money> al mese in più delle tue entrate.",
     "review": "Controlla le entrate",
     "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
     "payment": "<money></money>, {times}",
@@ -94,6 +113,12 @@
     "delete-description": "Gli importi delle categorie e le tue transazioni non cambiano.",
     "saved": "Entrata salvata",
     "deleted": "Entrata eliminata"
+  },
+  "budgetGoals": {
+    "line": "Obiettivi",
+    "unconverted": "{count, plural, one {# obiettivo in {currencies} resta escluso finché non c’è un tasso di cambio.} other {# obiettivi in {currencies} restano esclusi finché non c’è un tasso di cambio.}}",
+    "setting": "Sottrai gli obiettivi da quanto resta da pianificare",
+    "setting-help": "Quello che serve ogni mese ai tuoi obiettivi di risparmio conta in un solo budget della famiglia. Se attivi questa opzione qui, si disattiva negli altri."
   },
   "budgetForecast": {
     "title": "Previsione",
@@ -105,6 +130,7 @@
     "month": "Mese",
     "planned": "Previsto",
     "carried": "Riportato",
+    "adjustments": "Rettifiche",
     "spent-so-far": "Speso finora",
     "recurring-projected": "Ricorrenti (stimati)",
     "expected-spending": "Spese attese",

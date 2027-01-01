@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/textarea";
 import useAccounts from "@/lib/api/account/useAccounts";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import type { CreateGoalRequest, GoalType } from "@/lib/api/goals/types";
 import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import useLoans from "@/lib/api/loan/useLoans";
@@ -279,6 +279,7 @@ export default function CreateGoalForm({
       if (onSuccess) onSuccess(goalKey);
       else router.push(goalKey ? `/goals/${goalKey}` : "/goals");
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),
@@ -535,7 +536,6 @@ export default function CreateGoalForm({
               </FormLabel>
               <DatePicker
                 form
-                inModal
                 value={parseGoalDateInput(field.value)}
                 onSelect={(date) => field.onChange(formatGoalDateInput(date))}
                 disabled={{ before: parseGoalDateInput(tomorrowIso) as Date }}
@@ -602,7 +602,7 @@ export default function CreateGoalForm({
           )}
         />
 
-        {createGoal.isError && (
+        {createGoal.isError && !isSaveUnconfirmedError(createGoal.error) && (
           <p className="text-destructive-text text-sm" role="alert">
             {createGoal.error.message}
           </p>

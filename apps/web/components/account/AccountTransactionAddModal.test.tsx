@@ -603,6 +603,31 @@ test("a receipt that fails to save stays open with what was typed, and can be sa
   assert.equal(calls("/confirm")[1][1].description, "Lunch");
 });
 
+test("a typed transaction whose answer is lost stays open, with no error of its own", async () => {
+  const { user } = renderPage();
+  await pickType(user);
+  await pick(user, messages["transaction-merchant-placeholder"], /Diner NYC/);
+  await user.type(amountField()!, "12");
+  await user.type(
+    screen.getByPlaceholderText(
+      messages["transaction-description-placeholder"],
+    ),
+    "Lunch",
+  );
+  const save = screen.getByRole<HTMLButtonElement>("button", {
+    name: messages["add-transaction"],
+  });
+  mocks.api.post.mockRejectedValueOnce(new Error("Network Error"));
+  await user.click(save);
+  await waitFor(() => assert.equal(mocks.api.post.mock.calls.length, 1));
+
+  // The notifier says it may be saved. "Could not add" would be a guess.
+  await waitFor(() => assert.equal(save.disabled, false));
+  assert.equal(mocks.toast.error.mock.calls.length, 0);
+  assert.equal(mocks.toast.success.mock.calls.length, 0);
+  screen.getByDisplayValue("Lunch");
+});
+
 /** The API's answer about a receipt whose transaction is already there. */
 const alreadyConfirmed = () =>
   Object.assign(new Error("409"), {

@@ -57,6 +57,13 @@ describe('errorHandler', () => {
     expect(sentry.captureException).toHaveBeenCalledWith(err, expect.anything());
   });
 
+  it('answers the details a client words the error with', async () => {
+    const res = await request(appThrowing(new BadRequestError('Too much', 'transaction_amount_above_original', { currency: 'EUR', max: '12.345' }))).get('/boom');
+
+    expect(res.body).toEqual({ code: 'transaction_amount_above_original', details: { currency: 'EUR', max: '12.345' }, message: 'Too much' });
+    expect(JSON.stringify(log.warn.mock.calls)).not.toContain('12.345');
+  });
+
   const uniqueViolation = () => Object.assign(new Error('duplicate key value violates unique constraint "tag_name_unique"'), { code: '23505', severity: 'ERROR' });
 
   it.each([

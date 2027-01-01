@@ -15,6 +15,24 @@
     "gone": "Es wurde nichts verschoben. Die Beträge haben sich geändert und diese Verschiebung ist nicht mehr möglich.",
     "failed": "Die Änderung konnte nicht bestätigt werden. Prüfen Sie den Monatsplan und versuchen Sie es erneut."
   },
+  "budgetAdjustment": {
+    "starting": "Anfangssaldo",
+    "starting-help": "Was diese Kategorie schon hat. Der Betrag kommt nur in diesem Monat dazu, und Ihr Plan bleibt gleich.",
+    "starting-this-month": "Wenn dies nur für diesen Monat gilt, wird der Saldo nicht in den nächsten Monat übertragen, es sei denn, der Übertrag ist dort bereits eingeschaltet.",
+    "label": "Anpassung für diesen Monat",
+    "help": "Ändert, was diese Kategorie diesen Monat ausgeben kann. Ihr Plan bleibt gleich.",
+    "direction": "Hinzufügen oder entnehmen",
+    "add": "Hinzufügen",
+    "take-out": "Entnehmen",
+    "line-in": "<money>+{amount}</money> Anpassung",
+    "line-out": "<money>−{amount}</money> Anpassung",
+    "invalid": "Geben Sie einen positiven Betrag mit den Nachkommastellen der Währung ein oder lassen Sie das Feld leer.",
+    "over-left": "Sie können nicht mehr entnehmen, als in dieser Kategorie diesen Monat übrig ist.",
+    "left-unknown": "Einige Ausgaben konnten nicht umgerechnet werden. Daher ist nicht bekannt, wie viel zum Entnehmen übrig ist.",
+    "remove-title": "Übertrag ausschalten?",
+    "remove-body": "Diese Kategorie hat in den geänderten Monaten einen Anfangssaldo oder eine Anpassung. Wenn Sie den Übertrag ausschalten, wird dieser Betrag entfernt.",
+    "remove-confirm": "Ausschalten und entfernen"
+  },
   "budgetReview": {
     "helper": "Geben Sie den Betrag pro Zahlung ein. Bereits erfasste Ausgaben ändern sich durch den Plan nicht.",
     "review": "Plan prüfen",
@@ -85,6 +103,7 @@
     "monthly": "Einnahmen pro Monat",
     "left": "Noch nicht verplant",
     "over": "Sie haben pro Monat <money></money> mehr verplant, als Sie einnehmen.",
+    "over-with-goals": "Ihre Kategorien und Ziele brauchen pro Monat <money></money> mehr, als Sie einnehmen.",
     "review": "Einnahmen prüfen",
     "empty": "Fügen Sie Ihre Einnahmen hinzu, um zu sehen, wie viel davon noch nicht verplant ist.",
     "payment": "<money></money>, {times}",
@@ -94,6 +113,12 @@
     "delete-description": "Ihre Kategoriebeträge und Transaktionen bleiben, wie sie sind.",
     "saved": "Einnahme gespeichert",
     "deleted": "Einnahme gelöscht"
+  },
+  "budgetGoals": {
+    "line": "Ziele",
+    "unconverted": "{count, plural, one {# Ziel in {currencies} fehlt hier, bis es einen Wechselkurs gibt.} other {# Ziele in {currencies} fehlen hier, bis es einen Wechselkurs gibt.}}",
+    "setting": "Ziele vom noch nicht verplanten Geld abziehen",
+    "setting-help": "Was Ihre Sparziele pro Monat brauchen, zählt nur in einem Budget des Haushalts. Wenn Sie die Option hier einschalten, wird sie in den anderen ausgeschaltet."
   },
   "budgetForecast": {
     "title": "Prognose",
@@ -105,11 +130,12 @@
     "month": "Monat",
     "planned": "Geplant",
     "carried": "Übertrag",
+    "adjustments": "Anpassungen",
     "spent-so-far": "Bisher ausgegeben",
     "recurring-projected": "Wiederkehrend (Prognose)",
     "expected-spending": "Erwartete Ausgaben",
     "planned-income": "Geplante Einnahmen",
-    "net": "Nach Ausgaben übrig",
+    "net": "Übrig",
     "kind-current": "Bisher tatsächlich, danach Prognose",
     "kind-future": "Prognose",
     "month-incomplete": "unvollständig",

@@ -348,6 +348,7 @@ const netWorthHistoryResponseSchema = z.object({
 });
 
 const budgetCategoryRowBase = {
+  category_adjustment: finite.optional(),
   category_amount: finite,
   category_available: finite.optional(),
   category_bg_color: z.string().nullable(),

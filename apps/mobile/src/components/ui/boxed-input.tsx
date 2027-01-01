@@ -3,6 +3,9 @@ import { TextInput, View, type TextInputInstance, type TextInputProps } from 're
 
 import { useFieldDrag } from './use-field-drag'
 
+/** How far a finger may move in a tap, a little more than Android's own 8 dp. */
+const TAP_SLOP = 12
+
 /**
  * The text input of a field in a box (`TextField`, `AuthTextInput`, `SettingsInput`).
  *
@@ -15,14 +18,21 @@ export function BoxedInput({ ref, ...props }: TextInputProps & { ref?: Ref<TextI
   const input = useRef<TextInputInstance>(null)
   useImperativeHandle(ref, () => input.current as TextInputInstance)
   const [focused, setFocused] = useState(false)
+  const start = useRef({ pageX: 0, pageY: 0 })
   const drag = useFieldDrag({ enabled: !props.multiline, focused })
-  if (!drag.android) return <TextInput ref={input} {...props} />
+  // A text wider than the box ends in dots: iOS would drop the words that do not fit.
+  if (!drag.android) return <TextInput ref={input} lineBreakModeIOS={props.multiline ? undefined : 'tail'} {...props} />
   const held = drag.pointerEvents === 'none'
   return (
     <View
       // Kept as a native view: dropped and added again as the field gets focus, it would take the focus away.
       collapsable={false}
-      onResponderRelease={() => input.current?.focus()}
+      onResponderGrant={({ nativeEvent }) => { start.current = nativeEvent }}
+      onResponderRelease={({ nativeEvent }) => {
+        // A form that fits on the screen takes no drag: one that ends here is still not a tap.
+        const moved = Math.hypot(nativeEvent.pageX - start.current.pageX, nativeEvent.pageY - start.current.pageY)
+        if (moved < TAP_SLOP) input.current?.focus()
+      }}
       onStartShouldSetResponder={() => held && props.editable !== false}
       pointerEvents={held ? 'box-only' : 'box-none'}
       testID={props.testID ? `${props.testID}-box` : undefined}

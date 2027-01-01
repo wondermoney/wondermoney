@@ -8,7 +8,7 @@ import { initMobileI18n } from '@/lib/i18n'
 import { BudgetEditScreen, type BudgetEditModel } from './budget-edit-screen'
 import { classifyBudgetWriteFailure } from './use-budget-metadata-mutation'
 
-const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: true, periodStartDay: 1 }
+const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: true, periodStartDay: 1, countsGoals: null }
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof BudgetEditScreen>> = {}) => {
   const i18n = await initMobileI18n('en')
@@ -66,6 +66,17 @@ describe('budget metadata editor', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith({ periodStartDay: 25 }))
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
+  })
+
+  it('chooses the budget that counts goals, and does not offer it where there is nothing to choose', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ onSaveMetadata: save, state: { status: 'loaded', model: { ...model, countsGoals: false } } })
+    await fireEvent(view.getByRole('switch', { name: 'Take goals off Left to plan' }), 'valueChange', true)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ countsGoals: true }))
+
+    const without = await renderEditor()
+    expect(without.view.queryByTestId('budget-count-goals')).toBeNull()
   })
 
   it('does not offer the start day when the server has no such setting', async () => {

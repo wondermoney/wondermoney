@@ -7,7 +7,7 @@ import {
   monthlyIncomeAmount,
 } from "@wondermoney/shared/budget-recurrence";
 import { Pencil, Trash, TriangleAlert } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -30,8 +30,11 @@ import {
   useDeleteBudgetIncome,
   useEditBudgetIncome,
 } from "@/lib/api/budget/useBudgetIncomeMutations";
-import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import type {
+  BudgetIncome,
+  GoalContributions,
+} from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import { isDemoReadOnlyError, isSaveUnconfirmedError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { useHouseholdWriteAccess } from "@/lib/household/useHouseholdWriteAccess";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
@@ -46,13 +49,20 @@ type PlanProps = {
   incomes: BudgetIncome[];
   /** The month's plan, without what rollover carried in. */
   planned: number;
+  /** What the month takes off for goals; nothing in a budget that doesn't count them. */
+  goals?: GoalContributions | null;
   currency: SupportedCurrencyCodes;
 };
 
 /** Under the month's figure when its plan asks for more than comes in; nothing otherwise. */
-export function OverIncomeWarning({ incomes, planned, currency }: PlanProps) {
+export function OverIncomeWarning({
+  incomes,
+  planned,
+  goals,
+  currency,
+}: PlanProps) {
   const t = useTranslations("budgetIncome");
-  const left = leftToPlan(incomes, planned, currency);
+  const left = leftToPlan(incomes, planned, currency, goals?.amount);
   if (left === null || left >= 0) return null;
 
   return (
@@ -62,7 +72,7 @@ export function OverIncomeWarning({ incomes, planned, currency }: PlanProps) {
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        {t.rich("over", {
+        {t.rich(goals?.amount ? "over-with-goals" : "over", {
           money: () => (
             <Amount value={-left} currency={currency} className="font-mono" />
           ),
@@ -87,9 +97,11 @@ export function BudgetIncomeSection({
   budgetKey,
   incomes,
   planned,
+  goals,
   currency,
 }: PlanProps & { budgetKey: number }) {
   const t = useTranslations();
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
   const notifyIfRateLimited = useRateLimitToast();
@@ -109,13 +121,14 @@ export function BudgetIncomeSection({
     setDialog(({ session }) => ({ open: true, session: session + 1, income }));
 
   const monthly = incomes.reduce((sum, { amount }) => sum + amount, 0);
-  const left = leftToPlan(incomes, planned, currency);
+  const left = leftToPlan(incomes, planned, currency, goals?.amount);
 
   /** Runs a write, refreshes what shows the income, and says how it went. */
   const run = async (write: () => Promise<unknown>, done: string) => {
     try {
       await write();
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return false;
       if (notifyIfRateLimited(error)) return false;
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
@@ -265,12 +278,28 @@ export function BudgetIncomeSection({
             <LeadStat label={t("budgetPage.planned")}>
               <Amount value={planned} currency={currency} />
             </LeadStat>
+            {goals && (goals.amount > 0 || goals.unconvertedGoals > 0) ? (
+              <LeadStat label={t("budgetGoals.line")}>
+                <Amount value={goals.amount} currency={currency} />
+              </LeadStat>
+            ) : null}
             {left === null ? null : (
               <LeadStat label={t("budgetIncome.left")}>
                 <Amount value={left} currency={currency} tone="threshold" />
               </LeadStat>
             )}
           </dl>
+          {goals && goals.unconvertedGoals > 0 ? (
+            <p role="note" className="text-muted-foreground mt-2 text-sm">
+              {t("budgetGoals.unconverted", {
+                count: goals.unconvertedGoals,
+                currencies: new Intl.ListFormat(locale, {
+                  style: "long",
+                  type: "conjunction",
+                }).format(goals.unconvertedCurrencies),
+              })}
+            </p>
+          ) : null}
         </>
       )}
       <IncomeNewEditDialog

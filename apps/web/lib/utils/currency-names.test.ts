@@ -39,6 +39,14 @@ test("a currency is found without typing its name's accents", () => {
   assert.deepEqual(currencyKeywords(named!), ["CHF", "Franco suíço", "Swiss Franc", "Franco suico"]);
 });
 
+test.each([
+  ["Polish złoty", "Polish zloty"],
+  ["Vietnamese đồng", "Vietnamese dong"],
+])("finds %s as %s", (description, typed) => {
+  const currency = { currencyKey: 6, code: "XQZ", description };
+  assert.ok(currencyKeywords(currency).includes(typed));
+});
+
 test("a currency is found by its code, its name in the reader's language and its English one", () => {
   const [koruna] = buildCurrencyOptions(withCurrencyNames(currencies, "pt"))!;
   assert.equal(koruna!.label, "CZK (Coroa checa)");

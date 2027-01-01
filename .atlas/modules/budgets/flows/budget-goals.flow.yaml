@@ -1,0 +1,19 @@
+name: budget-goals
+title: Count savings goals in what a budget leaves to plan
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: Everyday plan
+      - scroll: { to: { id: budget-goal-contributions } }
+    screen: budget-goals-line
+    landmarks: [{ id: budget-goal-contributions }, Left to plan]
+  - on: app
+    open: /budgets
+    do:
+      - tap: Everyday plan
+      - tap: { id: budget-more }
+      - tap: Edit budget details
+      - scroll: { to: { id: budget-count-goals } }
+    screen: budget-goals-setting
+    landmarks: [{ id: budget-count-goals }]

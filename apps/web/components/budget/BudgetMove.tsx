@@ -104,6 +104,7 @@ export function BudgetMoveProvider({
         planned: row.budgeted,
         spent: row.spent,
         rolledOver: row.rolledOver ?? 0,
+        adjustment: row.adjustment ?? 0,
       })),
   );
   const editable =

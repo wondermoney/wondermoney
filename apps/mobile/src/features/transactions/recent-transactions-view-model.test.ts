@@ -28,7 +28,11 @@ describe('mapRecentTransactions', () => {
 
   it('carries through nullable display name, date, amount and currency verbatim', () => {
     const [row] = mapRecentTransactions([dto({ displayName: null, occurredAt: null, amount: null, currencyCode: null })])
-    expect(row).toEqual({ kind: 'persisted', displayName: null, occurredAt: null, amount: null, currencyCode: null, direction: null, mark: { glyph: 'tag' } })
+    expect(row).toEqual({ kind: 'persisted', displayName: null, occurredAt: null, amount: null, currencyCode: null, direction: null, transfer: false, mark: { glyph: 'tag' } })
+  })
+
+  it('keeps whether a row is a transfer, which names one with no text of its own', () => {
+    expect(mapRecentTransactions([dto({ displayName: null, transfer: true }), dto()])).toMatchObject([{ transfer: true }, { transfer: false }])
   })
 
   it('marks a row by its category, a transfer by arrows, and an uncategorised row with a muted tag', () => {

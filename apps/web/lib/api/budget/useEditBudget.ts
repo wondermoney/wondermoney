@@ -12,6 +12,8 @@ export interface BudgetEditRequest {
   /** The day of the month a budget month starts on, 1 to 28. */
   periodStartDay?: number;
   rolloverCarriesOverspend?: boolean;
+  /** Makes it the one household budget that counts goals, or stops it. */
+  countsGoals?: boolean;
 }
 
 const useEditBudget = () => {
@@ -22,12 +24,14 @@ const useEditBudget = () => {
       description,
       periodStartDay,
       rolloverCarriesOverspend,
+      countsGoals,
     }: BudgetEditRequest) =>
       api.patch(`/v1/budget/${budgetKey}`, {
         name,
         description,
         periodStartDay,
         rolloverCarriesOverspend,
+        countsGoals,
       }),
   });
 };

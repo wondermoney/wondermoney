@@ -36,7 +36,7 @@ Asegúrate de que el mes está seleccionado correctamente y de que las transacci
 
 ## Revisa una categoría por encima del plan
 
-Cuando una categoría ha gastado más de lo que tiene para el mes actual, el mes del presupuesto la muestra encima de las categorías. Si hay varias, es la que más supera su plan. Ves cuánto lo supera, cuánto se ha gastado y cuánto había disponible, incluido lo traspasado.
+Cuando una categoría ha gastado más de lo que tiene para el mes actual, el mes del presupuesto la muestra encima de las categorías. Si hay varias, es la que más supera su plan. Ves cuánto lo supera, cuánto se ha gastado y cuánto había disponible, incluidos lo traspasado y el ajuste.
 
 - **Revisar el plan** abre el formulario de edición de la categoría con una **Vista previa de este mes**: lo que el nuevo importe deja en la categoría, el total planificado y, si el plan supera tus ingresos, por cuánto. El cambio se aplica solo a este mes, salvo que elijas también los meses siguientes. Quien tiene acceso de solo lectura en el hogar no ve este botón.
 - **Mover desde otra categoría** también aparece en el menú de la categoría que supera el plan. Elige una categoría mensual con dinero disponible. El importe inicial es lo que falta o lo que puede aportar esa categoría, lo que sea menor. Puedes cambiarlo hasta el importe disponible, sin superar lo planificado para este mes. Las dos categorías deben ser mensuales.
@@ -73,13 +73,26 @@ Con el traspaso activo, cada mes muestra lo que puede gastar: su presupuesto má
 - Si el mes anterior tiene una transacción en una moneda que aún no tiene tipo de cambio, el gasto conocido se sigue traspasando y el importe traspasado se marca como posiblemente más alto de lo real hasta que se publique un tipo.
 - Los correos de alerta del presupuesto comparan el gasto con ese mismo importe, presupuesto más traspaso.
 
+### Empieza con lo que ya tienes
+
+Al activar el traspaso, puedes introducir un **Saldo inicial**: lo que la categoría ya tiene. Al activarlo también se eligen los meses siguientes, para que el saldo pase de un mes a otro. Con un saldo inicial de 400 y un plan de 50, el mes tiene 450 para gastar y, si no gastas nada, el mes siguiente recibe 450.
+
+Más adelante, edita la categoría en cualquier mes con el traspaso activo para indicar un **Ajuste de este mes**. **Sumar** añade dinero y **Retirar** lo quita, hasta lo que le queda a la categoría. Cambia el importe, o bórralo para eliminar el ajuste. Cada mes tiene uno como máximo, así que un importe nuevo sustituye al anterior.
+
+- El ajuste tiene su propia línea debajo del presupuesto, como «+400 € de ajuste», aparte de lo que pasó del mes anterior.
+- Pertenece al mes en el que lo indicas, aunque apliques el resto del cambio a los meses siguientes. Esos meses reciben lo que quede de él con el traspaso.
+- El importe se comprueba con lo que le queda a la categoría cuando lo guardas. Bajar un plan o cambiar un mes anterior más tarde puede dejar un mes por debajo de cero.
+- Tu plan, **Por planificar**, tu gasto, los saldos de tus cuentas y el informe Presupuesto vs real siguen igual, y no se registra ninguna transacción. Lo usado, lo restante, las alertas del presupuesto, la previsión y el asistente sí lo cuentan.
+- Si desactivas el traspaso en un mes que tiene uno, WonderMoney pregunta antes, porque eso lo elimina.
+- Quien tiene acceso de solo lectura en el hogar puede verlo, pero no cambiarlo.
+
 ## Ver los próximos meses
 
-En la web y en la aplicación móvil, la página del año del presupuesto termina con una **Previsión** de este mes y de los 3, 6 o 12 meses siguientes. Para cada mes muestra el plan, el importe arrastrado, lo gastado hasta ahora (solo este mes), lo que se espera que se lleven los pagos recurrentes, el gasto esperado, los ingresos previstos y lo que sobra.
+En la web y en la aplicación móvil, la página del año del presupuesto termina con una **Previsión** de este mes y de los 3, 6 o 12 meses siguientes. Para cada mes muestra el plan, el importe arrastrado, los ajustes, lo gastado hasta ahora (solo este mes), lo que se espera que se lleven los pagos recurrentes, el gasto esperado, los ingresos previstos y lo que sobra.
 
 - Solo el **Gastado hasta ahora** de este mes es gasto real, hasta la fecha que indica la previsión. Los meses siguientes no tienen gasto y muestran un guion; todas las demás cifras son proyecciones.
 - Los pagos recurrentes vienen de **Facturas y suscripciones**: los confirmados y los detectados con confianza alta, cuando su categoría está en el presupuesto y se pagan desde una de las cuentas del presupuesto. Cada uno se coloca en las fechas que prevé su calendario, a partir de hoy. Un pago en otra moneda se convierte al tipo de cambio más reciente; uno sin tipo se deja fuera y el mes se marca como incompleto.
-- El **Gasto esperado** es el plan de cada categoría, o más cuando lo gastado y los pagos recurrentes por venir ya lo superan. **Sobrante** son los ingresos previstos menos esa cifra.
+- El **Gasto esperado** es el plan de cada categoría, o más cuando lo gastado y los pagos recurrentes por venir ya lo superan. **Sobrante** son los ingresos previstos menos esa cifra y, en el presupuesto que [cuenta tus objetivos](/es/docs/budgets/envelope-method#objetivos-en-lo-que-queda-por-planificar), menos la columna **Objetivos**, con las aportaciones previstas.
 - Con el arrastre activado, este mes empieza con el importe que arrastra. Un mes que se espera que supere su plan pasa el exceso al siguiente cuando el presupuesto arrastra el gasto por encima del plan.
 - La previsión llega al año siguiente con el presupuesto de ese año, copiado de diciembre.
 

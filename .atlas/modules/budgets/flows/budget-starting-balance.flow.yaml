@@ -1,0 +1,15 @@
+name: budget-starting-balance
+title: Turn rollover on with what the category already has
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - scroll: { to: Actions for Groceries }
+      - tap: Actions for Groceries
+      - tap: Edit Groceries budget
+      - scroll: { to: { id: budget-category-rollover } }
+      - tap: { id: budget-category-rollover }
+      - scroll: { to: { id: budget-category-adjustment } }
+    screen: budget-starting-balance
+    landmarks: [{ id: budget-category-adjustment }]

@@ -17,7 +17,9 @@ import type { Currency } from '@entity/Currency';
 import { authedContext } from '@middleware/authed-context';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { recordBudgetCreated, requestPlatform } from '@service/analytics/service-events.service';
+import { applyAdjustment, assertAdjustmentCovered, ownFigures } from '@service/budget/budget-adjustment';
 import { getBudgetForecast as forecastBudget } from '@service/budget/budget-forecast.service';
+import { chooseGoalCounting, goalCountingOf, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
 import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
 import { budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
 import { getMonthRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
@@ -275,7 +277,7 @@ export async function deleteBudgetCategory(req: Request, res: Response, next: Ne
 
 export async function editBudget(req: Request, res: Response) {
   const {
-    body: { description, name, periodStartDay, rolloverCarriesOverspend },
+    body: { countsGoals, description, name, periodStartDay, rolloverCarriesOverspend },
     params: { budgetKey },
   } = await zParse(updateBudgetRequestSchema, req);
   // A budget of another household is filtered out, so it reads as missing: 404, not a 500.
@@ -284,15 +286,18 @@ export async function editBudget(req: Request, res: Response) {
     deletedAt: undefined,
   });
   if (!budget) throw new NotFoundError('Budget not found');
-  if (name !== undefined) budget.name = name;
-  if (description !== undefined) budget.description = description;
-  if (periodStartDay !== undefined) budget.periodStartDay = periodStartDay;
-  if (rolloverCarriesOverspend !== undefined) budget.rolloverCarriesOverspend = rolloverCarriesOverspend;
-  await DI.em.persist(budget).flush();
+  await DI.em.transactional(async (em) => {
+    if (countsGoals !== undefined) await chooseGoalCounting(em, budget, countsGoals);
+    if (name !== undefined) budget.name = name;
+    if (description !== undefined) budget.description = description;
+    if (periodStartDay !== undefined) budget.periodStartDay = periodStartDay;
+    if (rolloverCarriesOverspend !== undefined) budget.rolloverCarriesOverspend = rolloverCarriesOverspend;
+  });
   return res.sendStatus(StatusCodes.OK);
 }
 
 export async function getBudget(req: Request, res: Response, next: NextFunction) {
+  const { tenant } = authedContext(req);
   const {
     params: { budgetKey },
   } = await zParse(getBudgetRequestSchema, req);
@@ -310,6 +315,7 @@ export async function getBudget(req: Request, res: Response, next: NextFunction)
     next(new NotFoundError('Budget not found')); return;
   }
   const transformedData = {
+    ...goalCountingOf(budget, await loadGoalCounting(DI.em, tenant.tenantKey)),
     budgetKey: budget.budgetKey,
     description: budget.description,
     name: budget.name,
@@ -512,6 +518,7 @@ export async function getBudgetsFull(req: Request, res: Response) {
     }
   }
 
+  const goalCounting = await loadGoalCounting(DI.em, tenant.tenantKey);
   const budgetsData = [];
 
   for (const budget of budgets) {
@@ -543,6 +550,7 @@ export async function getBudgetsFull(req: Request, res: Response) {
     const { categories: budgetAmount, rolloverComplete } = await monthWithRollover(budget, categories, { month, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey, year });
 
     budgetsData.push({
+      ...goalCountingOf(budget, goalCounting),
       accounts: currentMonthBudgetTemplates[0]!.accounts.getItems().map((account) => ({
         accountKey: account.accountKey,
         accountName: accountNameOrNull(account.accountName),
@@ -687,6 +695,8 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
     month, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey, year,
   });
 
+  const [goalContributions = null] = await loadGoalContributions(DI.em, { budget, months: [{ month, year }], now: new Date(), tenantKey: tenant.tenantKey });
+
   // Create a date object for the 15th of the month to avoid timezone edge cases
   const currentDate = new Date(year, month - 1, 15); // month - 1 because Date constructor expects 0-based month
   const nextMonth = addMonths(currentDate, 1);
@@ -704,6 +714,8 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
       categories: budgetAmount,
       currencyCode: budget.currencyKey.code,
       description: budget.description,
+      // What Left to plan takes off for goals; null for a past month and a budget that doesn't count them.
+      goalContributions,
       incomes: budgetIncomes,
       month: monthTemplate.month,
       name: budget.name,
@@ -946,7 +958,7 @@ export async function moveBudgetAmount(req: Request, res: Response) {
     const balance = (snapshot: typeof source) => {
       const row = budgetAmount.find(line => line.child_category_name != null && line.category_key === snapshot.categoryKey);
       if (!row || !big(row.category_budgeted_amount).eq(snapshot.planned) || !big(row.category_amount).eq(snapshot.spent)
-        || !big(row.category_rolled_over).eq(snapshot.rolledOver)) throw new ConflictError('Budget figures changed');
+        || !big(row.category_rolled_over).eq(snapshot.rolledOver) || !big(row.category_adjustment).eq(snapshot.adjustment)) throw new ConflictError('Budget figures changed');
       return subtractMoney(row.category_available, row.category_amount);
     };
     const left = balance(source);
@@ -963,47 +975,43 @@ export async function moveBudgetAmount(req: Request, res: Response) {
   return res.sendStatus(StatusCodes.OK);
 }
 
-export async function updateBudgetCategory(req: Request, res: Response, next: NextFunction) {
+export async function updateBudgetCategory(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
   const {
-    body: { amount, applyToFollowingMonths, recurrency, rolloverEnabled },
+    body: { adjustment, amount, applyToFollowingMonths, recurrency, removeAdjustments, rolloverEnabled },
     params: { budgetKey, categoryKey, month, year },
   } = await zParse(updateBudgetCategoryAmountRequestSchema, req);
-  const budget = await DI.em.findOne(Budget, {
-    budgetKey,
-    deletedAt: undefined,
+
+  await DI.em.transactional(async (em) => {
+    // Lock the budget, as a move does, so two edits never judge an adjustment on each other's old figures.
+    const budget = await em.findOne(Budget, { budgetKey, deletedAt: undefined }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!budget) throw new NotFoundError('Budget not found');
+
+    // "Following months" are every stored month after this one, into later years too.
+    const rows = await em.find(BudgetTemplateCategory, {
+      budgetKey: budget,
+      categoryKey: { categoryKey },
+      ...(applyToFollowingMonths
+        ? { $or: [{ month: { $gte: month }, year }, { year: { $gt: year } }] }
+        : { month, year }),
+    });
+    const edited = rows.find((row) => row.year === year && row.month === month);
+    if (!edited) throw new NotFoundError('Budget template category not found');
+
+    const before = ownFigures(edited);
+    for (const row of rows) {
+      if (amount !== undefined) row.amountBudgeted = amount;
+      if (recurrency !== undefined) row.recurrency = recurrency;
+      if (rolloverEnabled !== undefined) row.rolloverEnabled = rolloverEnabled;
+    }
+    await em.populate(budget, ['currencyKey']);
+    applyAdjustment(budget, edited, rows, { adjustment, removeAdjustments });
+    await em.flush();
+
+    if (!adjustment || adjustment > 0) return;
+    await em.populate(budget, ['budgetTemplatesCategory.accounts']);
+    await assertAdjustmentCovered(em, budget, edited, before, { tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey });
   });
-  if (!budget) {
-    next(new NotFoundError('Budget not found')); return;
-  }
-
-  // "Following months" are every stored month after this one, into later years too.
-  const budgetTemplateCategories = await DI.em.find(BudgetTemplateCategory, {
-    budgetKey: { budgetKey },
-    categoryKey: {
-      categoryKey,
-    },
-    ...(applyToFollowingMonths
-      ? { $or: [{ month: { $gte: month }, year }, { year: { $gt: year } }] }
-      : { month, year }),
-  });
-  const budgetTemplateCategory = budgetTemplateCategories.find((category) => category.year === year && category.month === month);
-  if (!budgetTemplateCategory) {
-    next(new NotFoundError('Budget template category not found')); return;
-  }
-
-  for (const budgetTemplateCategory of budgetTemplateCategories) {
-    if (amount !== undefined) {
-      budgetTemplateCategory.amountBudgeted = amount;
-    }
-    if (recurrency !== undefined) {
-      budgetTemplateCategory.recurrency = recurrency;
-    }
-    if (rolloverEnabled !== undefined) {
-      budgetTemplateCategory.rolloverEnabled = rolloverEnabled;
-    }
-  }
-
-  await DI.em.persist(budgetTemplateCategories).flush();
 
   return res.sendStatus(StatusCodes.OK);
 }

@@ -1,9 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import { useUser } from "@/lib/auth/user-context";
 import { rememberFirstBudget } from "@/lib/budget/first-budget";
 import type { BudgetVisibility } from "@/lib/budget/visibility";
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 
 import api from "../api";
 
@@ -48,7 +48,8 @@ export function createBudget(
 
 const useCreateBudget = () => {
   const user = useUser();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["budgets"], ["budgets-full"]],
     onSuccess: ({ data }) => {
       if (data.firstBudget && user) rememberFirstBudget(user.id, data.budgetKey);
     },

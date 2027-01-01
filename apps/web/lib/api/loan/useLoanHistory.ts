@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
@@ -76,7 +77,8 @@ function useLoanHistoryMutations<Body>(
   const path = `/v1/loan/${loanId}/${resource}`;
 
   return {
-    create: useMutation({
+    create: useAdditiveMutation({
+      lists: [loanKeys.detail(loanId)],
       mutationFn: (body: Body) =>
         api.post(path, body, { params: viewerTimeZoneParams() }),
       onError,

@@ -12,6 +12,8 @@ export type BudgetIncomeFailure = 'demo' | 'read-only' | 'access' | 'not-found' 
 /** `unknown`: the change may or may not have been made, so it is checked before trying again. */
 export function classifyBudgetIncomeFailure(error: unknown): BudgetIncomeFailure {
   const failure = classifyBudgetCategoryWriteFailure(error)
+  // An income has no adjustment, so the API never answers these here.
+  if (failure === 'adjustment-over-left' || failure === 'adjustment-left-unknown') return 'general'
   return failure === 'cancelled' || failure === 'network-ambiguous' || failure === 'invalid-response' ? 'unknown' : failure
 }
 

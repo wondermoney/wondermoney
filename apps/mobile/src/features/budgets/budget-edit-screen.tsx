@@ -25,6 +25,11 @@ export type BudgetEditModel = Readonly<{
   rolloverCarriesOverspend: boolean | null
   /** The day the budget's months start on; null when the server has no such setting, which is then not shown or sent. */
   periodStartDay: number | null
+  /**
+   * Whether it is the household budget that counts goals; null when there is nothing to choose (a personal
+   * budget, the only household one, or a server without the setting), which is then not shown or sent.
+   */
+  countsGoals: boolean | null
 }>
 
 /** A budget month starts on a day every month has: 1 (the calendar month) to 28. */
@@ -72,11 +77,13 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
   const [carryOverspend, setCarryOverspend] = useState(model.rolloverCarriesOverspend)
   const [savedStartDay, setSavedStartDay] = useState(model.periodStartDay)
   const [startDay, setStartDay] = useState(model.periodStartDay)
+  const [savedCountGoals, setSavedCountGoals] = useState(model.countsGoals)
+  const [countGoals, setCountGoals] = useState(model.countsGoals)
   const [failure, setFailure] = useState<BudgetWriteFailure | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<BudgetDeleteFailure | null>(null)
   const nameChanged = name.trim() !== savedName.trim()
   const descriptionChanged = description !== savedDescription
-  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay
+  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay || countGoals !== savedCountGoals
   const locked = pending || deletePending
 
   const deleteBudget = async () => {
@@ -112,6 +119,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       ...(descriptionChanged ? { description } : {}),
       ...(startDay !== null && startDay !== savedStartDay ? { periodStartDay: startDay } : {}),
       ...(carryOverspend !== null && carryOverspend !== savedCarryOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
+      ...(countGoals !== null && countGoals !== savedCountGoals ? { countsGoals: countGoals } : {}),
     }
     if (!budgetMetadataWriteSchema.safeParse(candidate).success) { setFailure('invalid'); return }
     setFailure(null)
@@ -122,6 +130,7 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
       setSavedDescription(description)
       setSavedCarryOverspend(carryOverspend)
       setSavedStartDay(startDay)
+      setSavedCountGoals(countGoals)
     } catch (error) {
       setFailure(classifyBudgetWriteFailure(error))
     }
@@ -198,6 +207,19 @@ function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetad
                 onValueChange={setCarryOverspend}
                 testID="budget-carry-overspend"
                 value={carryOverspend}
+              />
+            </FormGroup>
+          ) : null}
+          {countGoals !== null ? (
+            <FormGroup>
+              <FormSwitchRow
+                key="count-goals"
+                disabled={locked}
+                hint={t('budgetEdit.countGoalsHint')}
+                label={t('budgetEdit.countGoals')}
+                onValueChange={setCountGoals}
+                testID="budget-count-goals"
+                value={countGoals}
               />
             </FormGroup>
           ) : null}

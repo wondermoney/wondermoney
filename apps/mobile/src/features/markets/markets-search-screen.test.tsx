@@ -1,5 +1,6 @@
 import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { Platform } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -47,6 +48,18 @@ describe('MarketsSearchScreen', () => {
   it('drops the companies once there are results', async () => {
     const { view } = await setup({ companies, state: { status: 'loaded', rows }, query: 'a' })
     expect(view.queryByTestId('explorer-companies')).not.toBeOnTheScreen()
+  })
+
+  it('leaves a drag on a long text to the page on Android', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { view } = await setup()
+      const input = view.getByLabelText('Search tickers')
+      await fireEvent(input, 'scroll', { nativeEvent: { contentOffset: { x: 134, y: 0 } } })
+      expect(input.parent?.props.pointerEvents).toBe('box-only')
+    } finally {
+      os.restore()
+    }
   })
 
   it('shows a loading state', async () => {

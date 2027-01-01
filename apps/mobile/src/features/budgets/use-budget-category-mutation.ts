@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api/errors'
 import { budgetCategoryWriteSchema, createBudgetCategoryEndpoint, createBudgetMoveEndpoint, type BudgetCategoryWrite } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
-export type BudgetCategoryWriteFailure = 'demo' | 'read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid-response' | 'invalid' | 'general'
+export type BudgetCategoryWriteFailure = 'demo' | 'read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid-response' | 'invalid' | 'adjustment-over-left' | 'adjustment-left-unknown' | 'general'
 
 export function classifyBudgetCategoryWriteFailure(error: unknown): BudgetCategoryWriteFailure {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'invalid' : 'general'
@@ -18,9 +18,15 @@ export function classifyBudgetCategoryWriteFailure(error: unknown): BudgetCatego
   if (error.code === 'cancelled') return 'cancelled'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'http' && error.status === 404) return 'not-found'
+  if (error.serverCode === 'budget_adjustment_over_left') return 'adjustment-over-left'
+  if (error.serverCode === 'budget_adjustment_left_unknown') return 'adjustment-left-unknown'
   if (error.code === 'invalid-response') return 'invalid-response'
   return 'general'
 }
+
+/** Turning rollover off would remove adjustments (409): ask, then send the same change with `removeAdjustments`. */
+export const removesAdjustments = (error: unknown): boolean =>
+  error instanceof ApiError && error.serverCode === 'budget_adjustment_removal_unconfirmed'
 
 export type CategoryChange = { categoryId: number; value: BudgetCategoryWrite }
 export type CategoryReview = { changes: CategoryChange[]; onSaved: (categoryId: number) => void }

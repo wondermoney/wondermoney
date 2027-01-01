@@ -162,7 +162,6 @@ export default function ValuationDrawer({
                 <FormLabel required>{t("valuation.date")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   disabled={{ after: new Date() }}
                   value={field.value ? calendarDay(field.value) : undefined}
                   onSelect={(date) => field.onChange(dayString(date))}

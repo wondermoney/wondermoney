@@ -529,7 +529,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency.`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency. An amount or a date can be refused, and nothing is changed: above the amount before any edit (400 \`transaction_amount_above_original\`, with that amount in \`details.max\` and its currency in \`details.currency\`); in a currency that is neither the transaction's nor its account's or, for a transaction the bank sent, in any but its own, its account's included (400 \`transaction_currency_mismatch\`); a date on a transaction that keeps its one date, or a null one with no bank's date to go back to (400 \`transaction_date_not_editable\`); what the account was charged while a refund, a loan repayment or an expense group counts on the amount in the transaction's own currency (409 \`transaction_linked_in_own_currency\`); or a repayment of a loan that no longer fits, or that would take the loan below zero (409 or 400 \`transaction_has_loan_repayment\`): change the repayment in the loan first.`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },
@@ -601,7 +601,10 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Budgets',
     summary: 'Forecast a budget',
     request: getBudgetForecastRequestSchema,
-    response: z.object({ forecast: z.record(z.string(), z.unknown()) }).passthrough(),
+    response: z.object({
+      forecast: z.record(z.string(), z.unknown())
+        .describe('In each of its `months`, `available` is `budgeted` plus `carriedIn` plus `adjustment`, the adjustments set for the month. `goals` is what the budget counts for goals (0 when it counts none) and `net` is `income` less `expectedSpend` less `goals`.'),
+    }).passthrough(),
   },
   'GET /v1/budget/:budgetKey/suggestions': {
     tag: 'Budgets',
@@ -681,7 +684,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/:year/:month/:categoryKey': {
     tag: 'Budgets',
     summary: 'Update a category amount for a month',
-    description: 'Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
+    description: 'Changes a category\'s plan, recurrence, rollover or adjustment. The plan, recurrence and rollover also change in the following months unless `applyToFollowingMonths` is false; an adjustment is always this month\'s only. One that takes out more than the category has left answers 400 with the code `budget_adjustment_over_left`. Answers 200 with no body. Read the month from `GET /v1/budget/{budgetKey}/{year}/{month}`.',
     request: updateBudgetCategoryAmountRequestSchema,
     noContent: true,
   },
@@ -1175,7 +1178,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'Compare this month’s spending with its three-month normal',
     description:
       'Returns category spending for one month against the same-days average of the previous three months. ' +
-      'The `accountKeys`, `categoryKeys`, and `timezone` filters apply; pending transactions are included, ' +
+      'The `accountKeys`, `categoryKeys`, `memberKeys`, `tagKeys`, and `timezone` filters apply; pending transactions are included, ' +
       'transfers and non-spending categories are excluded, and amounts use the viewer’s currency.',
     request: spendingVsNormalQuerySchema,
     response: z.object({

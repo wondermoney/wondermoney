@@ -36,6 +36,7 @@ import {
   getApiErrorMessage,
   isDemoReadOnlyError,
   isLoanBalanceBelowZeroError,
+  isSaveUnconfirmedError,
 } from "@/lib/api/errors";
 import type {
   CreateLoanRequest,
@@ -334,6 +335,7 @@ export default function LoanFormDrawer({
       } else await createMutation.mutateAsync(payload);
       onOpenChange(false);
     } catch (error) {
+      if (isSaveUnconfirmedError(error)) return;
       if (isDemoReadOnlyError(error)) {
         toast.error(tCommon("demo-read-only-title"), {
           description: tCommon("demo-read-only-description"),
@@ -638,7 +640,6 @@ export default function LoanFormDrawer({
                 <FormLabel required>{t("fields.startDate")}</FormLabel>
                 <DatePicker
                   form
-                  inModal
                   value={parseDateInputValue(field.value)}
                   onSelect={(date) =>
                     field.onChange(formatDateInputValue(date))

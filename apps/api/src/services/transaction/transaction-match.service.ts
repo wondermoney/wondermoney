@@ -16,7 +16,7 @@ import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditL
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
-import { type AccountActor, assertTransactionWritable } from '@service/account/account-access';
+import { type AccountActor, assertTransactionWritable, loadAccountAccess } from '@service/account/account-access';
 import { rateScope } from '@service/currency/exchange-rate';
 import { keepLoanBalancesCovered, lockLoansRepaidBy, repaysUnlockedLoan } from '@service/loan/loan-balance-guard';
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
@@ -28,11 +28,12 @@ import { isBankLinkedAccount, rebuildAroundMove, recalculateChainFromAccountBala
 import { bankDateOf, hasOwnDate, ownDateRefusal } from './bank-transaction-date';
 import { hasRunningBalance } from './bank-wait';
 import { resettleForDate } from './foreign-settlement.service';
+import { followPayment, paymentAmountOf } from './paired-entry.service';
 import { PROMOTION_SOURCE } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { canEditTransactionDate } from './transaction-date-edit.service';
 import { isBankSyncedTransaction } from './transaction-deletion.service';
-import { lockTransactionRows } from './transaction-lock';
+import { type AddedEntry, addedEntryOf, lockTransactionRows } from './transaction-lock';
 import { moveCategoryIfMissing, repointToKept } from './transaction-merge';
 import { reconcileSplitsWithAmount } from './transaction-split.service';
 import { isExpiredStatusName, isPendingStatusName } from './transaction-status';
@@ -53,7 +54,8 @@ import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from './transf
  *
  * What the person entered wins (category, description, merchant, note, "Spent by"); where they left
  * something out, the bank's copy fills it, and its tags and attachments are added. A copy linked to
- * something that can't be combined (`TRANSACTION_MATCH_LINKED`) refuses the match.
+ * something that can't be combined (`TRANSACTION_MATCH_LINKED`) refuses the match. An entry added on
+ * another account for the one entered follows the bank's amount (`paired-entry.service.ts`).
  *
  * An entry that was waiting for the bank (`bank-wait.ts`) stops, and keeping both leaves it waiting: the
  * bank's copy of it is still to come.
@@ -136,14 +138,17 @@ async function matchLocked(em: EntityManager, actor: AccountActor, enteredKey: n
   await lockTransferMatchingForEdit(em, tenantKey);
   const loans = await lockLoansRepaidBy(em, tenantKey, enteredKey);
   const partnerKey = await transferPartnerOf(em, tenantKey, bankKey);
-  await lockTransactionRows(em, tenantKey, [enteredKey, bankKey, ...(partnerKey === null ? [] : [partnerKey])]);
+  const entry = await addedEntryOf(em, tenantKey, enteredKey);
+  await lockTransactionRows(em, tenantKey, [enteredKey, bankKey, ...(partnerKey === null ? [] : [partnerKey]), ...(entry ? [entry.transactionKey] : [])]);
 
   const { bank, entered } = await loadPair(em, tenantKey, enteredKey, bankKey);
   if ((bank.transferCounterpartKey?.transactionKey ?? null) !== partnerKey || (await repaysUnlockedLoan(em, tenantKey, enteredKey, loans))) throw new ChangedMeanwhileError();
+  if ((await addedEntryOf(em, tenantKey, enteredKey))?.transactionKey !== entry?.transactionKey) throw new ChangedMeanwhileError();
   if (entered.installmentPlanKey && isPendingStatusName(bank.transactionStatusKey?.name)) {
     throw new ConflictError('The bank has not posted this payment yet, and the other transaction pays an installment', ERROR_CODE.TRANSACTION_PENDING);
   }
   const links = await linksThatStay(em, bank);
+  if (await bothHaveAddedEntries(em, actor, entry, bankKey)) links.push('transfer');
   if (links.length > 0) throw new ConflictError('The bank\'s transaction is linked. Remove the link first', ERROR_CODE.TRANSACTION_MATCH_LINKED, { links: links.join(',') });
 
   const account = await em.findOneOrFail(Account, { accountKey: entered.accountKey?.accountKey, tenantKey: { tenantKey } }, { filters: false, refresh: true });
@@ -153,8 +158,11 @@ async function matchLocked(em: EntityManager, actor: AccountActor, enteredKey: n
   // A repayment's date and amount are part of its loan's balance.
   try {
     await keepLoanBalancesCovered(em, loans, async () => {
+      const before = paymentAmountOf(entered);
       await mergeIntoEntered(em, actor, account, { bank, entered }, partner);
       await em.flush();
+      // One that came with the bank's copy has its amount already.
+      if (entry) await followPayment(em, entered, before, actor.appuserKey);
     });
   } catch (error) {
     // The bank's date or amount would have the entry's repayment pay more than the loan owed.
@@ -189,6 +197,18 @@ async function transferPartnerOf(em: EntityManager, tenantKey: number, transacti
     'select transfer_counterpart_key as partner from "transaction" where tenant_key = ? and transaction_key = ?', [tenantKey, transactionKey], 'all', em.getTransactionContext(),
   );
   return row?.partner ?? null;
+}
+
+/**
+ * Whether each of the two is a transfer with an entry added on another account: one payment can't have
+ * both. Only when the member can see both: otherwise the refusal would tell them of an entry they can't
+ * see, and the entered row keeps its own link, as when it has another.
+ */
+async function bothHaveAddedEntries(em: EntityManager, actor: AccountActor, entry: AddedEntry | null, bankKey: number): Promise<boolean> {
+  const other = entry && await addedEntryOf(em, actor.tenantKey, bankKey);
+  if (!other) return false;
+  const access = await loadAccountAccess(em, [entry.accountKey, other.accountKey], actor);
+  return access.has(entry.accountKey) && access.has(other.accountKey);
 }
 
 /** What the bank's row is linked to that can't be moved or combined, as `details.links` names it. */

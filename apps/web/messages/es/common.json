@@ -625,6 +625,10 @@
   "toast-portfolio-add-transaction-success": "Transacción guardada. Estamos actualizando el rendimiento histórico.",
   "toast-add-transaction-error": "Error al añadir la transacción. Vuelve a intentarlo más tarde.",
   "toast-receipt-already-saved": "Este recibo ya estaba guardado. Si has cambiado algo desde entonces, edita la transacción.",
+  "saveUnconfirmed": {
+    "title": "No se pudo confirmar que se haya guardado",
+    "description": "Puede que sí. Comprueba si ya está antes de volver a guardar."
+  },
   "toast-import-transactions-success": "Transacciones importadas correctamente.",
   "toast-import-transactions-uploading": "Subiendo archivo.",
   "toast-import-transactions-starting": "Iniciando importación.",
@@ -2481,7 +2485,7 @@
     "debt-payoff-by": "Liquidada para",
     "debt-payoff-timeline": "Cronograma de pago",
     "debt-never-pays-off": "Pago demasiado bajo",
-    "debt-never-pays-off-hint": "El pago mensual no cubre los intereses, por lo que esta deuda nunca se liquida. Aumenta el pago mínimo o adicional.",
+    "debt-never-pays-off-hint": "El pago mensual no cubre los intereses, por lo que esta deuda nunca se liquida. Aumenta el pago mensual mínimo o adicional.",
     "debt-payoff-plan": "Plan de pago",
     "debt-apr": "TIN",
     "debt-payoff-date": "Fecha de liquidación",
@@ -3328,7 +3332,9 @@
     "destination-goals": "Objetivos",
     "destination-unnamed-account": "Cuenta sin nombre",
     "badge": "Transferencia",
-    "badge-to": "Transferencia a {name}"
+    "badge-to": "Transferencia a {name}",
+    "incoming": "Transferencia recibida",
+    "outgoing": "Transferencia enviada"
   },
   "budget-rollover-toggle": "Traspasar lo que sobra al mes siguiente",
   "budget-rollover-toggle-help": "Lo que sobre este mes se suma al importe del mes siguiente de esta categoría.",

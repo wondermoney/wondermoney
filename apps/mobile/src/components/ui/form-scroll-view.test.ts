@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path'
 const SRC = resolve(__dirname, '../..')
 
 /** Components that hold a text field themselves. */
-const FIELD = /<(TextInput|TextField|FormTextRow|AmountEntry|SearchField|PasswordField|ReportMultiSelectPicker)\b/
+const FIELD = /<(TextInput|BoxedInput|TextField|FormTextRow|AmountEntry|SearchField|PasswordField|ReportMultiSelectPicker)\b/
 /** Scrolling that knows nothing of the keyboard. */
 const PLAIN_SCROLL = /<ScrollView\b/g
 const PLAIN_LIST = /<(FlatList|SectionList)\b/

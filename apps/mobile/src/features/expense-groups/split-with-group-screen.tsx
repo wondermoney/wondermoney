@@ -14,6 +14,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
+import { transactionTitle } from '@/features/transactions/transaction-title'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
@@ -221,7 +222,7 @@ export function SplitWithGroupForm({ transaction, locale, canWrite, group: ownGr
       />
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.summary}>
-          <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
+          <Text numberOfLines={2} variant="bodyStrong">{transactionTitle(transaction, t) ?? t('transactions.unnamed')}</Text>
           <Amount currency={currency} locale={locale} size="amountLarge" value={total === null ? null : unitsToNumber(total)} />
           {replacesSplit ? <Text tone="muted" variant="meta">{t('expenseGroups.split.replacesSplit')}</Text> : null}
         </View>

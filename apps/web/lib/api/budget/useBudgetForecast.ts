@@ -28,7 +28,9 @@ export interface BudgetForecastMonth {
    * month shows; later, a projected overspend carried forward.
    */
   carriedIn: number;
-  /** `budgeted + carriedIn`. */
+  /** The adjustments set for the month, net; 0 for none. Not part of the plan or the carry. */
+  adjustment?: number;
+  /** `budgeted + carriedIn + adjustment`. */
   available: number;
   /** Actual spending so far; null for a future month, which has none. */
   spent: number | null;
@@ -41,7 +43,9 @@ export interface BudgetForecastMonth {
   expectedSpend: number;
   /** The budget's planned income. */
   income: number;
-  /** `income - expectedSpend`. */
+  /** What is planned for goals, in the budget that counts them. Never spending; absent from older servers. */
+  goals?: number;
+  /** `income - expectedSpend - goals`. */
   net: number;
   /** False when some spending, carry or recurring item could not be converted. */
   complete: boolean;

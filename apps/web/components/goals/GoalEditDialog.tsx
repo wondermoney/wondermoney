@@ -445,7 +445,6 @@ export default function GoalEditDialog({
                   </FormLabel>
                   <DatePicker
                     form
-                    inModal
                     value={parseGoalDateInput(field.value)}
                     onSelect={(date) =>
                       field.onChange(formatGoalDateInput(date))

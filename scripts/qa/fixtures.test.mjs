@@ -128,6 +128,79 @@ test('the overrun fixture checks the current budget and its actual spending and 
   }
 })
 
+test('the budget goals fixture checks the chosen budget and what it counts for goals', async () => {
+  const chosen = {
+    name: 'Everyday plan',
+    budgetKey: 4,
+    year: 2027,
+    month: 1,
+    countsGoals: true,
+    countsGoalsAutomatically: false,
+  }
+  const month = { goalContributions: { amount: 100 }, incomes: [{ amount: 1800 }] }
+  const verify = () =>
+    fixtureStorage('budget-goals', {
+      cookies: [],
+      read: async (path) => {
+        if (path === '/v1/account') return { accounts: [{ accountKey: 1, myAccess: 'owner' }] }
+        if (path === '/v1/budget/full') return { budgets: [{ name: 'Holiday plan' }, chosen] }
+        assert.equal(path, '/v1/budget/4/2027/1')
+        return { budget: month }
+      },
+    })
+  assert.deepEqual(await verify(), { cookies: [], origins: [] })
+  for (const [object, key, wrong] of [
+    [chosen, 'countsGoals', false],
+    [chosen, 'countsGoalsAutomatically', true],
+    [month, 'goalContributions', null],
+  ]) {
+    const expected = object[key]
+    object[key] = wrong
+    await assert.rejects(verify(), /count goals|for goals/)
+    object[key] = expected
+  }
+})
+
+test('the adjustment fixtures check the plan, what was added to it and whether it rolls over', async () => {
+  for (const [fixture, adjustment] of [
+    ['budget-adjustment', 400],
+    ['budget-starting-balance', 0],
+  ]) {
+    const [line] = moneyPlan(fixture, new Date('2026-12-31T00:00:00Z')).lines
+    assert.equal(line.amountBudgeted, 50)
+    assert.equal(line.adjustment ?? 0, adjustment)
+    assert.deepEqual([line.year, line.month], [2026, 12])
+    const row = {
+      child_category_name: 'GROCERIES',
+      category_rollover_enabled: adjustment > 0,
+      category_adjustment: adjustment,
+      category_available: 50 + adjustment,
+    }
+    const verify = () =>
+      fixtureStorage(fixture, {
+        cookies: [],
+        read: async (path) => {
+          if (path === '/v1/account') return { accounts: [{ accountKey: 1, myAccess: 'owner' }] }
+          if (path === '/v1/budget/full')
+            return { budgets: [{ name: 'Rolling plan', budgetKey: 4, year: 2026, month: 12 }] }
+          assert.equal(path, '/v1/budget/4/2026/12')
+          return { budget: { categories: [row] } }
+        },
+      })
+    assert.deepEqual(await verify(), { cookies: [], origins: [] })
+    for (const [key, wrong] of [
+      ['category_rollover_enabled', !row.category_rollover_enabled],
+      ['category_adjustment', 30],
+      ['category_available', 0],
+    ]) {
+      const expected = row[key]
+      row[key] = wrong
+      await assert.rejects(verify(), /€50 plan/)
+      row[key] = expected
+    }
+  }
+})
+
 test('reserved keys match the actual web deep links, including both first-save sequences', () => {
   const matrix = readFileSync(new URL('../../.atlas/inventory/matrix.tsv', import.meta.url), 'utf8')
   const checked = new Set()

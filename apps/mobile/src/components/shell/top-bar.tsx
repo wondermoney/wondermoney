@@ -4,6 +4,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, useColorScheme, View }
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Avatar } from '@/components/ui/avatar'
+import { useFieldBlurred } from '@/components/ui/field-focus'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { useReportOverlay } from '@/components/ui/open-overlays'
 import { Text } from '@/components/ui/text'
@@ -195,6 +196,7 @@ export function PersonMenu({
   const insets = useSafeAreaInsets()
   const [open, setOpen] = useState(false)
   useReportOverlay(open)
+  const shown = useFieldBlurred(open)
   const handle = email?.split('@')[0]
   const displayName = name?.trim() || handle || ''
 
@@ -215,7 +217,7 @@ export function PersonMenu({
       >
         <Avatar palette={palette} size={themeTokens.size.avatar} source={displayName || '?'} tone="neutral" />
       </Pressable>
-      <Modal animationType="none" onRequestClose={() => setOpen(false)} transparent visible={open}>
+      <Modal animationType="none" onRequestClose={() => setOpen(false)} transparent visible={shown}>
         <Pressable accessibilityLabel={t('common.cancel')} onPress={() => setOpen(false)} style={styles.backdrop}>
           <View
             accessibilityViewIsModal

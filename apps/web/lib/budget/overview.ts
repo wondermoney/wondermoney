@@ -100,9 +100,10 @@ export function closestToLimit(
     .slice(0, count);
 }
 
-/** Nothing planned, carried or spent, in the category or anything under it. */
+/** Nothing planned, carried, adjusted or spent, in the category or anything under it. */
 export function isUnplanned(row: BudgetRow): boolean {
   return [row, ...row.subRows].every(
-    (line) => !line.budgeted && !line.rolledOver && !line.spent,
+    (line) =>
+      !line.budgeted && !line.rolledOver && !line.adjustment && !line.spent,
   );
 }

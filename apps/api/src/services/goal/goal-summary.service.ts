@@ -111,6 +111,8 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
   if (input.paused) status = 'paused';
   else if (remainingToTarget === 0) status = 'funded';
   else if (monthlyShortfall !== null && monthlyShortfall > 0) status = 'behind';
+  // Not a status of its own: released apps would read a new value as unknown.
+  else if (debtProjection?.paysOff === false) status = 'behind';
 
   return {
     assignedThisMonth: input.assignedThisMonth,
@@ -214,14 +216,18 @@ function isAfterDayEnd(date: Date, dayEnd: string): boolean {
 }
 
 /**
- * What each month needs to meet the deadline: what was missing when this month began, over the months
- * left. This month's contributions are then compared with it, so they are never taken off it too.
- * Rounded up to the smallest amount of the currency, so that assigning the amount shown meets it.
+ * What each month needs to meet a deadline `monthsRemaining` months away: what was missing when the
+ * month began, over the months left, or all of it once the deadline's month is here. Rounded up to the
+ * smallest amount of the currency, so that assigning the amount shown meets it.
  */
+export function contributionByDeadline(missingAtStart: number, monthsRemaining: number, currency: string): number {
+  return roundUpToCurrency(big(Math.max(missingAtStart, 0)).div(Math.max(monthsRemaining, 1)), currency);
+}
+
+/** This month's contributions are compared with it, so they are never taken off it too. */
 function requiredByDeadline(input: GoalSummaryInput, missingAtStart: number): null | number {
   const monthsRemaining = getMonthsRemaining(input.now, input.targetDate);
-  if (monthsRemaining === null) return null;
-  return roundUpToCurrency(big(Math.max(missingAtStart, 0)).div(Math.max(monthsRemaining, 1)), input.currency);
+  return monthsRemaining === null ? null : contributionByDeadline(missingAtStart, monthsRemaining, input.currency);
 }
 
 /** Spending from a savings goal takes money out of it. */

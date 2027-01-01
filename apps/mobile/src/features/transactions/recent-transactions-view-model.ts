@@ -14,6 +14,8 @@ export type RecentTransactionRow =
       amount: number | null
       currencyCode: string | null
       direction: RecentTransactionDirection
+      /** One side of a transfer between two accounts, which names a row with no text of its own. */
+      transfer?: boolean
       /** Category, transfer arrows or the uncategorised tag. Absent from rows built before the API sent it. */
       mark?: EntityMarkSource
     }>
@@ -46,6 +48,7 @@ export function mapRecentTransactions(dtos: readonly RecentTransactionDto[]): re
       amount: dto.amount,
       currencyCode: dto.currencyCode,
       direction: directionOf(dto.amount),
+      transfer: dto.transfer === true,
       mark: transactionMark({
         transfer: dto.transfer === true,
         category: dto.category ? { name: dto.category.icon, bgColor: dto.category.bgColor, textColor: dto.category.textColor } : null,

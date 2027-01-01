@@ -4,6 +4,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
+
 import api from "../api";
 import type {
   CreateCryptoWalletRequest,
@@ -34,7 +36,8 @@ function settleWallet(
 
 export function useCreateCryptoWallet() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useAdditiveMutation({
+    lists: [["manual-assets"]],
     mutationFn: async (payload: CreateCryptoWalletRequest) => {
       const { data } = await api.post<CreateCryptoWalletResponse>(
         "/v1/manual-assets/crypto-wallets",

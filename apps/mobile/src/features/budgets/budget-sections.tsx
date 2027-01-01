@@ -9,7 +9,7 @@ import { List } from '@/components/ui/list-row'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
+import { goalProgressLabelKey, type GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import { Amount } from '@/components/ui/amount'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -76,7 +76,7 @@ export function BudgetGoalsSection({ goals, locale, onOpenGoal, onOpenGoals }: {
         {goals.map((goal) => {
           const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
           const behind = goal.effectiveStatus === 'behind'
-          const status = t(`goals.status.${goal.effectiveStatus}`)
+          const status = t(goalProgressLabelKey(goal.effectiveStatus, goal.payoff))
           const note = behind && (goal.monthlyShortfall ?? 0) > 0 ? t('budgetPage.goalShort', { status, amount: money(goal.monthlyShortfall!) }) : status
           const target = goal.targetAmount > 0 ? t('budgetPage.ofAmount', { amount: money(goal.targetAmount) }) : null
           return (

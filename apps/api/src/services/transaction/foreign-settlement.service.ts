@@ -52,7 +52,7 @@ type AmountRow = Pick<Transaction,
   'appuserCurrencyExchangeRate' | 'appuserCurrencyKey' | 'appuserSettlementAmount' | 'editedSettlementAmount' | 'fxStatus' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementBasis' | 'settlementCurrencyKey' | 'settlementExchangeRate' | 'transactionDate' | 'uneditedSettlementAmount'>;
 
 /** The row's amount in its owner's currency, from its settlement amount. */
-async function convertForOwner(em: EntityManager, row: AmountRow, date: Date, scope: RateScope): Promise<void> {
+export async function convertForOwner(em: EntityManager, row: AmountRow, date: Date, scope: RateScope): Promise<void> {
   if (row.settlementAmount == null || !row.settlementCurrencyKey || !row.appuserCurrencyKey) return;
   const converted = await convertWithStatus(em, row.settlementAmount, row.settlementCurrencyKey, row.appuserCurrencyKey, date, scope);
   row.appuserSettlementAmount = converted.amount;

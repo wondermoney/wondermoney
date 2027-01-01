@@ -48,7 +48,7 @@ export default function TransactionReviewInbox({
   );
   const suggestedGroups = useMemo(
     () =>
-      groupTransactionsByMerchant(buckets.suggestedCategory).map((group) => ({
+      groupTransactionsByMerchant(buckets.suggestedCategory, t).map((group) => ({
         ...group,
         key: `${group.label.toLowerCase()}::${group.settlementCurrencyCode.toLowerCase()}`,
         // The group is named after its merchant when its rows have one.
@@ -56,7 +56,7 @@ export default function TransactionReviewInbox({
           transaction.transactionMerchantKey?.name.trim(),
         )?.transactionMerchantKey,
       })),
-    [buckets.suggestedCategory],
+    [buckets.suggestedCategory, t],
   );
   const { approveTransactions, categorizeTransactions, isTransactionPending } =
     useTransactionReviewActions();

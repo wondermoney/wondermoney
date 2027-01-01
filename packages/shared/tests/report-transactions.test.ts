@@ -103,7 +103,7 @@ describe('spendingVsNormalScope', () => {
       memberKeys: ['8'],
       merchantKeys: [],
       statuses: [],
-      tagKeys: [],
+      tagKeys: ['2', '3'],
       timezone: 'Europe/Lisbon',
       // The month so far: the figure stops at the moment it was read.
       toDate: '2026-11-10T00:00:00.000Z',

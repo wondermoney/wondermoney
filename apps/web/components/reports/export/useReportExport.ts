@@ -1,6 +1,6 @@
 "use client";
 
-import { serializeCsvRows } from "@wondermoney/shared/csv-escape";
+import { csvFileText } from "@wondermoney/shared/csv-escape";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -64,9 +64,7 @@ export function useReportExport<T extends Record<string, unknown>>({
           ? await (requestFn as () => Promise<Blob>)()
           : await (async () => {
               const rows = await (requestFn as () => Promise<T[]>)();
-              const csv = serializeCsvRows(rows, columns);
-              // UTF-8 BOM so Excel opens the file with the correct encoding.
-              return new Blob(["\uFEFF", csv], {
+              return new Blob([csvFileText(rows, columns)], {
                 type: "text/csv;charset=utf-8",
               });
             })();
