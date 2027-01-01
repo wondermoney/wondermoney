@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react-native'
-import { Platform, StyleSheet } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { FormRow, FormTextRow } from './form-row'
 import { textWidth } from './text-width'
@@ -38,7 +38,24 @@ describe('a choice in a form', () => {
   it('keeps a value of several words beside the label at the normal size', async () => {
     const view = await show({ value: 'does not contain' })
     expect(styleOf(view.getByTestId('row')).flexWrap).toBeUndefined()
-    expect(styleOf(view.getByText('does not contain')).flex).toBe(1)
+    expect(styleOf(view.getByText('does not contain'))).toMatchObject({ flexGrow: 1, width: 0, minWidth: 0 })
+  })
+
+  // "Card payment" ran out of its row: a view keeps the first `flex: 1` or `flexBasis` it had, but not its width.
+  it.each([
+    ['a value', undefined],
+    ['a value with a mark', <View key="mark" />],
+  ])('gives the room back when the text size goes down with the form open: %s', async (_, valueLeading) => {
+    mockFontScale = VERY_LARGE
+    const row = () => <FormRow label="Type" onPress={() => undefined} value="Card payment" valueLeading={valueLeading} />
+    const view = await render(row())
+    const held = () => styleOf(valueLeading ? view.getByText('Card payment').parent! : view.getByText('Card payment'))
+    expect(held()).toMatchObject({ flexBasis: 'auto', width: 'auto', maxWidth: '100%' })
+    mockFontScale = 1
+    await view.rerender(row())
+    expect(held()).toMatchObject({ flexGrow: 1, width: 0 })
+    expect(held().flex).toBeUndefined()
+    expect(held().flexBasis).toBeUndefined()
   })
 })
 

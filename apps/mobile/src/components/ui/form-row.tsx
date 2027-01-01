@@ -341,11 +341,13 @@ const styles = StyleSheet.create({
   // two thirds of the row). The value beside it wraps to a second line; an
   // input shrinks.
   label: { flexShrink: 0, maxWidth: '66%' },
-  value: { flex: 1, minWidth: 0, textAlign: 'right' },
+  // What the label leaves, as `flex: 1` gives it. But React Native keeps the first `flex: 1` or `flexBasis` a view had:
+  // when the text size went down, the value kept its room from `whole` and ran out of the row.
+  value: { flexGrow: 1, width: 0, minWidth: 0, textAlign: 'right' },
   wrapping: { flexWrap: 'wrap', alignContent: 'center', rowGap: themeTokens.spacing[1] },
   // As wide as its text, up to the row. It must not shrink: on Android a text that can stays beside the label.
-  whole: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: 'auto', maxWidth: '100%' },
-  valueGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },
+  whole: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: 'auto', width: 'auto', maxWidth: '100%' },
+  valueGroup: { flexGrow: 1, width: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: themeTokens.spacing[2] },
   valueBeside: { flexShrink: 1, textAlign: 'right' },
   input: { ...textStyles.input, padding: 0 },
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
