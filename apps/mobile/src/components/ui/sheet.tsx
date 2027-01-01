@@ -400,6 +400,7 @@ function OptionPanel<T extends string | number>({
   const { t } = useTranslation()
   const palette = usePalette()
   const panel = useSheetPanelStyle()
+  const { fontScale } = useWindowDimensions()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const all: readonly OptionGroup<T>[] = groups ?? [{ options: options ?? [] }]
@@ -462,7 +463,8 @@ function OptionPanel<T extends string | number>({
                 >
                   {option.leading}
                   <View style={styles.optionText}>
-                    <Text numberOfLines={1} tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'} variant={selected ? 'bodyStrong' : 'body'}>
+                    {/* Options can differ only at their end, so with larger text they take the lines they need. */}
+                    <Text numberOfLines={fontScale > 1 ? undefined : 1} tone={option.destructive ? 'destructive' : selected ? 'primary' : 'default'} variant={selected ? 'bodyStrong' : 'body'}>
                       {option.label}
                     </Text>
                     {option.meta ? <Text tone="muted" variant="meta">{option.meta}</Text> : null}

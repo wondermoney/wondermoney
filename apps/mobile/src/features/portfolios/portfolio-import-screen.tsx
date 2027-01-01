@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
+import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 
 import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
+import { useFigureRow } from '@/components/ui/figure-row'
 import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
@@ -262,10 +263,14 @@ function FailedRows({ rows, palette }: { rows: PortfolioImportPreviewDto['rows']
 }
 
 function SummaryRow({ label, value, palette }: { label: string; value: number; palette: PortfolioPalette }) {
+  const line = useFigureRow(label, 'body')
+  // A new row for each text size: React Native keeps the first `flexBasis` the label had, and after a
+  // change to a smaller size the count ran off the screen.
+  const { fontScale } = useWindowDimensions()
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.summaryRow}>
-      <Text style={[styles.helper, { color: palette.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.summaryValue, { color: palette.foreground }]}>{value}</Text>
+    <View key={fontScale} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, line.row]}>
+      <Text style={[styles.helper, { color: palette.mutedForeground }, line.name]}>{label}</Text>
+      <Text style={[styles.summaryValue, { color: palette.foreground }, line.figure]}>{value}</Text>
     </View>
   )
 }
@@ -280,7 +285,7 @@ const styles = StyleSheet.create({
   form: { gap: themeTokens.spacing[4] },
   card: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[2] },
   sectionTitle: { ...textStyles.section },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', columnGap: themeTokens.spacing[3] },
   summaryValue: { ...textStyles.amount },
   failedRow: { gap: themeTokens.spacing[1] },
   failedRowNumber: { ...textStyles.bodyStrong },
