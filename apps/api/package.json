@@ -65,6 +65,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:db": "vitest run --project db",
+    "test:oracles": "vitest run --config vitest.oracle.config.ts",
     "test:perf": "VITEST_PERF=1 vitest run --project perf",
     "test:unit": "vitest run --project unit",
     "test:watch": "vitest watch",

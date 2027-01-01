@@ -7,8 +7,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 process.env.TZ = 'UTC';
 
-// The oracle files (@tanstack/oracles). They run through the gap check, `oracle-gaps`; the
-// main config's `src/**/*.{test,spec}.ts` does not match `*.oracle.ts`. Same aliases and setup.
+// Every oracle runs seeds of its own (`fixedSeeds`) and one the environment chooses. Without this
+// default that one is random, and a run could fail on code nobody changed. To try other inputs,
+// or the seed a failure names, set ORACLE_SEED. 1 to 3 would repeat the oracles' own seeds.
+process.env.ORACLE_SEED ??= '4';
+
+// The oracle files (@tanstack/oracles); the main config's `src/**/*.{test,spec}.ts` does not match
+// `*.oracle.ts`. CI runs them with `pnpm test:oracles`; work on an oracle goes through the gap
+// check, `pnpm oracles`. Same aliases and setup as the main config.
 export default defineConfig({
   resolve: {
     alias: {
