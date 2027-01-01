@@ -7,6 +7,7 @@ import { Client, type ClientConfig } from 'pg';
 import { loadConfiguration } from './config/configuration.js';
 import { loadDotenv } from './config/load-dotenv.js';
 import { missingAttachmentKeyIndexWarning } from './database/attachment-key-index-check.js';
+import { migratorWithLockLimit, withLockLimit } from './database/migration-lock-limit.js';
 import { ensureCertificadoAforroReferenceData } from './database/seeders/CertificadoAforroReferenceSeeder.js';
 import { correctCurrencyNames } from './database/seeders/currency-names.js';
 import { ensureFinancialBrokers } from './database/seeders/FinancialBrokerSeeder.js';
@@ -249,11 +250,11 @@ async function main() {
 
     const orm = await MikroORM.init<PostgreSqlDriver>(config);
     try {
-      const migrator = orm.migrator;
+      const migrator = migratorWithLockLimit(orm.em);
       const executed = await migrator.getExecuted();
       const baseline = planBaseline(executed.map((migration) => migration.name));
       if (baseline.action === 'mark') {
-        await orm.em.transactional(async (em) => {
+        await withLockLimit(orm.em, BASELINE_MIGRATION, async (em) => {
           for (const { name, sql: statements } of CHAIN_AFTER_1_0_0.filter(({ name }) => baseline.replay.includes(name))) {
             running = name;
             for (const sql of statements) await em.execute(sql);
