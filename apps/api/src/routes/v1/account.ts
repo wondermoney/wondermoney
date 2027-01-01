@@ -58,6 +58,7 @@ import { requireAiAllowance } from '@middleware/ai-allowance';
 import { requireAiAllowed } from '@middleware/ai-enabled';
 import { requireVerifiedEmailForAi } from '@middleware/email-verification';
 import multerSingleFile from '@middleware/multer';
+import { savedOnce } from '@middleware/request-key';
 import { cacheJson, createResponseCache } from '@middleware/response-cache';
 
 const router = express.Router();
@@ -74,7 +75,7 @@ const cacheReference = (name: string) => cacheJson(referenceCache, REFERENCE_TTL
 
 router.get('/', getAccounts);
 router.put('/order', reorderAccounts);
-router.post('/offline', createOfflineAccount);
+router.post('/offline', savedOnce(), createOfflineAccount);
 router.get('/transaction/category-spending', getCategorySpending);
 router.get('/transaction/review-summary', getTransactionReviewSummary);
 router.patch('/transaction', updateTransactions);
@@ -131,7 +132,7 @@ router.get('/:accountId/transaction', getAccountTransactions);
 router.post('/:accountId/transaction/upload', requireWritableAccount, getS3PresignedUrlForCsvUpload);
 router.post('/:accountId/transaction/import/preview', requireWritableAccount, previewAccountCsvImport);
 router.post('/:accountId/transaction/import', requireWritableAccount, startAccountCsvImport);
-router.post('/:accountId/transaction', requireWritableAccount, createTransaction);
+router.post('/:accountId/transaction', requireWritableAccount, savedOnce({ savedBy: 'service' }), createTransaction);
 router.get('/:accountId', getAccount);
 
 export default router;

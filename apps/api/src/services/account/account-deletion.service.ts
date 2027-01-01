@@ -7,6 +7,7 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { ImportReminder } from '@entity/ImportReminder';
+import { KeyedRequest } from '@entity/KeyedRequest';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
@@ -142,6 +143,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
     await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
+    // What their requests were answered, kept a day for a repeat, in every household.
+    await txEm.nativeDelete(KeyedRequest, { appuserKey: appuser }, { filters: false });
     // Which accounts their imports reached is for their reminders alone, in every household; the rest
     // of an import's summary stays with the household. Its last change stays the import's.
     await txEm.getConnection().execute('update "transaction_import_session" set "reached_accounts" = null where "appuser_key" = ? and "reached_accounts" is not null', [appuser.appuserKey], 'run', txEm.getTransactionContext());

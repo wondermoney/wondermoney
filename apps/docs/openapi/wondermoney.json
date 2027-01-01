@@ -17167,6 +17167,19 @@
         "x-required-scopes": [
           "write"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -17249,6 +17262,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -17269,8 +17292,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21412,6 +21445,17 @@
             "required": true,
             "name": "accountId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -21559,6 +21603,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -21579,8 +21633,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21934,6 +21998,19 @@
         "x-required-scopes": [
           "write"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -22015,6 +22092,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -22035,8 +22122,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22730,6 +22827,17 @@
             "required": true,
             "name": "budgetKey",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -22803,6 +22911,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -22823,8 +22941,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23718,6 +23846,19 @@
         "x-required-scopes": [
           "write"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -23762,6 +23903,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -23782,8 +23933,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25703,6 +25864,19 @@
         "x-required-scopes": [
           "write"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -25866,6 +26040,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -25886,8 +26070,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26650,6 +26844,17 @@
             "required": true,
             "name": "goalKey",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -26703,6 +26908,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -26723,8 +26938,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26777,6 +27002,17 @@
             "required": true,
             "name": "goalKey",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -26828,6 +27064,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -26848,8 +27094,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26902,6 +27158,17 @@
             "required": true,
             "name": "goalKey",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,100}$",
+              "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change."
+            },
+            "required": false,
+            "description": "A key you make up for this one change, such as a UUID: 16 to 100 letters, digits, hyphens or underscores. The same request sent again with the same key within 24 hours makes the change once and gets the first answer. A refused request does not use its key up, so a corrected one can have it. Without the header every request makes its change.",
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -26955,6 +27222,16 @@
               }
             }
           },
+          "400": {
+            "description": "Code `request_key_invalid`: the `Idempotency-Key` is not 16 to 100 letters, digits, hyphens or underscores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token is missing, malformed or revoked.",
             "content": {
@@ -26975,8 +27252,18 @@
               }
             }
           },
+          "409": {
+            "description": "Code `request_key_in_progress`: a request with this `Idempotency-Key` is still being worked on. Send it again with the same key after `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The request did not match the endpoint’s validator.",
+            "description": "The request did not match the endpoint’s validator. Code `request_key_reused`: the `Idempotency-Key` was already used for another request.",
             "content": {
               "application/json": {
                 "schema": {

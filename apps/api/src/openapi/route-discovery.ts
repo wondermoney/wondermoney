@@ -1,4 +1,6 @@
-import type { Router } from 'express';
+import type { RequestHandler, Router } from 'express';
+
+import { isSavedOnce } from '@middleware/request-key';
 
 /**
  * Every router mounted behind `requireAuth` in `app.ts`, keyed by its mount path.
@@ -46,17 +48,20 @@ export interface DiscoveredRoute {
   method: string;
   mount: string;
   path: string;
+  /** Takes an `Idempotency-Key` (`middleware/request-key.ts`). */
+  savedOnce: boolean;
 }
 
 /** The routes a router declares, with the mount path that prefixes them. */
 export function routesOf(router: Router, mount: string): DiscoveredRoute[] {
-  const stack = (router as unknown as { stack: { route?: { methods: Record<string, boolean>; path: string } }[] }).stack;
+  const stack = (router as unknown as { stack: { route?: { methods: Record<string, boolean>; path: string; stack: { handle: RequestHandler }[] } }[] }).stack;
   return stack.flatMap((layer) => {
     if (!layer.route) return [];
     return Object.keys(layer.route.methods).map((method) => ({
       method: method.toUpperCase(),
       mount,
       path: layer.route?.path ?? '',
+      savedOnce: layer.route?.stack.some(({ handle }) => isSavedOnce(handle)) ?? false,
     }));
   });
 }
@@ -71,7 +76,7 @@ export async function discoverAuthedRoutes(): Promise<DiscoveredRoute[]> {
 }
 
 /** The full path of a discovered route, without a trailing slash except at the root. */
-export function fullPath(route: DiscoveredRoute): string {
+export function fullPath(route: Pick<DiscoveredRoute, 'mount' | 'path'>): string {
   const path = `${route.mount}${route.path}`;
   return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 }

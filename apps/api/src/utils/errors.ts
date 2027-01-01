@@ -509,6 +509,15 @@ export const ERROR_CODE = {
    * `details.linkedBy` is that member's display name, so the viewer knows who to ask.
    */
   PORTFOLIO_LINK_HELD_BY_MEMBER: 'portfolio_link_held_by_member',
+  /** The `Idempotency-Key` header is not 16 to 100 letters, digits, `-` or `_` (400). */
+  REQUEST_KEY_INVALID: 'request_key_invalid',
+  /**
+   * A request with this `Idempotency-Key` is still working (409). Send the same request again with the
+   * same key after `Retry-After` seconds: it gets the first one's answer.
+   */
+  REQUEST_KEY_IN_PROGRESS: 'request_key_in_progress',
+  /** The `Idempotency-Key` was already used for another request (422). Use a new key for a new change. */
+  REQUEST_KEY_REUSED: 'request_key_reused',
 } as const;
 
 export type ErrorCode = typeof ERROR_CODE[keyof typeof ERROR_CODE];
@@ -616,6 +625,14 @@ export class PortfolioLinkHeldByMemberError extends ForbiddenError {
   constructor(linkedBy: string) {
     super('This portfolio is linked to an account only the other household member can see.', ERROR_CODE.PORTFOLIO_LINK_HELD_BY_MEMBER);
     this.details = { linkedBy };
+  }
+}
+
+/** A request with the same key has not finished: ask again in `retryAfter` seconds (the `Retry-After` header). */
+export class RequestInProgressError extends ConflictError {
+  retryAfter = 2;
+  constructor() {
+    super('A request with this Idempotency-Key is still being worked on. Send it again in a moment.', ERROR_CODE.REQUEST_KEY_IN_PROGRESS);
   }
 }
 
