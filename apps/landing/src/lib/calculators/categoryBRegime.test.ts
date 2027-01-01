@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CATEGORY_B_INCOME_YEARS,
   CATEGORY_B_REGIME_EXAMPLE,
   CATEGORY_B_RULES,
   computeCategoryBRegime,
@@ -8,11 +9,13 @@ import {
   simplifiedContributionsCents,
   type CategoryBRegimeInput,
 } from "./categoryBRegime";
-import { IAS_2026_CENTS } from "./data/ias";
-import { annualBracketTaxCents, specificDeductionCents } from "./payroll";
+import { IAS_2026_CENTS, IAS_2027_CENTS } from "./data/ias";
+import { ANNUAL_IRS_BRACKETS_2027, annualBracketTaxCents, specificDeductionCents } from "./payroll";
 
+// The cases below were worked out by hand on the 2026 rules; the last block covers 2027.
 const input = (overrides: Partial<CategoryBRegimeInput> = {}): CategoryBRegimeInput => ({
   ...CATEGORY_B_REGIME_EXAMPLE,
+  incomeYear: 2026,
   ...overrides,
 });
 
@@ -26,7 +29,7 @@ describe("Category B regime rules", () => {
   it("reads 8,54 × IAS as 4 587,09 EUR, so the 15 % rule needs over 30 580,60 EUR of revenue", () => {
     expect(IAS_2026_CENTS).toBe(53_713);
     expect(specificDeductionCents(IAS_2026_CENTS, 0)).toBe(458_709);
-    expect(Math.round((458_709 * 10_000) / CATEGORY_B_RULES.justifiedShareBp)).toBe(3_058_060);
+    expect(Math.round((458_709 * 10_000) / CATEGORY_B_RULES[2026].justifiedShareBp)).toBe(3_058_060);
   });
 
   it("cuts the b) and c) coefficients in the first two years only without employment or pension income", () => {
@@ -41,22 +44,22 @@ describe("Category B regime rules", () => {
 
   it("charges 21,4 % of 70 % of services, 20 % for sales, within 20 EUR and 12 × IAS a month", () => {
     // 30 000 / 4 = 7 500 a quarter; 70 % = 5 250; / 3 = 1 750 a month; × 21,4 % = 374,50.
-    expect(simplifiedContributionsCents(3_000_000, "professional")).toBe(37_450 * 12);
+    expect(simplifiedContributionsCents(3_000_000, "professional", 2026)).toBe(37_450 * 12);
     // 20 % of 7 500 = 1 500; / 3 = 500; × 21,4 % = 107,00.
-    expect(simplifiedContributionsCents(3_000_000, "sales")).toBe(10_700 * 12);
+    expect(simplifiedContributionsCents(3_000_000, "sales", 2026)).toBe(10_700 * 12);
     // The cap: 12 × 537,13 = 6 445,56 × 21,4 % = 1 379,35 (1 379,3498).
-    expect(simplifiedContributionsCents(100_000_000, "professional")).toBe(137_935 * 12);
-    expect(simplifiedContributionsCents(10_000, "professional")).toBe(2_000 * 12);
+    expect(simplifiedContributionsCents(100_000_000, "professional", 2026)).toBe(137_935 * 12);
+    expect(simplifiedContributionsCents(10_000, "professional", 2026)).toBe(2_000 * 12);
   });
 
   it("charges organised accounting on a twelfth of the profit, at least 1,5 × IAS a month", () => {
-    expect(CATEGORY_B_RULES.organisedMinimumBaseCents).toBe(80_570);
+    expect(CATEGORY_B_RULES[2026].organisedMinimumBaseCents).toBe(80_570);
     // 805,70 × 21,4 % = 172,42 (172,4198).
-    expect(organisedContributionsCents(0)).toBe(17_242 * 12);
-    expect(organisedContributionsCents(-500_000)).toBe(17_242 * 12);
+    expect(organisedContributionsCents(0, 2026)).toBe(17_242 * 12);
+    expect(organisedContributionsCents(-500_000, 2026)).toBe(17_242 * 12);
     // 27 000 / 12 = 2 250 × 21,4 % = 481,50.
-    expect(organisedContributionsCents(2_700_000)).toBe(48_150 * 12);
-    expect(organisedContributionsCents(1_000_000_000)).toBe(137_935 * 12);
+    expect(organisedContributionsCents(2_700_000, 2026)).toBe(48_150 * 12);
+    expect(organisedContributionsCents(1_000_000_000, 2026)).toBe(137_935 * 12);
   });
 });
 
@@ -239,5 +242,80 @@ describe("simplified regime against organised accounting", () => {
     expect(empty.organised.taxableCents).toBe(3_000_000);
     expect(empty.organised.accountantCents).toBe(0);
     expect(empty.accountantEntered).toBe(false);
+  });
+});
+
+describe("the income of 2027", () => {
+  const for2027 = (overrides: Partial<CategoryBRegimeInput> = {}) => compute({ incomeYear: 2027, ...overrides });
+
+  it("starts on 2027 and changes only what the year changes", () => {
+    expect(CATEGORY_B_INCOME_YEARS).toEqual([2026, 2027]);
+    expect(CATEGORY_B_REGIME_EXAMPLE.incomeYear).toBe(2027);
+    const { iasCents, maximumBaseCents, irs, ...fixed } = CATEGORY_B_RULES[2027];
+    const { iasCents: ias2026, maximumBaseCents: max2026, irs: irs2026, ...fixed2026 } = CATEGORY_B_RULES[2026];
+    expect(fixed).toEqual(fixed2026);
+    // 12 × 537,13 and 12 × 555,39.
+    expect([ias2026, max2026]).toEqual([53_713, 644_556]);
+    expect([iasCents, maximumBaseCents]).toEqual([55_539, 666_468]);
+    // Arts. 68.º-A and 70.º, n.º 1 as the 2027 budget writes them; 2,2 × 14 × 555,39 = 17 106,01.
+    expect(irs.solidarity).toEqual({ ...irs2026.solidarity, fromCents: 8_999_500 });
+    expect(irs.minimumExistence).toEqual({ referenceCents: 1_358_000, exclusionPerTaxpayerCents: 1_710_601 });
+  });
+
+  it("reads 8,54 × IAS as 4 743,03 EUR, so the 15 % rule needs over 31 620,20 EUR of revenue", () => {
+    expect(specificDeductionCents(IAS_2027_CENTS, 0)).toBe(474_303);
+    expect(Math.round((474_303 * 10_000) / CATEGORY_B_RULES[2027].justifiedShareBp)).toBe(3_162_020);
+    // First year, no contributions: 40 000 × 15 % = 6 000; less 4 743,03 in 2027 and 4 587,09 in 2026.
+    const revenue = { revenue: 40_000, expenses: 0, year: "first" } as const;
+    expect(for2027(revenue).simplified.addBackCents).toBe(125_697);
+    expect(compute(revenue).simplified.addBackCents).toBe(141_291);
+  });
+
+  it("caps contributions at 12 × the IAS of 2027 and keeps the 20 EUR minimum", () => {
+    // 6 664,68 × 21,4 % = 1 426,24 (1 426,2415).
+    expect(simplifiedContributionsCents(100_000_000, "professional", 2027)).toBe(142_624 * 12);
+    expect(organisedContributionsCents(1_000_000_000, 2027)).toBe(142_624 * 12);
+    expect(simplifiedContributionsCents(3_000_000, "professional", 2027)).toBe(37_450 * 12);
+    expect(simplifiedContributionsCents(10_000, "professional", 2027)).toBe(2_000 * 12);
+  });
+
+  it("keeps the smallest organised base on the 2026 IAS: it was set in October 2026", () => {
+    expect(CATEGORY_B_RULES[2027].organisedMinimumBaseCents).toBe(80_570);
+    expect(organisedContributionsCents(0, 2027)).toBe(17_242 * 12);
+  });
+
+  it("taxes the 30 000 EUR professional on the 2027 brackets", () => {
+    const { simplified, organised, breakEvenExpensesCents } = for2027({ revenue: 30_000, expenses: 3_000 });
+    expect(simplified.socialSecurityCents).toBe(449_400);
+    expect(simplified.taxableCents).toBe(2_100_600);
+    // 8 666 × 12,2 % + 4 409 × 15,2 % + 5 455 × 20,7 % + 2 476 × 23,6 % = 3 440,941.
+    expect(simplified.irsCents).toBe(344_094);
+    expect(simplified.totalCents).toBe(793_494);
+    // 8 666 × 12,2 % + 4 409 × 15,2 % + 5 455 × 20,7 % + 5 455 × 23,6 % + 3 015 × 30,6 % = 5 066,575.
+    expect(organised.taxableCents).toBe(2_700_000);
+    expect(organised.irsCents).toBe(506_658);
+    expect(organised.totalCents).toBe(506_658 + 577_800);
+    expect(breakEvenExpensesCents).toBeGreaterThan(0);
+  });
+
+  it("applies the 2027 mínimo de existência", () => {
+    // Up to 13 580: 13 580 − (specific + 250 / 12,2 %). 13 000 × 25 % = 3 250 specific plus the n.º 2
+    // deduction: 1 947,36 − 1 300 = 647,36. Abatement: 13 580 − 3 897,36 − 2 049,18 = 7 633,46.
+    const { simplified } = for2027({ revenue: 13_000, expenses: 0 });
+    expect(simplified.socialSecurityCents).toBe(194_736);
+    expect(simplified.minimumExistenceCents).toBe(763_346);
+    expect(simplified.taxableCents).toBe(910_264);
+    // 1 469,18 × 12,2 %.
+    expect(simplified.irsCents).toBe(17_924);
+    // None above 2,2 × 14 × IAS: 17 106,01 in 2027, 16 543,60 in 2026.
+    expect(for2027({ revenue: 17_107, expenses: 0 }).simplified.minimumExistenceCents).toBe(0);
+  });
+
+  it("starts the solidarity surcharge at 89 995 EUR", () => {
+    const { organised } = for2027({ revenue: 150_000, expenses: 10_000 });
+    // 140 000 taxable: 2,5 % of 50 005 = 1 250,13.
+    expect(organised.irsCents).toBe(annualBracketTaxCents(14_000_000, ANNUAL_IRS_BRACKETS_2027) + 125_013);
+    const below = for2027({ revenue: 89_995, expenses: 0 }).organised;
+    expect(below.irsCents).toBe(annualBracketTaxCents(8_999_500, ANNUAL_IRS_BRACKETS_2027));
   });
 });

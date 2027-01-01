@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IRS_JOVEM_2026, irsJovemExemptionCents, irsJovemRateBp, validIrsJovem } from "./irsJovem";
+import { IRS_JOVEM_2026, IRS_JOVEM_2027, irsJovemExemptionCents, irsJovemRateBp, validIrsJovem } from "./irsJovem";
 import { computeNetSalary, NET_SALARY_EXAMPLE, type NetSalaryInput } from "./payroll";
 import { computeIrsAnnual, computeIrsAnnualCouple, IRS_ANNUAL_EXAMPLE, IRS_ANNUAL_COUPLE_EXAMPLE, type IrsAnnualCoupleInput } from "./irsAnnual";
 
@@ -23,6 +23,14 @@ describe("IRS Jovem 2026: art. 12.º-B", () => {
     expect(IRS_JOVEM_2026.capCents).toBe(2954215);
     expect(irsJovemExemptionCents(4000000, 2)).toBe(2954215);
     expect(irsJovemExemptionCents(2800000, 5)).toBe(1400000);
+  });
+  it("knows the 2027 limit and leaves both calculators on the 2026 one", () => {
+    // 55 × 555,39 = 30 546,45; ÷ 14 = 2 181,89.
+    expect(IRS_JOVEM_2027.capCents).toBe(3054645);
+    expect(Math.round(IRS_JOVEM_2027.capCents / 14)).toBe(218189);
+    expect(irsJovemExemptionCents(4000000, 2, IRS_JOVEM_2027.capCents)).toBe(3000000);
+    expect(irsJovemExemptionCents(4100000, 2, IRS_JOVEM_2027.capCents)).toBe(3054645);
+    expect(annual(1, 40000).exemptCents).toBe(IRS_JOVEM_2026.capCents);
   });
   it("requires age at year end, a valid income year and the remaining conditions", () => {
     expect(validIrsJovem({ ...jovem, age: 35, year: 10 })).toBe(true);

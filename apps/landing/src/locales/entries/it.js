@@ -8923,13 +8923,13 @@ self.__WM_TRANSLATIONS__.it = {
       "payrollTitle": "Confronto della ritenuta mensile",
       "annualNote": "La ritenuta effettiva resta uguale nei due scenari. Una differenza negativa riduce l’imposta annua; il rimborso dipende anche dalle ritenute. Scegli IRS Jovem nella dichiarazione annuale.",
       "payrollNote": "Una differenza negativa significa meno ritenute e più netto, con gli stessi contributi sociali. Chiedi al datore di applicare IRS Jovem indicando l’anno dei redditi. È un acconto, non il risparmio fiscale annuo.",
-      "guideTitle": "IRS Jovem nel 2026",
-      "eligibility": "Fino a 35 anni al 31 dicembre e nei primi dieci anni di reddito conteggiati: esenzione del 100% nell’anno 1, 75% negli anni 2–4, 50% negli anni 5–7 e 25% negli anni 8–10. L’esenzione stessa è limitata a {{cap}} per persona nel 2026 (55 × IAS). La prima scelta non azzera il conteggio.",
+      "guideTitle": "IRS Jovem nel 2026 e nel 2027",
+      "eligibility": "Fino a 35 anni al 31 dicembre e nei primi dieci anni di reddito conteggiati: esenzione del 100% nell’anno 1, 75% negli anni 2–4, 50% negli anni 5–7 e 25% negli anni 8–10. L’esenzione stessa è limitata a {{cap}} per persona per i redditi del 2026 e a {{cap2027}} per quelli del 2027 (55 × IAS). La prima scelta non azzera il conteggio.",
       "annualMethod": "Liquidazione annuale: il reddito esente determina comunque l’aliquota media (artt. 12.º-B e 22.º). Sottrai la deduzione specifica di categoria A dalla quota non esente, fino al suo importo. Applica l’aliquota del reddito imponibile più esente solo all’imponibile, poi le detrazioni d’imposta. Nella dichiarazione congiunta includi entrambi prima del divisore due. Ambito: residenti nel Portogallo continentale con sola categoria A, redditi 2026 dichiarati nel 2027.",
-      "payrollMethod": "Busta paga: determina l’aliquota effettiva sulla retribuzione totale, arrotondata a due decimali percentuali, poi applicala alla quota non esente. L’esenzione per retribuzione intera è limitata a {{monthlyCap}} (55 × IAS ÷ 14); la ritenuta finale si arrotonda all’euro inferiore. Le indennità di ferie e Natale sono tassate separatamente, anche proporzionalmente in dodicesimi. Ambito: stipendio regolare di categoria A da un datore nel 2026, con le tabelle della regione scelta; esclusi pagamenti irregolari, più datori e l’adeguamento eccezionale di novembre.",
+      "payrollMethod": "Busta paga: determina l’aliquota effettiva sulla retribuzione totale, arrotondata a due decimali percentuali, poi applicala alla quota non esente. L’esenzione per retribuzione intera è limitata a {{monthlyCap}} nel 2026 e a {{monthlyCap2027}} nel 2027 (55 × IAS ÷ 14); la ritenuta finale si arrotonda all’euro inferiore. Le indennità di ferie e Natale sono tassate separatamente, anche proporzionalmente in dodicesimi. Ambito: stipendio regolare di categoria A da un datore nel 2026, con le tabelle della regione scelta; esclusi pagamenti irregolari, più datori e l’adeguamento eccezionale di novembre. Il calcolatore resta sul 2026 finché non escono le tabelle di ritenuta del 2027.",
       "annualExample": "Esempio: 25 anni, anno 5 di redditi, {{gross}} lordi e {{ss}} di contributi sociali, senza persone a carico né detrazioni d’imposta. Esente: {{exempt}}; deduzione specifica: {{specific}}; imponibile: {{taxable}}. L’aliquota si determina su {{progression}}. IRS annuo: {{young}}, contro {{standard}} senza IRS Jovem.",
       "payrollExample": "Esempio: 25 anni, anno 2 di redditi, single senza persone a carico, Portogallo continentale, {{gross}} lordi × 14 e nessun buono pasto. Ritenuta mensile normale: {{standard}}. L’aliquota effettiva del {{rate}} si applica a {{taxable}} dopo l’esenzione del 75%: ritenuta IRS Jovem di {{young}} dopo arrotondamento per difetto; netto {{net}}. Contributi invariati: {{ss}}.",
-      "reviewed": "Regole verificate il {{date}}. Fonti: CIRS, istruzioni sulle ritenute e opuscolo IRS Jovem dell’AT, e decreto IAS 2026.",
+      "reviewed": "Regole verificate il {{date}} e limite del 2027 il {{date2027}}. Fonti: CIRS, istruzioni sulle ritenute e opuscolo IRS Jovem dell’AT, e decreti IAS 2026 e 2027.",
       "appLink": "Pianificare la differenza in WonderMoney"
     },
     "cryptoTax": {
@@ -9260,6 +9260,7 @@ self.__WM_TRANSLATIONS__.it = {
       "nextStepDescription": "Con i recibos verdes il reddito cambia di mese in mese. Metti IRS, Previdenza sociale e commercialista in un budget WonderMoney e guarda cosa resta ogni mese.",
       "nextStepCta": "Pianificare il budget da autonomo",
       "fields": {
+        "incomeYear": "Anno dei redditi",
         "revenue": "Fatturato annuo, IVA esclusa",
         "activity": "Attività",
         "expenses": "Spese dell'attività su e-fatura",
@@ -9338,6 +9339,8 @@ self.__WM_TRANSLATIONS__.it = {
           "irs": "IRS",
           "socialSecurity": "Previdenza sociale"
         },
+        "incomeYearTerm": "Anno dei redditi",
+        "incomeYearBody": "Il calcolatore usa le regole dell'anno che scegli. Questa guida mostra quelle del {{year}}. Per i redditi del 2026 valgono gli scaglioni di quell'anno, l'IAS di {{ias2026}}, l'addizionale di solidarietà oltre {{surchargeFrom2026}} e una base per la previdenza sociale di al massimo {{maxBase2026}} al mese.",
         "coefficientTerm": "Coefficiente",
         "coefficientBody": "Il regime semplificato tassa una quota fissa del fatturato (CIRS, art. 31, n.º 1): {{coefficient}} per le professioni della tabella dell'art. 151, {{services}} per gli altri servizi e {{sales}} per le vendite di merci e i servizi di ristorazione e alberghieri. Nell'anno di inizio dell'attività e in quello successivo, i coefficienti di {{coefficient}} e {{services}} scendono del 50% e del 25% (n.º 10), salvo che in quell'anno tu abbia anche redditi da lavoro dipendente o pensioni. La riduzione non si applica se hai cessato un'attività da meno di cinque anni (n.º 11); il calcolatore presume di no.",
         "contributionsTerm": "Contributi oltre il 10%",
@@ -9347,7 +9350,7 @@ self.__WM_TRANSLATIONS__.it = {
         "organisedTerm": "Contabilità organizzata",
         "organisedBody": "Con la contabilità organizzata (CIRS, artt. 28 e 32) l'utile imponibile è il fatturato meno le spese documentate, qui con un trattamento semplificato: senza ammortamenti né altre rettifiche. Anche l'onorario del commercialista è una spesa dell'attività, quindi si sottrae dall'utile. Puoi sceglierla all'apertura dell'attività o entro fine marzo per l'anno in corso.",
         "socialSecurityTerm": "Previdenza sociale",
-        "socialSecurityBody": "Nel regime semplificato il lavoratore autonomo paga il {{rate}} sul {{serviceShare}} dei servizi (il {{goodsShare}} per vendite, ristorazione e alberghi), dichiarati ogni trimestre: almeno {{minimum}} al mese, su una base di al massimo {{maxBase}} al mese (Código Contributivo, artt. 162 e 163). Il calcolatore ripartisce il fatturato dell'anno in parti uguali tra i trimestri. Con la contabilità organizzata la base mensile è un dodicesimo dell'utile imponibile, almeno {{minBase}} (1,5 × IAS) e al massimo {{maxBase}}. La legge usa l'utile dell'anno precedente; il calcolatore usa quello dello stesso anno come approssimazione. Dopo la notifica annuale puoi chiedere di passare alla dichiarazione trimestrale (art. 164, n.º 3).",
+        "socialSecurityBody": "Nel regime semplificato il lavoratore autonomo paga il {{rate}} sul {{serviceShare}} dei servizi (il {{goodsShare}} per vendite, ristorazione e alberghi), dichiarati ogni trimestre: almeno {{minimum}} al mese, su una base di al massimo {{maxBase}} al mese (Código Contributivo, artt. 162 e 163). Il calcolatore ripartisce il fatturato dell'anno in parti uguali tra i trimestri. Con la contabilità organizzata la base mensile è un dodicesimo dell'utile imponibile, almeno {{minBase}} e al massimo {{maxBase}}. Il minimo è 1,5 × l'IAS del 2026, perché la base per il 2027 è stata fissata a ottobre 2026 (art. 163, n.º 3). La legge usa l'utile dell'anno precedente; il calcolatore usa quello dello stesso anno come approssimazione. Dopo la notifica annuale puoi chiedere di passare alla dichiarazione trimestrale (art. 164, n.º 3).",
         "firstYearTerm": "Primo anno",
         "firstYearBody": "Una prima attività non deve contributi fino al primo giorno del 12º mese dopo l'inizio (Código Contributivo, art. 145): il calcolatore non ne conta nessuno il primo anno e conta un anno intero il secondo, come se avessi iniziato a gennaio. Dipendenti e pensionati possono essere esenti o pagare meno; il calcolatore non lo considera.",
         "irsTerm": "IRS",
@@ -9361,10 +9364,12 @@ self.__WM_TRANSLATIONS__.it = {
         "sourceArt28": "Portal das Finanças: CIRS, art. 28 (regime semplificato e contabilità organizzata)",
         "sourceArt31": "Portal das Finanças: CIRS, art. 31 (coefficienti e regola del 15%)",
         "sourceArt32": "Portal das Finanças: CIRS, art. 32 (utile nella contabilità organizzata)",
+        "sourceBudget2027": "Diário da República: Lei n.º 71-D/2026, art. 92 (scaglioni, addizionale di solidarietà e minimo di esistenza del 2027)",
         "sourceArt68": "Portal das Finanças: CIRS, art. 68 (scaglioni IRS)",
         "sourceArt70": "Portal das Finanças: CIRS, art. 70 (minimo di esistenza)",
         "sourceContributoryCode": "Diário da República: Código dos Regimes Contributivos (artt. 145, 162 e 163)",
         "sourceSocialSecurityGuide": "Segurança Social: guida pratica dei lavoratori autonomi",
+        "sourceIas2027": "Diário da República: Portaria n.º 620-E/2026/1 (IAS 2027)",
         "sourceIas": "Diário da República: Portaria n.º 480-A/2025/1 (IAS 2026)",
         "reviewed": "Regole per i redditi del {{year}}, verificate il {{reviewed}}."
       }

@@ -1,7 +1,14 @@
-import { IAS_2026_CENTS } from "./data/ias";
+import { IAS_2026_CENTS, IAS_2027_CENTS, IAS_SOURCES } from "./data/ias";
 
 /** Rules in force for 2026 income, reviewed 2026-12-02 against the official texts below. */
 export const IRS_JOVEM_2026 = { year: 2026, reviewed: "2026-12-02", capCents: 55 * IAS_2026_CENTS } as const;
+/**
+ * The exemption's limit for income from 1 January 2027: 55 × the IAS of the income year (art. 12.º-B,
+ * n.º 5, which Lei n.º 71-D/2026 doesn't amend; AT's 2025 leaflet takes the year's IAS too). The guide
+ * shows it. The calculators stay on 2026: the 2027 withholding tables weren't published on 2027-01-01
+ * and the annual settlement is for the income of 2026.
+ */
+export const IRS_JOVEM_2027 = { year: 2027, reviewed: "2027-01-01", capCents: 55 * IAS_2027_CENTS } as const;
 const CIRS = "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages";
 export const IRS_JOVEM_SOURCES = {
   eligibility: `${CIRS}/irs12B.aspx`,
@@ -10,7 +17,8 @@ export const IRS_JOVEM_SOURCES = {
   allowances: `${CIRS}/irs99c.aspx`,
   payrollInstructions: "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/instrucoes_administrativas/Documents/Oficio_circulado_20274_2025.pdf",
   leaflet: "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/Folhetos_informativos/Documents/Folheto_IRS_jovem_2025.pdf",
-  ias: "https://diariodarepublica.pt/dr/detalhe/portaria/480-a-2025-993056222",
+  ias: IAS_SOURCES[2026].url,
+  ias2027: IAS_SOURCES[2027].url,
 } as const;
 
 /** An explicit annual election; the caller leaves this undefined for the standard scenario. */

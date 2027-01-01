@@ -23,6 +23,12 @@ it.each(SUPPORTED_LANGS)("keeps IRS Jovem copy, placeholders, mirrors and worked
   }
 });
 
+it("gives the limit for the income of 2026 and of 2027", () => {
+  expect(buildIrsJovemGuide("en", "payroll")).toMatchObject({
+    cap: "€29,542.15", cap2027: "€30,546.45", monthlyCap: "€2,110.15", monthlyCap2027: "€2,181.89",
+  });
+});
+
 it("prints independently verified annual and payroll examples", () => {
   expect(buildIrsJovemGuide("en", "annual")).toMatchObject({
     gross: "€28,000.00", exempt: "€14,000.00", specific: "€4,587.09", taxable: "€9,412.91",
