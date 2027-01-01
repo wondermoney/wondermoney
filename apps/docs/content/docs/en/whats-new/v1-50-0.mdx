@@ -1,0 +1,30 @@
+---
+title: WonderMoney 1.50.0
+description: Retry a save after a connection problem, undo a payment from a goal and check an investment import before you confirm it.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.50.0)
+
+## Upgrading
+
+Update the API and worker before or alongside the web app. The API adds a table for request keys on startup. The worker clears expired keys. No new settings, manual steps or special backup are required for this migration.
+
+## New
+
+- If the connection drops before you get an answer, the web app can retry the same save without adding a second entry.
+- Check how many purchases, sales and dividends an investment file will add before confirming the import.
+- Share an account with the whole household, including anyone who joins later.
+- See how much of an expense remains to be paid when you [fund it from a goal](/en/docs/goals-loans/create-fund-goal). Undo the payment in the goal’s activity to return the money to the goal.
+- Read company details and key figures on the market page.
+- Read the help pages in German and the first sections in French.
+
+## Fixes
+
+- Saving a form leaves other people’s changes to untouched fields in place.
+- An investment import no longer blocks saves in other households that use the same currency.
+- A rejected Enable Banking key no longer signs you out. The app tells you where to replace it.
+- Budgets with several years of rollover open faster.
+
+## Thanks to
+
+- @nip10
