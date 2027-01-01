@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Budget } from '@entity/Budget';
 import { Goal, GoalStatus, GoalType } from '@entity/Goal';
@@ -7,7 +8,6 @@ import { GoalActivity } from '@entity/GoalActivity';
 import { loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import { goalBalance, SPENDING_TYPES } from '@service/goal/goal-balance';
 import { plannedContributions } from '@service/goal/planned-contributions';
-import { lockTenant } from '@service/household/household-membership.service';
 import { BadRequestError } from '@utils/errors';
 import { Money } from '@utils/money';
 
@@ -18,8 +18,9 @@ import { budgetVisibilityOf } from './budget-visibility';
 /**
  * Goals in a budget's Left to plan: the planned monthly contributions to the household's active savings
  * goals come off it in one household budget, so the same income isn't planned twice. They are never
- * spending. A household's only household budget counts them; with several, the one chosen in its settings
- * (`Budget.countsGoals`), or none until one is chosen. A personal budget never does.
+ * spending. A household's only household budget counts them, and stays the chosen one when another is
+ * added ({@link keepGoalCounting}); with several, the one chosen (`Budget.countsGoals`), or none until one
+ * is chosen in its settings. A personal budget never does.
  */
 
 /** Which budget counts the household's goals. */
@@ -54,16 +55,51 @@ export function goalCountingOf(budget: Budget, counting: GoalCounting): { counts
 
 /**
  * Chooses `budget` to count the household's goals, in place of any other, or stops it from counting
- * them. Runs in the caller's transaction, under the household's lock, so of two members choosing at
- * once the later one stands.
+ * them. Runs in the caller's transaction, under {@link lockGoalCounting}, so of two members choosing
+ * at once the later one stands.
  */
 export async function chooseGoalCounting(em: EntityManager, budget: Budget, countsGoals: boolean): Promise<void> {
   if (countsGoals && budgetVisibilityOf(budget) === 'personal') throw new BadRequestError('A personal budget cannot count goals');
   const { tenantKey } = budget.tenantKey;
-  await lockTenant(em, tenantKey);
+  await lockGoalCounting(em, tenantKey);
   // Written by query, not through the entity: it may have been read before another member's choice.
   if (countsGoals) await em.nativeUpdate(Budget, { budgetKey: { $ne: budget.budgetKey }, countsGoals: true, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals: false });
   await em.nativeUpdate(Budget, { budgetKey: budget.budgetKey, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals });
+}
+
+/** Held to the end of the transaction by whoever adds a household budget or changes which one counts goals. */
+async function lockGoalCounting(em: EntityManager, tenantKey: number): Promise<void> {
+  await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.GOAL_COUNTING, tenantKey], 'all', em.getTransactionContext());
+}
+
+/**
+ * Makes the household's only household budget, which counts its goals without being chosen, the chosen
+ * one, so adding another changes none of its figures. Whatever adds a household budget calls this first,
+ * in the same transaction: the lock makes of two budgets added at once one the second. With no
+ * household budget yet, or several, nothing changes: a choice, or having none, stays. A restore, which
+ * adds its budgets long before it commits, calls {@link settleRestoredGoalCounting} instead.
+ */
+export async function keepGoalCounting(em: EntityManager, tenantKey: number): Promise<void> {
+  await lockGoalCounting(em, tenantKey);
+  const { automatic, budgetKey } = await loadGoalCounting(em, tenantKey);
+  if (automatic && budgetKey != null) await em.nativeUpdate(Budget, { budgetKey, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals: true });
+}
+
+/**
+ * Settles which budget counts goals once a restore has written its household budgets, `restored`, none
+ * of them chosen yet: `chosen`, the one the file says, unless a member added a budget while the restore
+ * ran. Then the restored ones are the budgets added to it, by the rule of {@link keepGoalCounting}.
+ *
+ * The last step before the commit, never the first: a restore can run for longer than half an hour,
+ * and every new household budget and every choice waits for this lock.
+ */
+export async function settleRestoredGoalCounting(em: EntityManager, { chosen, restored, tenantKey }: { chosen: null | number; restored: readonly number[]; tenantKey: number }): Promise<void> {
+  if (restored.length === 0) return;
+  await lockGoalCounting(em, tenantKey);
+  const others = await em.find(Budget, { budgetKey: { $nin: [...restored] }, deletedAt: null, ownerAppuserKey: null, tenantKey: { tenantKey } });
+  const [only, second] = others;
+  const counting = only ? (second ? null : only.budgetKey) : chosen;
+  if (counting !== null) await em.nativeUpdate(Budget, { budgetKey: counting, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals: true });
 }
 
 /**

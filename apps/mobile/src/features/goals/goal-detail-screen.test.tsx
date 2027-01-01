@@ -473,7 +473,18 @@ describe('GoalDetailScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Amount'), '10')
     await fireEvent.press(view.getByRole('button', { name: 'Add a note' }))
     expect(view.getByText('Everyone in your household who can see this goal can read the note')).toBeOnTheScreen()
-    expect(view.getByLabelText('Note').props).toMatchObject({ autoFocus: true, maxLength: 200 })
+    expect(view.getByLabelText('Note').props).toMatchObject({ autoFocus: true })
+    // A pasted one that is too long stays whole, and says so before anything is asked or sent.
+    const pasted = `${'a'.repeat(211)}b`
+    await fireEvent.changeText(view.getByLabelText('Note'), pasted)
+    expect(view.getByText('Up to 200 characters. This note has 212')).toBeOnTheScreen()
+    expect(view.getByLabelText('Note').props.value).toBe(pasted)
+    expect(view.getByLabelText('Note').props.maxLength).toBeUndefined()
+    await fireEvent.press(view.getByRole('button', { name: submit }))
+    expect(alert).not.toHaveBeenCalled()
+    // Spaces around it don't count.
+    await fireEvent.changeText(view.getByLabelText('Note'), ` ${'a'.repeat(200)} `)
+    expect(view.queryByText(/Up to 200 characters/)).toBeNull()
     await fireEvent.changeText(view.getByLabelText('Note'), '  Holiday pay ')
     await fireEvent.press(view.getByRole('button', { name: submit }))
     expect(JSON.stringify(alert.mock.calls[0])).not.toContain('Holiday pay')
