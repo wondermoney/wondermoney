@@ -73,6 +73,8 @@ describe('goals in a budget', () => {
     return { countsGoals, countsGoalsAutomatically };
   };
   const choose = (person: Appuser, budget: Budget, countsGoals = true) => budgets.as(person).patch(`/v1/budget/${budget.budgetKey}`).send({ countsGoals });
+  const create = async (person: Appuser, visibility?: 'household' | 'personal') =>
+    ((await budgets.as(person).post('/v1/budget').send({ houseHoldSize: 1, visibility }).expect(201)).body as { budgetKey: number }).budgetKey;
   const chosen = async () => (await db.em().find(Budget, { countsGoals: true, deletedAt: null }, { filters: false })).map((budget) => budget.budgetKey);
 
   describe('which budget counts them', () => {
@@ -89,6 +91,76 @@ describe('goals in a budget', () => {
       expect(await month(household.appuser, personal)).toBeNull();
       expect(await setting(partner, shared)).toEqual({ countsGoals: true, countsGoalsAutomatically: true });
       expect(await setting(household.appuser, personal)).toEqual({ countsGoals: false, countsGoalsAutomatically: false });
+    });
+
+    it('stays the first one when a second household budget is added, until the choice is moved', async () => {
+      const household = await seedHousehold(db.em());
+      const partner = await addPartner(db.em(), household);
+      const home = await newBudget(household);
+      await newGoal(household, { monthlyContributionTarget: 250 });
+      const me = household.appuser;
+      // What the new budget is given to plan.
+      const em = db.em();
+      (await addCategory(em, household, 'Rent', await addCategory(em, household, 'Housing'))).isDefaultBudgetCategory = true;
+      await em.flush();
+      const before = [await month(me, home), await forecast(me, home)];
+      expect(before[0]).toMatchObject({ amount: 250 });
+
+      const second = await db.em().findOneOrFail(Budget, { budgetKey: await create(partner) });
+
+      expect([await month(me, home), await forecast(me, home)]).toEqual(before);
+      expect(await setting(me, home)).toEqual({ countsGoals: true, countsGoalsAutomatically: false });
+      expect(await month(me, second)).toBeNull();
+      expect(await setting(me, second)).toEqual({ countsGoals: false, countsGoalsAutomatically: false });
+
+      await choose(me, second).expect(200);
+      expect([await month(me, home), await month(me, second)]).toEqual([null, expect.objectContaining({ amount: 250 })]);
+      await budgets.as(me).delete(`/v1/budget/${second.budgetKey}`).expect(200);
+      expect(await setting(me, home)).toEqual({ countsGoals: true, countsGoalsAutomatically: true });
+    });
+
+    it('is not changed by a personal budget, a third household one or another household\'s', async () => {
+      const [household, elsewhere] = [await seedHousehold(db.em()), await seedHousehold(db.em())];
+      const me = household.appuser;
+      await create(me, 'personal');
+      const home = await newBudget(household);
+      const foreign = await newBudget(elsewhere);
+      await create(me, 'personal');
+      expect(await chosen()).toEqual([]);
+      expect(await setting(me, home)).toEqual({ countsGoals: true, countsGoalsAutomatically: true });
+
+      await create(me);
+      expect(await chosen()).toEqual([home.budgetKey]);
+      await create(me);
+      expect(await chosen()).toEqual([home.budgetKey]);
+      expect(await setting(elsewhere.appuser, foreign)).toEqual({ countsGoals: true, countsGoalsAutomatically: true });
+    });
+
+    it('stays none when another is added to several with none chosen', async () => {
+      const household = await seedHousehold(db.em());
+      const [home, holidays] = [await newBudget(household), await newBudget(household)];
+      await newGoal(household, { monthlyContributionTarget: 250 });
+      const me = household.appuser;
+
+      await create(me);
+
+      expect(await chosen()).toEqual([]);
+      expect([await month(me, home), await month(me, holidays)]).toEqual([null, null]);
+    });
+
+    it('stays none when another is added after the choice was turned off', async () => {
+      const household = await seedHousehold(db.em());
+      const home = await newBudget(household);
+      await newGoal(household, { monthlyContributionTarget: 250 });
+      const me = household.appuser;
+      await create(me);
+      expect(await chosen()).toEqual([home.budgetKey]);
+      await choose(me, home, false).expect(200);
+
+      await create(me);
+
+      expect(await chosen()).toEqual([]);
+      expect(await month(me, home)).toBeNull();
     });
 
     it('is none of several until one is chosen, and choosing another moves the choice', async () => {
@@ -152,6 +224,18 @@ describe('goals in a budget', () => {
 
       expect((await chosen()).sort((a, b) => a - b)).toEqual([other.budgetKey, foreign.budgetKey].sort((a, b) => a - b));
       expect(await month(mine.appuser, other)).toEqual({ amount: 0, unconvertedCurrencies: [], unconvertedGoals: 0 });
+    });
+
+    it.runIf(TEST_POSTGRES_URL)('is one budget when two members add one at once, be they the first ones or not', async () => {
+      const household = await seedHousehold(db.em());
+      const partner = await addPartner(db.em(), household);
+      const addTwo = () => Promise.all([create(household.appuser), create(partner)]);
+
+      const added = await addTwo();
+      const [first] = await chosen();
+      expect(added).toContain(first);
+      await addTwo();
+      expect(await chosen()).toEqual([first]);
     });
 
     it.runIf(TEST_POSTGRES_URL)('is one budget when two members choose at once: the later choice waits for the first and stands', async () => {

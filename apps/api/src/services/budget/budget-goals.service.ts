@@ -18,8 +18,9 @@ import { budgetVisibilityOf } from './budget-visibility';
 /**
  * Goals in a budget's Left to plan: the planned monthly contributions to the household's active savings
  * goals come off it in one household budget, so the same income isn't planned twice. They are never
- * spending. A household's only household budget counts them; with several, the one chosen in its settings
- * (`Budget.countsGoals`), or none until one is chosen. A personal budget never does.
+ * spending. A household's only household budget counts them, and stays the chosen one when another is
+ * added ({@link keepGoalCounting}); with several, the one chosen (`Budget.countsGoals`), or none until one
+ * is chosen in its settings. A personal budget never does.
  */
 
 /** Which budget counts the household's goals. */
@@ -64,6 +65,18 @@ export async function chooseGoalCounting(em: EntityManager, budget: Budget, coun
   // Written by query, not through the entity: it may have been read before another member's choice.
   if (countsGoals) await em.nativeUpdate(Budget, { budgetKey: { $ne: budget.budgetKey }, countsGoals: true, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals: false });
   await em.nativeUpdate(Budget, { budgetKey: budget.budgetKey, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals });
+}
+
+/**
+ * Makes the household's only household budget, which counts its goals without being chosen, the chosen
+ * one, so adding another changes none of its figures. Whatever adds a household budget calls this first,
+ * in the same transaction: the household's lock makes of two budgets added at once one the second. With
+ * no household budget yet, or several, nothing changes: a choice, or having none, stays.
+ */
+export async function keepGoalCounting(em: EntityManager, tenantKey: number): Promise<void> {
+  await lockTenant(em, tenantKey);
+  const { automatic, budgetKey } = await loadGoalCounting(em, tenantKey);
+  if (automatic && budgetKey != null) await em.nativeUpdate(Budget, { budgetKey, deletedAt: null, tenantKey: { tenantKey } }, { countsGoals: true });
 }
 
 /**

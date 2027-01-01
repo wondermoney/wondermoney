@@ -1,4 +1,5 @@
-import type { EntityManager, EntityName, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import type { EntityName, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { demoBudget } from '@app/database/seeders/demo/demo-budget';
 import { demoAccounts } from '@app/database/seeders/demo/demo-fixtures';
@@ -14,6 +15,7 @@ import { Loan } from '@entity/Loan';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { Portfolio } from '@entity/Portfolio';
 import type { Tenant } from '@entity/Tenant';
+import { keepGoalCounting } from '@service/budget/budget-goals.service';
 import { LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 /**
@@ -110,10 +112,18 @@ export async function upsertDemoHouseholdCore(em: EntityManager, appuser: Appuse
       tenantKey: tenant,
     },
   );
+  const sampleBudget = { appuserKey: appuser, name: demoBudget.name };
+  const existingBudget = await em.findOne(Budget, sampleBudget);
+  if (!existingBudget || existingBudget.deletedAt) {
+    // It comes beside whatever budgets the household made itself: the one counting goals goes on doing so.
+    await em.flush();
+    await keepGoalCounting(em, tenant.tenantKey);
+    if (existingBudget) existingBudget.countsGoals = false;
+  }
   await upsertByCriteria<Budget>(
     em,
     Budget,
-    { appuserKey: appuser, name: demoBudget.name },
+    sampleBudget,
     {
       appuserKey: appuser,
       currencyKey: eurCurrency,
