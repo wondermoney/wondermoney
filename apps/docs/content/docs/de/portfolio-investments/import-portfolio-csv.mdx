@@ -1,0 +1,149 @@
+---
+title: CSV ins Portfolio importieren
+description: Bisherige Orders, Ihre heutigen Positionen oder manuelle Vermögenswerte aus einer CSV-, XLS- oder XLSX-Datei importieren.
+---
+
+Mit dem Import einer Datei bekommen Sie die Daten Ihres Brokers am schnellsten in WonderMoney. Das Importfenster fragt zuerst, was die Datei enthält:
+
+Lässt sich die Datei nicht lesen, können Sie es mit demselben Upload noch einmal versuchen. Bei einem unbekannten Format ordnen Sie die Spalten selbst zu oder lassen sich von der KI helfen, wenn sie verfügbar ist. Prüfen Sie Orders und Wertpapiere, bevor Sie bestätigen.
+
+- **Bisherige Orders**: jeder Kauf und Verkauf mit Datum.
+- **Aktuelle Positionen**: was Sie heute halten, eine Zeile pro Position, ohne die Orders, die dazu geführt haben.
+- **Manuelle Vermögenswerte**: Immobilien, Fahrzeuge und Wertgegenstände, jeweils mit einem Wert an einem Tag.
+
+Öffnen Sie das Fenster aus einem Portfolio: Wählen Sie **Transaktion hinzufügen**, dann **Transaktionen importieren** und danach, was Sie importieren möchten.
+
+<DocsImage
+  src="/images/docs/portfolio-investments/import-portfolio-csv-import-modal.png"
+  alt="Fenster zum Import von Transaktionen mit der Frage, was Sie importieren (bisherige Orders, aktuelle Positionen oder manuelle Vermögenswerte), der Auswahl von Portfolio und Broker und einem Bereich zum Hochladen der Datei."
+  caption="Das Importfenster nimmt für das gewählte Portfolio den Export eines Brokers als CSV, XLS oder XLSX an (Bildschirm auf Englisch)."
+  width={1440}
+  height={900}
+/>
+
+## Bisherige Orders importieren [#import-a-trade-history]
+
+1. Exportieren Sie Ihre Orders bei Ihrem Broker.
+2. Wählen Sie **Bisherige Orders**, das Portfolio und, wenn Sie möchten, den Broker. In der Liste stehen Degiro, Interactive Broker, Trading212, Coinbase und Revolut. Eine Datei eines anderen Brokers importieren Sie genauso, indem Sie ihre Spalten zuordnen.
+3. Laden Sie die Datei hoch und wählen Sie **Datei auswerten**.
+4. Ordnen Sie die Spalten der Datei den Feldern der Order zu: Datum, Art (Kauf, Verkauf oder Dividende), Anzahl, Stückpreis oder Gesamtbetrag, Währung und das Wertpapier (ISIN, Ticker oder Name). Eine Gebühr und die Transaktions-ID des Brokers sind optional. Ist diese ID eine kleine Zahl (1, 2, 3 …), vergleicht WonderMoney auch Tag, Wertpapier, Anzahl und Preis, weil manche Dateien ihre Zeilen nur nummerieren und in der nächsten von vorn beginnen.
+5. Ordnen Sie jedes Wertpapier zu, das WonderMoney nicht zuordnen konnte (siehe [Prüfen, bevor etwas gespeichert wird](#review-before-anything-is-saved)).
+6. Prüfen Sie die Zusammenfassung und wählen Sie **Import bestätigen**.
+
+### Ein Auszug für Aktien von Revolut [#a-revolut-stocks-statement]
+
+Der Auszug des Aktienkontos von Revolut (eine CSV-Datei mit den Spalten Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency und FX Rate) wird an seinen Spalten erkannt. Schritt 4 ist deshalb schon ausgefüllt: Prüfen Sie ihn und gehen Sie weiter.
+
+- Käufe und Verkäufe mit jeder Orderart (Market, Limit oder Stop) werden als Käufe und Verkäufe importiert und eine Dividende als Dividende. Eine Dividende ohne Anzahl der Aktien wird als eine Zahlung über den Gesamtbetrag erfasst.
+- Aufladungen, Auszahlungen, erstattete Gebühren, Depotgebühren, Steuer auf Dividenden, Aktiensplits und Übertragungen sind keine Orders. Diese Zeilen zählen in der Zusammenfassung als übersprungen und halten den Import nicht auf. Aktiensplits kommen stattdessen aus den Marktdaten.
+- Ein Betrag, bei dem die Währung dabeisteht, zum Beispiel `EUR 12.5`, wird in dieser Währung gelesen. Weicht sie von der Spalte „Currency“ der Zeile ab, wird die Zeile als ungültig aufgeführt. „FX Rate“ wird nicht verwendet: Die Beträge sind schon in der Währung der Spalte „Currency“.
+- Ändern Sie die ausgefüllten Spalten und hat der Import keine ungültigen Zeilen, wird bei Ihrem nächsten Auszug von Revolut Ihre Fassung eingetragen.
+
+### Sparzertifikate [#savings-certificates]
+
+Eine Datei kann Ihre Certificados de Aforro enthalten, eine Zeile pro Zeichnung oder Rückzahlung. Das gilt auch für die CSV-Datei mit den Transaktionen im Portfolio aus einem Export von WonderMoney.
+
+| Feld | Zeichnung | Rückzahlung |
+| --- | --- | --- |
+| Art | buy | sell |
+| Symbol | `CA-SERIE-F`, mit dem Buchstaben Ihrer Série statt F | Dasselbe |
+| Anzahl | Der gezeichnete Betrag | Der zurückgezahlte Anlagebetrag, ohne Zinsen |
+| Stückpreis | 1, oder das Feld nicht zuordnen | 1, oder das Feld nicht zuordnen |
+| Gesamtbetrag | Leer oder der gezeichnete Betrag | Der erhaltene Betrag |
+| Währung | `EUR` | `EUR` |
+
+Zum Beispiel eine Rückzahlung von 10.000 € Anlagebetrag, für die 10.500,50 € ausgezahlt wurden:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Hat die Datei keine Spalte für den Stückpreis, braucht jede Zeile einen Gesamtbetrag. Eine Rückzahlung, deren Gesamtbetrag leer oder gleich dem Anlagebetrag ist, wird ohne Gewinn erfasst. Jede andere Zeile zu einem Zertifikat, deren Gesamtbetrag von der Anzahl abweicht, wird abgelehnt, ebenso ein anderer Stückpreis als 1. Eine schon importierte Rückzahlung bleibt, wie sie ist, wenn Sie die Datei noch einmal importieren: Bearbeiten Sie sie, um den erhaltenen Betrag nachzutragen.
+
+## Aktuelle Positionen importieren [#import-current-positions]
+
+Das passt, wenn Sie mit dem beginnen, was Sie heute halten, statt mit dem Verlauf vieler Jahre. Jede Zeile ist eine Position:
+
+| Spalte | Erforderlich | Hinweise |
+| --- | --- | --- |
+| Symbol oder ISIN | Ja | Der Name des Wertpapiers geht auch, aber mit einer ISIN klappt die Zuordnung am zuverlässigsten. |
+| Anzahl | Ja | Größer als null. |
+| Einstandskurs oder Einstandswert | Ja | Sind beide da, gilt der Einstandskurs. Ein Einstandswert wird durch die Anzahl geteilt. |
+| Währung | Ja | Eine Spalte oder eine Währung für die ganze Datei. |
+| Kaufdatum | Nein | Für Zeilen ohne Kaufdatum gilt der Stichtag. |
+
+1. Wählen Sie **Aktuelle Positionen**, das Portfolio und, wenn Sie möchten, den Broker. Mit **Vorlage für Positionen herunterladen** bekommen Sie eine Datei mit diesen Spalten, die sich von selbst zuordnet.
+2. Laden Sie die Datei hoch und wählen Sie **Datei auswerten**.
+3. Ordnen Sie die Spalten zu und wählen Sie den **Stichtag**: den Tag, an dem eine Zeile ohne Kaufdatum als gekauft gilt. Voreingestellt ist heute.
+4. Ordnen Sie alle nicht erkannten Wertpapiere zu und prüfen Sie dann die Zeilen zu Wertpapieren, für die es im Portfolio schon Orders gibt (siehe unten).
+5. Wählen Sie **Import bestätigen**.
+
+### Was aus einer Position wird [#what-a-position-becomes]
+
+Aus jeder Zeile wird ein **Anfangskauf**: ein normaler Kauf dieser Anzahl zum Einstandskurs, am Kaufdatum oder am Stichtag, in den Notizen auf Englisch mit „Opening position“ vermerkt. Weil es ein gewöhnlicher Kauf ist, behandelt das Portfolio ihn genau wie einen, den Sie selbst erfasst haben:
+
+- Bei FIFO ist er eine Kaufposition, beim Durchschnittskurs geht er in den Durchschnitt ein. Ein späterer Verkauf zieht seinen Einstandswert ab und weist den realisierten Gewinn aus, mit jeder der beiden [Methoden für den Einstandswert](/de/docs/portfolio-investments/portfolio-metrics-explained#cost-basis-method-fifo-and-average-cost).
+- Bei der [zeitgewichteten und geldgewichteten Rendite](/de/docs/portfolio-investments/portfolio-metrics-explained#time-weighted-and-money-weighted-return) zählt er an seinem Datum als Geld, das ins Portfolio geflossen ist. Renditen werden ab diesem Tag gemessen: Was davor geschehen ist, gehört nicht dazu.
+- Der Einstandswert ist das, was Sie laut Datei bezahlt haben. Prüfen Sie ihn also: Der nicht realisierte Gewinn wird daran gemessen.
+
+### Wertpapiere, für die es schon Orders gibt [#assets-that-already-have-trades]
+
+Gibt es im Portfolio schon Käufe oder Verkäufe eines Wertpapiers aus der Datei, würde ein Anfangskauf zusätzlich dazu die Position doppelt zählen. Diese Zeilen werden mit einer Warnung aufgeführt und **standardmäßig übersprungen**. Schalten Sie eine Zeile ein, um sie trotzdem zu importieren, zum Beispiel wenn die vorhandenen Orders zu einer Position gehören, die Sie verkauft und später neu gekauft haben. Zeilen zu Wertpapieren ohne Orders werden wie gewohnt importiert.
+
+Importieren Sie dieselbe Datei mit Positionen zweimal in dasselbe Portfolio, mit derselben Auswahl beim Broker, wird das als Duplikat erkannt, solange jede Zeile auf dasselbe Datum fällt. Für eine Zeile ohne Kaufdatum gilt der Stichtag. Mit einem anderen Stichtag ist sie also kein Duplikat. Sie wird dann mit der oben genannten Warnung aufgeführt und standardmäßig übersprungen.
+
+## Manuelle Vermögenswerte importieren [#import-manual-assets]
+
+Manuelle Vermögenswerte gehören nicht zu einem Portfolio, sondern zählen in Ihrem Nettovermögen mit einem Wert, den Sie festlegen. Siehe [Immobilien, Fahrzeuge und andere Vermögenswerte](/de/docs/portfolio-investments/manual-assets).
+
+1. Wählen Sie **Manuelle Vermögenswerte** im Importfenster oder **CSV importieren** auf der Seite „Vermögenswerte“.
+2. Wählen Sie **Vorlage herunterladen** und füllen Sie eine Zeile pro Vermögenswert aus:
+
+| Spalte | Erforderlich | Hinweise |
+| --- | --- | --- |
+| Name | Ja | |
+| Art | Ja | `property` (Immobilie), `vehicle` (Fahrzeug), `valuable` (Wertgegenstand) oder `other` (Sonstiges). |
+| Wert | Ja | In der Währung des Vermögenswerts. |
+| Datum der Bewertung | Nein | `YYYY-MM-DD`. Leer bedeutet heute. |
+| Währung | Ja | Ein Code aus drei Buchstaben, zum Beispiel `EUR`. |
+| Privat | Nein | Mit `yes` sehen nur Sie den Vermögenswert. Leer oder `no` teilt ihn mit Ihrem Haushalt. |
+
+3. Laden Sie die Datei hoch. WonderMoney prüft jede Zeile und führt die auf, die zu korrigieren sind, mit ihrer Zeilennummer.
+4. Wählen Sie **Importieren**. Jeder Vermögenswert wird mit diesem Wert als erster Bewertung erstellt und gehört Ihnen, genau als hätten Sie ihn selbst hinzugefügt. Lässt sich eine Zeile nicht importieren, wird keine importiert.
+
+Mit der Vorlage für manuelle Vermögenswerte liest WonderMoney eine CSV-Datei mit bis zu 500 Vermögenswerten.
+
+## Prüfen, bevor etwas gespeichert wird [#review-before-anything-is-saved]
+
+Nichts kommt ins Portfolio, bis Sie **Import bestätigen** wählen. Davor:
+
+- **Spaltenzuordnung.** WonderMoney schlägt anhand der Spaltennamen eine Zuordnung vor. Prüfen Sie sie und ergänzen Sie, was fehlt. Haben Sie schon einmal eine Datei mit demselben Aufbau und ohne ungültige Zeilen importiert, ist Ihre Auswahl von damals eingetragen, mit der Währung und damit, woran die Datei Käufe und Verkäufe unterscheidet. Zeigt die Datei nicht, welche Orders Käufe und welche Verkäufe sind, auch wenn sie nur Käufe enthält, wählen Sie es unter **Transaktionsart**. Ist jede Zeile ein Kauf oder jede ein Verkauf, gilt diese Auswahl nur für diese Datei, und der nächste Import fragt wieder. Im Web geht das mit jeder Datei und in der mobilen App ab Version 1.0.31. Ältere Versionen der App können dafür nur eine Spalte der Datei verwenden. Importieren Sie eine Datei ohne eine solche Spalte deshalb im Web. Reichen die Spaltennamen nicht aus und braucht die KI eine bestätigte E-Mail-Adresse, sagt der Import das: Bestätigen Sie Ihre E-Mail-Adresse und wählen Sie **Zuordnung erneut versuchen**, ohne die Datei noch einmal hochzuladen.
+- **Wertpapiere prüfen.** Eine Zeile, deren Wertpapier sich nicht sicher zuordnen ließ, kommt zur Prüfung der Wertpapiere. Wählen Sie das richtige Wertpapier aus den Vorschlägen, suchen Sie ein anderes Symbol oder überspringen Sie die Gruppe.
+- **Zusammenfassung.** Zeilen, die ungültig sind (die Anzahl fehlt, oder das Datum ist nicht lesbar, liegt in der Zukunft oder vor 1900) oder Duplikate schon importierter Zeilen, werden gezählt und weggelassen. Bei einer Datei mit Orders sehen Sie auch, wie viele Käufe, Verkäufe und Dividenden importiert werden, woran ein Kauf von einem Verkauf unterschieden wird und welche Währung für alle Zeilen gilt.
+- **In Teilen ausgeführte Orders.** Zeilen mit derselben Transaktions-ID des Brokers, aber anderem Datum, anderer Anzahl, anderem Preis oder anderer Richtung sind eigene Orders, ebenso gleiche Zeilen ohne ID. Eine Zeile, die vollständig und mit derselben ID wiederholt wird, zählt als Duplikat. Importieren Sie später eine andere Datei mit mehr oder nur neueren Zeilen, kommen nur die Orders dazu, die noch fehlen, egal in welcher Reihenfolge sie darin stehen.
+- **Orders am selben Tag.** Hier gilt die Reihenfolge der Datei, rückwärts gelesen, wenn die neuesten zuerst stehen, oder die Uhrzeit, wenn sie in der Datumsspalte steht. Ohne Uhrzeit verwendet ein Verkauf, der mehr verkaufen würde, als Sie in diesem Moment hatten, Aktien, die am selben Tag weiter unten in der Liste gekauft wurden.
+- **Zeilen, die keine Orders sind.** Ein- oder ausgezahltes Geld, Gebühren, Zinsen, Quellensteuer, Aktiensplits, Umbuchungen ohne Aktien, Währungsumtausch und Ausgaben mit der Karte, zum Beispiel Einzahlungen und Zinsen auf Guthaben bei Trading 212, werden weggelassen, ohne den Import aufzuhalten. Die Zusammenfassung nennt, wie viele es von jeder Art sind.
+
+## So klappt es am besten [#best-results]
+
+- Verwenden Sie einen neuen Export des Brokers.
+- Führen Sie möglichst ein Portfolio pro Depot.
+- Nehmen Sie lieber ISINs: Eine ISIN steht für ein Wertpapier, während es einen Ticker an mehreren Börsen geben kann.
+- Prüfen Sie Stückzahlen, Daten, Kosten und Währungen in der Datei, bevor Sie sie hochladen.
+
+## Häufige Fehler [#common-mistakes]
+
+- Eine Datei mit Positionen in ein Portfolio importieren, das dieselben Orders schon enthält: Die Warnung fängt das ab, aber nur für die Wertpapiere in der Datei.
+- Bisherige Orders als aktuelle Positionen importieren oder umgekehrt.
+- Die Spalte für die Währung leer lassen, wenn die Datei mehrere Währungen enthält.
+- Annehmen, dass jeder Broker dieselben Spaltennamen verwendet.
+
+## Verwandte Seiten [#related-pages]
+
+- [Portfolio und Investments](/de/docs/portfolio-investments)
+- [Portfolio erstellen](/de/docs/portfolio-investments/create-portfolio)
+- [Transaktionen im Portfolio hinzufügen](/de/docs/portfolio-investments/add-portfolio-transactions)
+- [Kennzahlen im Portfolio](/de/docs/portfolio-investments/portfolio-metrics-explained)
+- [Immobilien, Fahrzeuge und andere Vermögenswerte](/de/docs/portfolio-investments/manual-assets)
+- [Probleme beim Import ins Portfolio lösen](/de/docs/portfolio-investments/troubleshoot-portfolio-imports)
