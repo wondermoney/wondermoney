@@ -16,7 +16,7 @@ let opened: QueryClient | null = null
 async function setup(client: QueryClient = new QueryClient()) {
   opened = client
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const mount = () => renderHook(() => useLostCreate<{ name: string }, Item[]>({ blockedKey: ['lost', 1], listKey: ['list', 1], read, entries: (items) => items }), { wrapper })
+  const mount = () => renderHook(() => useLostCreate<{ name: string }, Item[]>({ blockedKey: ['lost', 1], listKey: ['list', 1], read, entries: (items) => items, nameOf: ({ name }) => name }), { wrapper })
   const view = await mount()
   const lose = (name: string) => act(async () => { view.result.current.block({ name }) })
   const check = () => act(async () => { await view.result.current.checkList() })

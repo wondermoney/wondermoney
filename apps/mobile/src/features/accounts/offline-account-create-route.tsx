@@ -1,4 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 
@@ -23,9 +24,11 @@ export function OfflineAccountCreateRoute() {
   const created = useCreatedAccount()
   const router = useRouter()
   const guard = useDiscardGuard({ busy: create.isPending })
+  // The page opened on an account without an answer stays on it after the accounts were read.
+  const [resumed] = useState(create.unknownGuard !== null)
 
   if (options.isAccessTransition) return null
-  if (!options.currencies.data && !create.unknownGuard) {
+  if (!options.currencies.data && !create.unknownGuard && !resumed) {
     const invalid = options.error instanceof ApiError && options.error.code === 'invalid-response'
     return <OptionsState loading={options.isLoading} invalid={invalid} onBack={() => router.replace('/accounts' as Href)} onRetry={options.refetch} />
   }
@@ -53,10 +56,11 @@ export function OfflineAccountCreateRoute() {
       }
     }}
     onCheckAccounts={async () => {
-      await create.reconcile()
-      router.replace(destination)
+      // Not awaited: without a connection the refresh waits for one, and the list shows its own state.
+      void create.reconcile()
+      await guard.leave(() => router.replace(destination))
     }}
-    onCreateAnother={create.clearUnknownGuard}
+    onReadAccounts={create.readAccounts}
   />
 }
 

@@ -846,6 +846,12 @@
     "creating": "Konto wird erstellt",
     "unknownTitle": "Sehen Sie zuerst unter Konten nach",
     "unknownMessage": "Wenn Sie dieselben Angaben noch einmal senden, haben Sie das Konto vielleicht doppelt. Eines mit gleichem Namen gab es vielleicht schon vorher.",
+    "accountsRead": {
+      "reading": "Ihre Konten werden aktualisiert…",
+      "failed": "Ihre Konten konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob das Konto erstellt wurde.",
+      "found": "Ihre Konten sind aktuell. Eines davon hat diesen Namen.",
+      "none": "Ihre Konten sind aktuell. Keines davon hat diesen Namen."
+    },
     "checkAccounts": "Konten ansehen",
     "createAnother": "Weiteres Konto erstellen",
     "unavailable": "Nicht verfügbar",
@@ -853,6 +859,7 @@
       "fields": "Geben Sie einen Namen mit 1–100 Zeichen ein, wählen Sie eine Währung und geben Sie einen Saldo innerhalb der zulässigen Grenze ein."
     },
     "errors": {
+      "arrived": "Dieses Konto wurde nicht gesendet. Unter Ihren Konten gibt es jetzt eines mit dem Namen des Kontos, das ohne Antwort blieb. Sehen Sie dort nach, bevor Sie dieses senden.",
       "validation": "Der Server hat diese Angaben nicht angenommen. Bearbeiten Sie die Details und prüfen Sie sie erneut.",
       "demo": "In der Demo können Sie nichts ändern. Es wurde kein Konto erstellt.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3487,6 +3494,7 @@
     "inventoryErrorTitle": "Ihre Budgets konnten nicht geladen werden",
     "inventoryErrorMessage": "Aktualisieren Sie die Budgetliste, bevor Sie ein Budget erstellen",
     "step": "Schritt {{current}} von {{total}}",
+    "edit": "Details bearbeiten",
     "back": "Zurück zu den Budgets",
     "previous": "Zurück",
     "continue": "Weiter",
@@ -3535,6 +3543,7 @@
       "safety": "Das Budget wird nur einmal abgesendet. Ist das Ergebnis unklar, versucht die App es nicht erneut und geht auch nicht von einem Erfolg aus"
     },
     "failures": {
+      "arrived": "Dieses Budget wurde nicht gesendet. Unter Ihren Budgets gibt es ein neues, das vielleicht das ohne Antwort ist. Sehen Sie dort nach, bevor Sie dieses senden",
       "unknown": "Es ist nicht bekannt, ob das Budget erstellt wurde. Ihre Budgets werden jetzt geprüft",
       "demo": "In der Demo können Sie nichts ändern. Es wurde kein Budget erstellt",
       "read-only": "$t(common.householdReadOnly)",
@@ -3545,7 +3554,7 @@
     "unknown": {
       "title": "Budget möglicherweise erstellt",
       "message": "Das Ergebnis lässt sich nicht feststellen. Prüfen Sie die aktualisierte Liste, aber werten Sie keinen Eintrag als Beweis für den Erfolg",
-      "refreshFailed": "Ihre Budgets konnten nicht aktualisiert werden. Sehen Sie dort nach, bevor Sie ein weiteres erstellen",
+      "refreshFailed": "Ihre Budgets konnten nicht aktualisiert werden. Es ist weiterhin nicht bekannt, ob das Budget erstellt wurde",
       "count": {
         "zero": "Es wurde kein neues Budget gefunden",
         "one": "Es wurde ein neues Budget gefunden",

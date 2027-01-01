@@ -88,6 +88,8 @@ manual-first-entry:
     - apps/mobile/src/features/onboarding/onboarding-create-account-route.tsx
     - apps/mobile/src/features/accounts/offline-account-create-screen.tsx
     - apps/mobile/src/lib/navigation/discard-guard.ts
+    - apps/mobile/src/lib/api/lost-create.ts
+    - apps/mobile/src/lib/api/use-lost-create.ts
 example-tour:
   title: Explore a sample household without importing data
   profiles:

@@ -846,6 +846,12 @@
     "creating": "Creando cuenta",
     "unknownTitle": "Mira primero tus cuentas",
     "unknownMessage": "Si vuelves a enviar los mismos datos, podrías tener la cuenta dos veces. Una con el mismo nombre puede ser una que ya tenías.",
+    "accountsRead": {
+      "reading": "Actualizando tus cuentas…",
+      "failed": "No se pudieron actualizar tus cuentas, así que aún no se sabe si se creó la cuenta.",
+      "found": "Tus cuentas están actualizadas. Una de ellas tiene este nombre.",
+      "none": "Tus cuentas están actualizadas. Ninguna tiene este nombre."
+    },
     "checkAccounts": "Consultar cuentas",
     "createAnother": "Crear otra cuenta",
     "unavailable": "No disponible",
@@ -853,6 +859,7 @@
       "fields": "Introduce un nombre de 1–100 caracteres, elige una moneda y un saldo dentro del límite admitido."
     },
     "errors": {
+      "arrived": "Esta cuenta no se envió. En tus cuentas hay ahora una con el mismo nombre que la que se quedó sin respuesta. Mira allí antes de enviar esta.",
       "validation": "El servidor no aceptó estos valores. Edita los datos y revísalos de nuevo.",
       "demo": "Los perfiles de demostración son de solo lectura. No se ha creado ninguna cuenta.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3487,6 +3494,7 @@
     "inventoryErrorTitle": "No se pudo cargar el inventario",
     "inventoryErrorMessage": "Actualiza la lista antes de crear un presupuesto",
     "step": "Paso {{current}} de {{total}}",
+    "edit": "Editar datos",
     "back": "Volver a Presupuestos",
     "previous": "Anterior",
     "continue": "Continuar",
@@ -3535,6 +3543,7 @@
       "safety": "La creación se envía una vez. La aplicación no reintenta ni presupone éxito si el resultado es incierto"
     },
     "failures": {
+      "arrived": "Este presupuesto no se envió. En tus presupuestos hay uno nuevo, que puede ser el que se quedó sin respuesta. Mira allí antes de enviar este",
       "unknown": "No se sabe si se creó el presupuesto. Comprobando tus presupuestos",
       "demo": "Los perfiles de demostración son de solo lectura",
       "read-only": "$t(common.householdReadOnly)",
@@ -3545,7 +3554,7 @@
     "unknown": {
       "title": "Puede que se haya creado el presupuesto",
       "message": "No se puede determinar el resultado. Revisa los candidatos actualizados sin tratarlos como prueba de éxito",
-      "refreshFailed": "No se pudieron actualizar tus presupuestos. Míralos antes de crear otro",
+      "refreshFailed": "No se pudieron actualizar tus presupuestos, así que aún no se sabe si se creó el presupuesto",
       "count": {
         "zero": "No se encontró ningún presupuesto nuevo",
         "one": "Se encontró un presupuesto nuevo",

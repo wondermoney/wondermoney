@@ -55,6 +55,7 @@ export function useLostGoal() {
       void queryClient.invalidateQueries({ queryKey: goalsKey(epochId), exact: true })
       return goals
     },
+    nameOf: ({ name }) => name,
     entries: ({ goals }) => goals.map(({ goalKey, name }) => ({ id: goalKey, name })),
   })
 }

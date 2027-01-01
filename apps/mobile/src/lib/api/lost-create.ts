@@ -82,6 +82,8 @@ const keepLostCreates = (queryClient: QueryClient, key: QueryKey, lost: readonly
   queryClient.setQueryData(key, lost)
 }
 
+export const isWatchingLostCreates = (queryClient: QueryClient, key: QueryKey) => lostCreates(queryClient, key).length > 0
+
 /** Call when the list was read after a create that got no answer; `shown` is that list, which the person now sees. */
 export function rememberLostCreate(queryClient: QueryClient, key: QueryKey, name: string, shown: readonly NamedEntry[]): void {
   const ids = shown.map(({ id }) => id)

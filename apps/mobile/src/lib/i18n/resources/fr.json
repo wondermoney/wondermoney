@@ -846,6 +846,12 @@
     "creating": "Création du compte…",
     "unknownTitle": "Regardez d’abord vos comptes",
     "unknownMessage": "Si vous envoyez les mêmes informations une seconde fois, vous pourriez avoir ce compte en double. Un compte du même nom existait peut-être déjà.",
+    "accountsRead": {
+      "reading": "Actualisation de vos comptes…",
+      "failed": "Vos comptes n’ont pas pu être actualisés : on ne sait toujours pas si le compte a été créé.",
+      "found": "Vos comptes sont à jour. L’un d’eux porte ce nom.",
+      "none": "Vos comptes sont à jour. Aucun ne porte ce nom."
+    },
     "checkAccounts": "Consulter les comptes",
     "createAnother": "Créer un autre compte",
     "unavailable": "Indisponible",
@@ -853,6 +859,7 @@
       "fields": "Saisissez un nom de 1 à 100 caractères, choisissez une devise et saisissez un solde dans la limite acceptée."
     },
     "errors": {
+      "arrived": "Ce compte n’a pas été envoyé. Un compte du même nom que celui resté sans réponse figure maintenant parmi vos comptes. Regardez-le avant d’envoyer celui-ci.",
       "validation": "Le serveur n’a pas accepté ces valeurs. Modifiez les détails et vérifiez-les à nouveau.",
       "demo": "La démo est en lecture seule. Aucun compte n’a été créé.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3487,6 +3494,7 @@
     "inventoryErrorTitle": "Vos budgets n’ont pas pu être chargés",
     "inventoryErrorMessage": "Actualisez la liste des budgets avant d’en créer un",
     "step": "Étape {{current}} sur {{total}}",
+    "edit": "Modifier les détails",
     "back": "Retour aux budgets",
     "previous": "Précédent",
     "continue": "Continuer",
@@ -3535,6 +3543,7 @@
       "safety": "La création est envoyée une seule fois. Si le résultat est incertain, l’application ne réessaie pas et ne considère pas la création comme réussie"
     },
     "failures": {
+      "arrived": "Ce budget n’a pas été envoyé. Il y a un nouveau budget parmi les vôtres, peut-être celui resté sans réponse. Regardez-le avant d’envoyer celui-ci",
       "unknown": "On ne sait pas si le budget a été créé. Vérification de vos budgets en cours",
       "demo": "La démo est en lecture seule. Aucun budget n’a été créé",
       "read-only": "$t(common.householdReadOnly)",
@@ -3545,7 +3554,7 @@
     "unknown": {
       "title": "Le budget a peut-être été créé",
       "message": "Le résultat ne peut pas être déterminé. Regardez les budgets actualisés, sans y voir une preuve de réussite",
-      "refreshFailed": "Vos budgets n’ont pas pu être actualisés. Regardez-les avant d’en créer un autre",
+      "refreshFailed": "Vos budgets n’ont pas pu être actualisés : on ne sait toujours pas si le budget a été créé",
       "count": {
         "zero": "Aucun nouveau budget n’a été trouvé",
         "one": "Un nouveau budget a été trouvé",

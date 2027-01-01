@@ -846,6 +846,12 @@
     "creating": "Creating account",
     "unknownTitle": "Check your accounts first",
     "unknownMessage": "If you send the same details again, you could have the account twice. One with the same name may be one you already had.",
+    "accountsRead": {
+      "reading": "Refreshing your accounts…",
+      "failed": "Your accounts could not be refreshed, so it still isn't known whether the account was created.",
+      "found": "Your accounts are up to date. One of them has this name.",
+      "none": "Your accounts are up to date. None of them has this name."
+    },
     "checkAccounts": "Check accounts",
     "createAnother": "Create another account",
     "unavailable": "Unavailable",
@@ -853,6 +859,7 @@
       "fields": "Enter a name of 1–100 characters, choose a currency, and enter a balance within the supported limit."
     },
     "errors": {
+      "arrived": "This account wasn't sent. One with the same name as the account that got no answer is now in your accounts. Look there before you send this one.",
       "validation": "The server did not accept these values. Edit the details and review them again.",
       "demo": "Demo profiles are read-only. No account was created.",
       "read-only": "$t(common.householdReadOnly)",
@@ -3487,6 +3494,7 @@
     "inventoryErrorTitle": "Could not load budget inventory",
     "inventoryErrorMessage": "Refresh the budget list before creating a budget",
     "step": "Step {{current}} of {{total}}",
+    "edit": "Edit details",
     "back": "Back to Budgets",
     "previous": "Previous",
     "continue": "Continue",
@@ -3535,6 +3543,7 @@
       "safety": "Creation is submitted once. This app will not retry or assume success if the result is uncertain"
     },
     "failures": {
+      "arrived": "This budget wasn't sent. There is a new one in your budgets, which may be the one that got no answer. Look there before you send this one",
       "unknown": "It isn't known whether the budget was created. Checking your budgets now",
       "demo": "Demo profiles are read-only. No budget was created",
       "read-only": "$t(common.householdReadOnly)",
@@ -3545,7 +3554,7 @@
     "unknown": {
       "title": "The budget may have been created",
       "message": "The outcome cannot be determined. Review the refreshed candidates without treating any as proof of success",
-      "refreshFailed": "Your budgets could not be refreshed. Look at them before you create another one",
+      "refreshFailed": "Your budgets could not be refreshed, so it still isn't known whether the budget was created",
       "count": {
         "zero": "No new budget was found",
         "one": "One new budget was found",

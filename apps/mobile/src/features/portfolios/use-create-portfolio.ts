@@ -46,6 +46,7 @@ export function useLostPortfolio() {
     blockedKey: portfolioCreateUnknownKey(epochId),
     listKey: portfoliosKey(epochId),
     read: () => apiClient.read(portfoliosEndpoint),
+    nameOf: ({ name }) => name,
     entries: ({ portfolios }) => portfolios.map(({ name, portfolioKey }) => ({ id: portfolioKey, name })),
   })
 }

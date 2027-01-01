@@ -161,9 +161,10 @@ maps to, in `src/components/ui/PARITY.md`. Build screens from them; don't restyl
 - **Saves without an answer.** A save that ends without an answer may have arrived. A form that
   would add the same thing twice keeps what was typed, holds its save button and shows
   `SaveCheckNotice`, which reads the list again when the person asks (`useSaveCheck`, or
-  `FormBar`'s `saveCheck`). After a goal, portfolio or category without an answer, nothing else of
-  its kind is created until its list has been read, and the next one reads the list again just
-  before it is sent (`lost-create.ts`, `useLostCreate`). Setting a value can simply be saved again.
+  `FormBar`'s `saveCheck`). After a goal, portfolio, category, account or budget without an answer,
+  nothing else of its kind is created until its list has been read, and the next one reads the list
+  again just before it is sent (`lost-create.ts`, `useLostCreate`). Names tell the entries apart,
+  except for budgets, which all begin with the same one: there any new budget counts. Setting a value can simply be saved again.
 - **Wide screens.** At 1,024pt, move the same destinations to a 248pt rail. Centre phone
   content inside `layout.contentMaxWidth` (760pt) and account for the rail when positioning
   sheets. Use `pageColumn` in a padded scroll view or `paddedPageColumn` for a block with its
