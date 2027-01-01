@@ -427,8 +427,11 @@ The one content width, `layout.contentMaxWidth` (760pt inside the 16pt screen pa
 Never write a page width as a number; a centred state message (480–520pt) may be narrower.
 
 #### `Notice` (`notice`): web's quiet Alert
-`Notice({ title?, message?, tone?: default | destructive | warning, action? })`: hairline in the
+`Notice({ title?, message?, tone?: default | destructive | warning, action?, scrollIntoView? })`: hairline in the
 status ink, no tint, one accessible alert. `Banner` stays for the info/success register.
+`scrollIntoView` is for the answer to something the person did, such as a refused save: it scrolls into view as a
+destructive `FormNotice` does (see `DateField`), inside a `FormScrollView` or `Sheet`. Keep the refusal with
+`useRefusal` and pass its turn as the `key`, so that the same one twice in a row is shown twice.
 
 #### `ProgressBar` (`progress-bar`): web GoalProgressBar and the meters
 `ProgressBar({ value: 0–100, color? (default chart1), track?: muted | border, height?: 8 | 6 })`.

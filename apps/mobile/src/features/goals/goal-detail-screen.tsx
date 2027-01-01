@@ -3,7 +3,7 @@ import type { Contribution } from '@wondermoney/shared/goal-contribution'
 import type { TFunction } from 'i18next'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -23,6 +24,7 @@ import { ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useMessageInView, useRefusal } from '@/components/ui/scroll-into-view'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -139,7 +141,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
   const [sheet, setSheet] = useState<OpenSheet>(null)
   const [metadataDirty, setMetadataDirty] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const [archiveFailure, setArchiveFailure] = useState<GoalWriteFailure | null>(null)
+  const [archiveFailure, setArchiveFailure, archiveTurn] = useRefusal<GoalWriteFailure>()
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
 
   useReportDirty(metadataDirty, onDirtyChange)
@@ -170,7 +172,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView
+      <FormScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}
       >
@@ -196,7 +198,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
               title={goal.name}
             />
             {announcement ? <Text accessibilityLiveRegion="polite" tone="success" variant="meta">{announcement}</Text> : null}
-            {archiveFailure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${archiveFailure}`)} /> : null}
+            {archiveFailure ? <Notice key={archiveTurn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${archiveFailure}`)} /> : null}
           </View>
 
           <View style={styles.figureBlock}>
@@ -252,7 +254,7 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
             )}
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
 
       {goal.editable ? (
         <>
@@ -395,7 +397,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   }, [])
   const [confirming, setConfirming] = useState(false)
   const [writing, setWriting] = useState(false)
-  const [failure, setFailure] = useState<ReserveFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<ReserveFailure>()
 
   const requestConfirmation = () => {
     if (disabled || checking || confirming || alertOpen.current) return
@@ -457,7 +459,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
         </View>
       ) : null}
       {action === 'move-out' && rest === null && goal.availableAmount !== undefined ? <LeadStat label={t('goals.available')} text={formatMoney(roundDownToCurrency(goal.availableAmount, goal.currencyCode), { locale, currency: goal.currencyCode })} /> : null}
-      {failure ? <Notice tone="destructive" title={failure === 'limit' && review
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" title={failure === 'limit' && review
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
         : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit, currency: goal.currencyCode })} /> : null}
       {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit' || failure === 'not-available'} />}
@@ -498,7 +500,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   const [nameDraft, setNameDraft] = useState<MetadataDraft<string> | null>(null)
   const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
   const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
-  const [failure, setFailure] = useState<GoalWriteFailure | 'validation' | null>(null)
+  const [failure, setFailure, turn] = useRefusal<GoalWriteFailure | 'validation'>()
   const shown = (amount: number) => formatNumberInput(roundToCurrency(amount, goal.currencyCode), locale)
   const canonicalTarget = shown(goal.targetAmount)
   const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : shown(goal.monthlyContributionTarget)
@@ -603,6 +605,8 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     setDebtDrafts((previous) => ({ ...previous, [field]: { value, original: debtValues[field], changed: readDebt(field, value).changed } }))
     setFailure(null)
   }
+  // The field that answers a refused save: a debt has no message of its own for it.
+  const refusedField = failure !== 'validation' || !goal.isDebt ? null : nameInvalid ? 'name' : debt.find((field) => field.invalid)?.field
   const debtError = (field: DebtField) => {
     if (field === 'annualInterestRatePercent') return t('goalCreate.rateError')
     return t(field === 'minimumPayment' ? 'goalCreate.fieldErrors.monthly' : 'goalCreate.extraError', { amount: smallestUnit })
@@ -612,11 +616,11 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
       {/* A debt's fields say what is wrong themselves: some of them take zero. */}
-      {failure && !(failure === 'validation' && goal.isDebt) ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
-      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} error={failure === 'validation' && nameInvalid ? t('goalCreate.fieldErrors.name') : undefined} />
+      {failure && !(failure === 'validation' && goal.isDebt) ? <Notice key={turn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${failure}`, { amount: smallestUnit })} /> : null}
+      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} error={failure === 'validation' && nameInvalid ? t('goalCreate.fieldErrors.name') : undefined} refusedTurn={refusedField === 'name' ? turn : undefined} />
       <GoalPriorityField disabled={disabled} value={priority} onChange={changePriority} />
       {goal.isDebt ? debt.map(({ field, text, invalid: fieldInvalid }) => (
-        <Field key={field} label={t(`goalCreate.${field}`)} value={text} money editable={!disabled} onChange={(value) => changeDebt(field, value)} error={failure === 'validation' && fieldInvalid ? debtError(field) : undefined} />
+        <Field key={field} label={t(`goalCreate.${field}`)} value={text} money editable={!disabled} onChange={(value) => changeDebt(field, value)} error={failure === 'validation' && fieldInvalid ? debtError(field) : undefined} refusedTurn={refusedField === field ? turn : undefined} />
       )) : (
         <>
           <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
@@ -633,12 +637,14 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   )
 }
 
-function Field({ label, hint, value, onChange, editable, autoFocus = false, money = false, maxLength, error, invalid = Boolean(error) }: { label: string; hint?: string; autoFocus?: boolean; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; invalid?: boolean }) {
+/** `refusedTurn` is for the field that answers a refused save: it scrolls into view with its error, again for each turn. */
+function Field({ label, hint, value, onChange, editable, autoFocus = false, money = false, maxLength, error, refusedTurn, invalid = Boolean(error) }: { label: string; hint?: string; autoFocus?: boolean; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; refusedTurn?: number; invalid?: boolean }) {
   const palette = usePalette()
+  const ref = useMessageInView<ViewInstance>(refusedTurn === undefined || !error ? null : error, refusedTurn)
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote({ value, keyboardType: money ? 'decimal-pad' : 'default' })
   return (
-    <View style={styles.field}>
+    <View ref={ref} style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
       <BoxedInput
         accessibilityHint={error ?? hint}
@@ -672,7 +678,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
   const linkedIds = useMemo(() => new Set(goal.linkedAccounts.map(({ accountId }) => accountId)), [goal.linkedAccounts])
   const available = state.accounts.filter(({ accountId }) => accountId > 0 && !linkedIds.has(accountId))
   const [selected, setSelected] = useState<number | null>(null)
-  const [failure, setFailure] = useState<GoalWriteFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<GoalWriteFailure>()
   const selectedAccount = available.find(({ accountId }) => accountId === selected)
   const link = async () => {
     if (!selectedAccount || disabled) return
@@ -690,7 +696,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
 
   return (
     <View style={styles.accounts}>
-      {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
+      {failure ? <Notice key={turn} scrollIntoView tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
       {goal.linkedAccounts.length > 0 ? (
         <View>
           {goal.linkedAccounts.map((account, index) => (
