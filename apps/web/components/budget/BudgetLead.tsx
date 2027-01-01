@@ -21,14 +21,18 @@ import { useFormatShare } from "@/lib/utils/useFormatShare";
  * short of the mark is slower than the calendar, past it is faster.
  */
 function PaceBar({
+  planned,
   spent,
   available,
+  currency,
   over,
   pace,
   span,
 }: {
+  planned: number;
   spent: number;
   available: number;
+  currency: SupportedCurrencyCodes;
   over: boolean;
   pace: BudgetPace | null;
   span: "month" | "year";
@@ -37,6 +41,8 @@ function PaceBar({
   const locale = useLocale();
   const formatShare = useFormatShare();
   const share = shareOf(spent, available);
+  // Carried money and adjustments make what a month can spend more or less than its plan.
+  const differs = zeroIfUnshown(available - planned, currency) !== 0;
   const width = over ? 100 : Math.min(Math.max((share ?? 0) * 100, 0), 100);
   const bold = (chunks: ReactNode) => (
     <span className="text-foreground font-mono">{chunks}</span>
@@ -84,8 +90,11 @@ function PaceBar({
       <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
         <span>
           {share === null
-            ? t("nothing-planned")
-            : t.rich("plan-spent", { share: formatShare(share), b: bold })}
+            ? t(planned > 0 ? "nothing-available" : "nothing-planned")
+            : t.rich(differs ? "available-spent" : "plan-spent", {
+                share: formatShare(share),
+                b: bold,
+              })}
         </span>
         {pace ? (
           <span>
@@ -174,8 +183,10 @@ export function BudgetLead({
       }
       aside={
         <PaceBar
+          planned={planned}
           spent={spent}
           available={available}
+          currency={currency}
           over={over}
           pace={pace}
           span={span}

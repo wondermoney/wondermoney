@@ -2460,7 +2460,7 @@
       "why": "Die Vorschau nimmt den niedrigsten dieser drei Beträge. Sie können ihn senken, um Platz für andere Ausgaben zu lassen.",
       "reserve": "Beim Zuweisen wird das Geld in WonderMoney reserviert. Es wird keine Überweisung ausgeführt.",
       "stale": "Prüfen Sie die neuesten Werte, bevor Sie Geld zuweisen.",
-      "limit": "Geben Sie höchstens {amount} ein."
+      "limit": "Geben Sie höchstens {amount} ein. Das ist die für diesen Monat vorgeschlagene Einzahlung."
     },
     "type-label": "Art des Ziels",
     "type-save_up": "Ansparen",
