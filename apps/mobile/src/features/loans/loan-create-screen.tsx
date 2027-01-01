@@ -192,7 +192,7 @@ export function LoanCreateScreen({ defaultCurrency, currencies, loading, metadat
             rateType={rateType} onRateType={setRateType}
             maturity={maturity}
           />
-          {outcome ? <Notice message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>

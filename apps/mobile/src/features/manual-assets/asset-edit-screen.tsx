@@ -122,7 +122,7 @@ function AssetEditForm({ asset, pending, outcome, onDirtyChange, onBack, onSave 
             <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={(notes) => set({ notes })} placeholder={t('manualAssetCreate.optional')} value={draft.notes} />
           </FormGroup>
           {!asset.isOwner ? <FormRowNote>{t('manualAssetEdit.ownerOnlyPrivacy')}</FormRowNote> : null}
-          {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>

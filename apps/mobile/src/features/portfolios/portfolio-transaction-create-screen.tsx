@@ -244,7 +244,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('portfolioTransactionCreate.transactionDate')} maximumDate={localToday()} onChange={(value) => setTransactionDate(value ?? '')} value={transactionDate || null} />
             <FormTextRow key="notes" accessibilityLabel={t('portfolioTransactionCreate.notesOptional')} editable={!locked} label={t('transactionCreate.note')} maxLength={1000} multiline onChangeText={setNotes} placeholder={t('transactionCreate.optional')} value={notes} />
           </FormGroup>
-          {outcome ? <Notice message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
+          {outcome ? <Notice scrollIntoView message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
       </FormScrollView>
     </SafeAreaView>

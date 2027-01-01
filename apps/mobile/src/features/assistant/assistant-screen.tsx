@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { fieldFrame } from '@/components/ui/field-frame'
 import { FormBar } from '@/components/ui/form-bar'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { ScrollIntoViewContext, useScrollIntoView } from '@/components/ui/scroll-into-view'
 import { Text } from '@/components/ui/text'
 import { ProposalBlock } from '@/features/assistant-proposals/pending-changes-screen'
 import type { ProposalDecision } from '@/features/assistant-proposals/proposals-contract'
@@ -85,7 +87,7 @@ function Consent({ consentFailure, consentSaving, onClose, onEnable, provider }:
     { body: t('assistant.consent.temporary.body'), icon: 'message-square', title: t('assistant.consent.temporary.title') },
   ]
   return (
-    <ScrollView contentContainerStyle={styles.consent} testID="assistant-consent">
+    <FormScrollView contentContainerStyle={styles.consent} testID="assistant-consent">
       <View style={styles.page}>
         <Text accessibilityRole="header" variant="section">{t('assistant.consent.title')}</Text>
         <Text tone="muted" variant="body">{t('assistant.consent.description')}</Text>
@@ -98,11 +100,11 @@ function Consent({ consentFailure, consentSaving, onClose, onEnable, provider }:
             </View>
           </View>
         ))}
-        {consentFailure ? <Notice message={t(consentFailure === 'demo' ? 'assistant.failure.demo' : 'assistant.consent.saveError')} tone="destructive" /> : null}
+        {consentFailure ? <Notice scrollIntoView message={t(consentFailure === 'demo' ? 'assistant.failure.demo' : 'assistant.consent.saveError')} tone="destructive" /> : null}
         <Button block label={t('assistant.consent.enable')} loading={consentSaving} onPress={onEnable} testID="assistant-enable" />
         <Button block disabled={consentSaving} label={t('assistant.consent.notNow')} onPress={onClose} variant="outline" />
       </View>
-    </ScrollView>
+    </FormScrollView>
   )
 }
 
@@ -112,6 +114,12 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
   const scroll = useRef<ScrollViewInstance>(null)
   // Follow the reply as it grows, unless the person scrolled up to read.
   const following = useRef(true)
+  const area = useScrollIntoView(scroll)
+  /**
+   * The proposal whose Apply or Dismiss was the last thing touched: only its refusal scrolls into view. Once the
+   * person scrolls, types or asks something else, it stays under its proposal and the chat stays where it is.
+   */
+  const [deciding, setDeciding] = useState<number | null>(null)
   const [focused, setFocused] = useState(false)
   const last = messages.at(-1)
   const problem = useFailureMessage(failure)
@@ -120,58 +128,69 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
   const follow = () => { if (following.current && messages.length > 0) scroll.current?.scrollToEnd({ animated: false }) }
   const send = (question: string) => {
     following.current = true
+    setDeciding(null)
     onSend(question)
+  }
+  const decide = (proposalId: number, decision: (proposalId: number) => void) => {
+    // At the end, the chat already follows what is added.
+    setDeciding(following.current ? null : proposalId)
+    decision(proposalId)
   }
 
   return (
     <KeyboardAvoidingView automaticOffset behavior="padding" style={styles.fill}>
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={styles.chat}
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        onContentSizeChange={follow}
-        // The keyboard makes the chat shorter.
-        onLayout={follow}
-        onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-          following.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - FOLLOW_DISTANCE
-        }}
-        scrollEventThrottle={100}
-        style={styles.fill}
-        testID="assistant-chat"
-      >
-        <View style={styles.page}>
-          {messages.length === 0 ? <Suggestions onSend={send} /> : null}
-          {messages.map((message) => (
-            <View key={message.id} style={styles.turn}>
-              {message.text ? <Bubble role={message.role} text={message.text} /> : null}
-              {message.proposals.map(({ decision, failure: decisionFailure, item }) => (
-                <View key={item.id} style={styles.turn}>
-                  <View style={[styles.proposal, { borderColor: palette.border }]}>
-                    <ProposalBlock
-                      busy={pendingProposalId === item.id}
-                      decided={decision ? t(decision === 'apply' ? 'assistant.proposal.applied' : 'assistant.proposal.dismissed') : undefined}
-                      inert={pendingProposalId !== null && pendingProposalId !== item.id}
-                      onApply={() => onApply(item.id)}
-                      onDismiss={() => onDismiss(item.id)}
-                      proposal={item}
-                    />
+      <ScrollIntoViewContext value={area.scrollIntoView}>
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.chat}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={follow}
+          // The keyboard makes the chat shorter.
+          onLayout={(event) => { area.onLayout(event); follow() }}
+          onScroll={(event) => {
+            area.onScroll(event)
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+            following.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - FOLLOW_DISTANCE
+          }}
+          onScrollBeginDrag={() => setDeciding(null)}
+          scrollEventThrottle={100}
+          style={styles.fill}
+          testID="assistant-chat"
+        >
+          <View style={styles.page}>
+            {messages.length === 0 ? <Suggestions onSend={send} /> : null}
+            {messages.map((message) => (
+              <View key={message.id} style={styles.turn}>
+                {message.text ? <Bubble role={message.role} text={message.text} /> : null}
+                {message.proposals.map(({ decision, failure: decisionFailure, item }) => (
+                  <View key={item.id} style={styles.turn}>
+                    <View style={[styles.proposal, { borderColor: palette.border }]}>
+                      <ProposalBlock
+                        busy={pendingProposalId === item.id}
+                        decided={decision ? t(decision === 'apply' ? 'assistant.proposal.applied' : 'assistant.proposal.dismissed') : undefined}
+                        inert={pendingProposalId !== null && pendingProposalId !== item.id}
+                        onApply={() => decide(item.id, onApply)}
+                        onDismiss={() => decide(item.id, onDismiss)}
+                        proposal={item}
+                      />
+                    </View>
+                    {decisionFailure ? <Notice scrollIntoView={deciding === item.id} message={t(decisionFailure === 'gone' ? 'assistant.proposal.gone' : `pendingChanges.failure.${decisionFailure}`)} tone="destructive" /> : null}
                   </View>
-                  {decisionFailure ? <Notice message={t(decisionFailure === 'gone' ? 'assistant.proposal.gone' : `pendingChanges.failure.${decisionFailure}`)} tone="destructive" /> : null}
-                </View>
-              ))}
-            </View>
-          ))}
-          {busy && last?.role !== 'assistant' ? (
-            <View accessibilityLabel={t('assistant.chat.working')} accessibilityLiveRegion="polite" accessible style={styles.working}>
-              <ActivityIndicator color={palette.mutedForeground} />
-              <Text tone="muted" variant="meta">{t('assistant.chat.working')}</Text>
-            </View>
-          ) : null}
-          {failure && problem ? <ChatFailure failure={failure} message={problem} /> : null}
-          {busy ? null : <Text tone="muted" variant="label">{t('assistant.chat.note')}</Text>}
-        </View>
-      </ScrollView>
+                ))}
+              </View>
+            ))}
+            {busy && last?.role !== 'assistant' ? (
+              <View accessibilityLabel={t('assistant.chat.working')} accessibilityLiveRegion="polite" accessible style={styles.working}>
+                <ActivityIndicator color={palette.mutedForeground} />
+                <Text tone="muted" variant="meta">{t('assistant.chat.working')}</Text>
+              </View>
+            ) : null}
+            {failure && problem ? <ChatFailure failure={failure} message={problem} /> : null}
+            {busy ? null : <Text tone="muted" variant="label">{t('assistant.chat.note')}</Text>}
+          </View>
+        </ScrollView>
+      </ScrollIntoViewContext>
 
       <View style={[styles.composer, { borderTopColor: palette.border }]}>
         <View style={styles.inputRow}>
@@ -180,7 +199,7 @@ function Chat({ busy, failure, input, messages, onApply, onChangeInput, onDismis
             maxLength={MAX_MESSAGE_LENGTH}
             multiline
             onBlur={() => setFocused(false)}
-            onChangeText={onChangeInput}
+            onChangeText={(value) => { setDeciding(null); onChangeInput(value) }}
             onFocus={() => setFocused(true)}
             placeholder={t('assistant.chat.placeholder')}
             placeholderTextColor={palette.mutedForeground}

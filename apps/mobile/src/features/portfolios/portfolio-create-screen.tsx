@@ -36,6 +36,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>(unknownPayload?.currencyId)
   const currencyId = selectedCurrencyId === undefined ? defaultCurrencyId : selectedCurrencyId
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
+  // Back at the form, the message answers a portfolio that is being changed: reviewing that one starts at its top.
+  const [edited, setEdited] = useState(false)
   const unknown = unknownPayload !== null
   const effective = unknownPayload ?? reviewed
   // The currency can fill itself in after the form opens.
@@ -59,7 +61,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={!effective ? review : confirming ? () => void onSubmit(effective) : undefined}
+        onSave={!effective ? review : confirming ? () => { setEdited(false); void onSubmit(effective) } : undefined}
         saveDisabled={!effective ? !ready : pending}
         next={!effective}
         saveLabel={!effective ? t('portfolioCreate.review') : pending ? t('portfolioCreate.creating') : t('portfolioCreate.confirm')}
@@ -94,10 +96,10 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                 <PortfolioReviewRow key="name" label={t('portfolioCreate.name')} value={effective.name} />
                 <PortfolioReviewRow key="currency" label={t('portfolioCreate.currency')} value={selected ? currencyLabel(selected, locale) : String(effective.currencyId)} />
               </PortfolioReviewList>
-              {failure && !unknown ? <Notice message={t(`portfolioCreate.failures.${failure}`)} tone="destructive" /> : null}
+              {failure && !unknown ? <Notice scrollIntoView={!edited} message={t(`portfolioCreate.failures.${failure}`)} tone="destructive" /> : null}
               {unknown ? (
                 <View style={styles.state}>
-                  <Notice message={t('portfolioCreate.unknownMessage')} title={t('portfolioCreate.unknownTitle')} tone="destructive" />
+                  <Notice scrollIntoView message={t('portfolioCreate.unknownMessage')} title={t('portfolioCreate.unknownTitle')} tone="destructive" />
                   <Text tone="muted" variant="meta">{refreshingList ? t('portfolioCreate.reconciling') : listRefreshFailed ? t('portfolioCreate.refreshFailed') : t('portfolioCreate.noInference')}</Text>
                   <View style={styles.actions}>
                     <Button label={t('portfolioCreate.back')} onPress={onBack} variant="secondary" />
@@ -123,7 +125,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                 </View>
               ) : (
                 <View style={styles.actions}>
-                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
+                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => { setReviewed(null); setEdited(true) }} variant="secondary" />
                 </View>
               )}
             </View>

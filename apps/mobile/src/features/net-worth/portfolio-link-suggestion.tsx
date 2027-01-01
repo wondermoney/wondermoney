@@ -6,6 +6,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Sheet } from '@/components/ui/sheet'
 import { linkRefusalMessage, PortfolioAccountLinkFields } from '@/features/portfolios/portfolio-account-link-fields'
 import {
@@ -58,7 +59,7 @@ export function PortfolioLinkSuggestion({ model, onDismiss, onSave }: {
   const [portfolioId, setPortfolioId] = useState<number | null>(null)
   const [link, setLink] = useState<PortfolioAccountLinkDraft>(NOT_LINKED_DRAFT)
   const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<Extract<PortfolioLinkSaveResult, { status: 'failed' }> | null>(null)
+  const [failure, setFailure, turn] = useRefusal<Extract<PortfolioLinkSaveResult, { status: 'failed' }>>()
   const accountLink = linkInputFromDraft(link)
   // A portfolio linked meanwhile leaves the list; the choice goes with it.
   const chosen = model.portfolios.some((portfolio) => portfolio.portfolioKey === portfolioId) ? portfolioId : null
@@ -125,7 +126,7 @@ export function PortfolioLinkSuggestion({ model, onDismiss, onSave }: {
           />
         </FormGroup>
         <PortfolioAccountLinkFields accounts={model.accounts} disabled={pending} onChange={(next) => { setLink(next); setFailure(null) }} value={link} />
-        {failure ? <Notice message={failureMessage(t, failure.failure, failure.holder)} testID="home-portfolio-link-failure" tone="destructive" /> : null}
+        {failure ? <Notice key={turn} scrollIntoView message={failureMessage(t, failure.failure, failure.holder)} testID="home-portfolio-link-failure" tone="destructive" /> : null}
       </Sheet>
     </>
   )
