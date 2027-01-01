@@ -824,7 +824,7 @@ describe("after a save without an answer", () => {
         commonMessages.saveUnconfirmed.title,
         {
           description: commonMessages.saveUnconfirmed.repeatable,
-          id: "save-unconfirmed",
+          id: "account-save-unconfirmed-7",
         },
       );
       expect(api.toastError).not.toHaveBeenCalled();
@@ -835,7 +835,7 @@ describe("after a save without an answer", () => {
       // An answered save takes the message away, so the two never stand together.
       expect(api.toastDismiss).not.toHaveBeenCalled();
       await saveAnswered();
-      expect(api.toastDismiss).toHaveBeenCalledWith("save-unconfirmed");
+      expect(api.toastDismiss).toHaveBeenCalledWith("account-save-unconfirmed-7");
     },
   );
 
@@ -1029,6 +1029,88 @@ describe("after a save without an answer", () => {
     },
   );
 
+  const evaHidden: AccountShareMember = { ...eva, share: null, access: "hidden" };
+  test.each<[string, AccountShareMember[], AccountShareMember[], string[], unknown[]]>([
+    [
+      "someone else gave a member access",
+      [ana, ruiCan("write"), evaHidden],
+      [ana, ruiCan("write"), evaCanView],
+      ["Can edit"],
+      [
+        { appuserKey: 4, access: "write" },
+        { appuserKey: 5, access: "read" },
+      ],
+    ],
+    [
+      "the member it was about has left",
+      [ana, ruiCan("write"), evaCanView],
+      [ana, evaCanView],
+      [],
+      [{ appuserKey: 5, access: "read" }],
+    ],
+  ])(
+    "a private account stays private when meanwhile %s",
+    async (_what, before, afterwards, undo, sent) => {
+      const user = userEvent.setup();
+      api.shares = shares({ isPrivate: true, members: before });
+      api.updateShares.mockRejectedValueOnce(noAnswer);
+      const view = renderOwnership({ isOwner: true });
+      await chooseAccess(user, "Rui", "Can view");
+      await saveUnanswered();
+      api.shares = shares({ isPrivate: true, members: afterwards });
+      view.rerender(ownershipSheet({ isOwner: true }));
+      for (const choice of undo) await chooseAccess(user, "Rui", choice);
+      await saveAnswered();
+      expect(api.updateShares).toHaveBeenLastCalledWith({
+        isPrivate: true,
+        shares: sent,
+      });
+    },
+  );
+
+  test("a card that keeps failing holds back neither the name nor the sharing", async () => {
+    const user = userEvent.setup();
+    api.updateCard.mockRejectedValue(answered(500));
+    renderOwnership({ creditCard: card, isOwner: true });
+    fireEvent.change(screen.getByLabelText("Credit limit"), {
+      target: { value: "2000" },
+    });
+    await saveUnanswered();
+    rename("Bills");
+    await chooseAccess(user, "Rui", "Can view");
+    await saveUnanswered(2);
+    expect(api.editAccount).toHaveBeenCalledWith({
+      accountKey: 7,
+      accountName: "Bills",
+    });
+    expect(api.updateShares).toHaveBeenCalledTimes(1);
+    expect(api.updateCard).toHaveBeenCalledTimes(2);
+    expect(api.toastSuccess).not.toHaveBeenCalled();
+    expect(api.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test("a split someone else made is shown, and not removed by taking back a change", async () => {
+    api.ownership = ownership();
+    api.updateOwnership.mockRejectedValueOnce(noAnswer);
+    const view = renderOwnership({ isOwner: true });
+    // The list first shown was an old one.
+    api.ownership = ownership({
+      isSplit: true,
+      members: [ownedBy(3, "Ana", { percent: 50 }), ownedBy(4, "Rui", { percent: 50 })],
+    });
+    view.rerender(ownershipSheet({ isOwner: true }));
+    fireEvent.change(shareFor("Ana"), { target: { value: "60" } });
+    fireEvent.change(shareFor("Rui"), { target: { value: "40" } });
+    await saveUnanswered();
+    fireEvent.change(shareFor("Ana"), { target: { value: "50" } });
+    fireEvent.change(shareFor("Rui"), { target: { value: "50" } });
+    await saveAnswered();
+    expect(api.updateOwnership).toHaveBeenLastCalledWith([
+      { appuserKey: 3, percent: 50 },
+      { appuserKey: 4, percent: 50 },
+    ]);
+  });
+
   test("a split that was taken back is sent", async () => {
     api.ownership = ownership();
     api.updateOwnership.mockRejectedValueOnce(noAnswer);
@@ -1091,3 +1173,68 @@ test.each([
     expect(api.updateShares).toHaveBeenLastCalledWith(sent);
   },
 );
+
+test("a choice put back before saving does not override a newer list", async () => {
+  const user = userEvent.setup();
+  const list = (ruiCan: Partial<AccountShareMember>) =>
+    shares({
+      isPrivate: true,
+      members: [
+        ana,
+        { ...rui, ...ruiCan },
+        { ...eva, share: "read", access: "read" },
+      ],
+    });
+  api.shares = list({ share: "write", access: "write" });
+  api.householdMembers = [householdMember(3, "Ana"), householdMember(4, "Rui")];
+  api.ownership = ownership();
+  const view = renderOwnership({ isOwner: true });
+  await chooseAccess(user, "Rui", "Can view");
+  await chooseAccess(user, "Rui", "Can edit");
+  const split = screen.getByRole("switch", { name: "Split between members" });
+  fireEvent.click(split);
+  fireEvent.click(split);
+
+  // Someone else hid the account from Rui and split it meanwhile.
+  api.shares = list({});
+  api.ownership = ownership({
+    isSplit: true,
+    members: [ownedBy(3, "Ana", { percent: 50 }), ownedBy(4, "Rui", { percent: 50 })],
+  });
+  view.rerender(ownershipSheet({ isOwner: true }));
+  expect(accessFor("Rui").textContent).toBe("Hidden");
+  expect(split.getAttribute("aria-checked")).toBe("true");
+  fireEvent.change(screen.getByRole("textbox", { name: /^Name/ }), {
+    target: { value: "Bills" },
+  });
+  save();
+  await waitFor(() => expect(api.onOpenChange).toHaveBeenCalledWith(false));
+  expect(api.editAccount).toHaveBeenCalledTimes(1);
+  expect(api.updateShares).not.toHaveBeenCalled();
+  expect(api.updateOwnership).not.toHaveBeenCalled();
+});
+
+test("shares typed and put back before saving do not override newer ones", async () => {
+  const split = (ana: number, rui: number) =>
+    ownership({
+      isSplit: true,
+      members: [ownedBy(3, "Ana", { percent: ana }), ownedBy(4, "Rui", { percent: rui })],
+    });
+  api.shares = shares();
+  api.householdMembers = [householdMember(3, "Ana"), householdMember(4, "Rui")];
+  api.ownership = split(50, 50);
+  const view = renderOwnership({ isOwner: true });
+  fireEvent.change(shareFor("Ana"), { target: { value: "60" } });
+  fireEvent.change(shareFor("Ana"), { target: { value: "50.0" } });
+  expect(shareFor("Ana").value).toBe("50.0");
+
+  api.ownership = split(70, 30);
+  view.rerender(ownershipSheet({ isOwner: true }));
+  expect(shareFor("Ana").value).toBe("70");
+  fireEvent.change(screen.getByRole("textbox", { name: /^Name/ }), {
+    target: { value: "Bills" },
+  });
+  save();
+  await waitFor(() => expect(api.onOpenChange).toHaveBeenCalledWith(false));
+  expect(api.updateOwnership).not.toHaveBeenCalled();
+});
