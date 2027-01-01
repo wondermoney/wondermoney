@@ -156,6 +156,8 @@ import-actions:
       any:
         - atlas-import
 transactions-import:
+  notes:
+    - On a writable account, upload a sheet with Date, Description, Type and Amount. Check that Expense is negative and Income positive. In Adjust columns select or clear Money in or out. An unknown type asks for a choice. Stop before importing.
   checks:
     - label: Import from YNAB
       any:
@@ -176,6 +178,8 @@ portfolio-import:
       any:
         - Import transactions
 statement-import:
+  notes:
+    - On a writable account, upload a sheet with Date, Description, Type and Amount. Check that Expense is negative and Income positive. In Adjust columns select or clear Money in or out. An unknown type asks for a choice. Stop before importing.
   checks:
     - label: Import transactions
       any:

@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} lignes n’ont pas pu être lues et seront ignorées.",
       "decimalComma": "Les montants admettent deux formats. Nous utilisons la virgule décimale. Vérifiez l’aperçu et modifiez le format des nombres ci-dessous si nécessaire.",
       "decimalPoint": "Les montants admettent deux formats. Nous utilisons le point décimal. Vérifiez l’aperçu et modifiez le format des nombres ci-dessous si nécessaire.",
+      "ambiguousDirection": "Nous ne savons pas quels montants sont des dépenses. Choisissez la colonne qui indique les entrées et les sorties ou vérifiez les signes dans le fichier.",
       "ambiguousDates": {
         "DMY": "Dans ces dates, le jour ou le mois pourrait venir en premier. Nous les lisons avec le jour en premier. Si elles vous semblent incorrectes, changez le format de date ci-dessous.",
         "MDY": "Dans ces dates, le jour ou le mois pourrait venir en premier. Nous les lisons avec le mois en premier. Si elles vous semblent incorrectes, changez le format de date ci-dessous.",
@@ -1830,11 +1831,12 @@
         "date": "Date",
         "description": "Description",
         "amount": "Montant",
+        "direction": "Entrée ou sortie",
         "debit": "Sorties d’argent",
         "credit": "Entrées d’argent"
       },
       "amountLayout": "Montants",
-      "amountOne": "Une colonne, avec le signe",
+      "amountOne": "Une colonne de montants",
       "amountTwo": "Entrées et sorties d’argent",
       "dateFormat": "Format de date",
       "yearFirst": "Année en premier (2026-01-31)",

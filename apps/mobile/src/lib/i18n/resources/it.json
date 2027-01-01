@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} righe non sono leggibili e verranno saltate.",
       "decimalComma": "Gli importi ammettono due formati. Usiamo la virgola decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
       "decimalPoint": "Gli importi ammettono due formati. Usiamo il punto decimale. Controlla l’anteprima e, se necessario, cambia il formato dei numeri qui sotto.",
+      "ambiguousDirection": "Non sappiamo quali importi sono spese. Scegli la colonna che indica le entrate e le uscite o controlla i segni nel file.",
       "ambiguousDates": {
         "DMY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il giorno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
         "MDY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il mese per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
@@ -1830,11 +1831,12 @@
         "date": "Data",
         "description": "Descrizione",
         "amount": "Importo",
+        "direction": "Entrata o uscita",
         "debit": "Uscite",
         "credit": "Entrate"
       },
       "amountLayout": "Importi",
-      "amountOne": "Una colonna, con segno",
+      "amountOne": "Una colonna per gli importi",
       "amountTwo": "Entrate e uscite",
       "dateFormat": "Formato data",
       "yearFirst": "Prima l'anno (2026-01-31)",

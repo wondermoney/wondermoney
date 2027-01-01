@@ -1818,6 +1818,7 @@
       "invalidRows_other": "{{count}} filas no se pudieron leer y se omitirán.",
       "decimalComma": "Los importes admiten dos formatos. Usamos la coma decimal. Revisa la vista previa y cambia el formato de los números abajo si es necesario.",
       "decimalPoint": "Los importes admiten dos formatos. Usamos el punto decimal. Revisa la vista previa y cambia el formato de los números abajo si es necesario.",
+      "ambiguousDirection": "No sabemos qué importes son gastos. Elige la columna que indica si el dinero entró o salió o comprueba los signos en el archivo.",
       "ambiguousDates": {
         "DMY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el día primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
         "MDY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el mes primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
@@ -1830,11 +1831,12 @@
         "date": "Fecha",
         "description": "Descripción",
         "amount": "Importe",
+        "direction": "Entrada o salida",
         "debit": "Salidas",
         "credit": "Entradas"
       },
       "amountLayout": "Importes",
-      "amountOne": "Una columna, con signo",
+      "amountOne": "Una columna de importes",
       "amountTwo": "Entradas y salidas",
       "dateFormat": "Formato de fecha",
       "yearFirst": "Año primero (2026-01-31)",
