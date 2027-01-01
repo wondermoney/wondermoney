@@ -1,19 +1,24 @@
 import { createFromSource } from 'fumadocs-core/search/server';
 import type { LoaderConfig, LoaderOutput } from 'fumadocs-core/source';
 import { defaultLocale, locales, type Locale } from './i18n';
-import { italianTokenizer } from './search-tokenizer';
+import { germanTokenizer, italianTokenizer } from './search-tokenizer';
+
+/** Locales whose words need more than the default tokenizer's splitting at spaces. */
+const TOKENIZERS: Partial<Record<Locale, typeof italianTokenizer>> = { de: germanTokenizer, it: italianTokenizer };
 
 /**
  * The search endpoint, with an index for each locale. Fumadocs' own index for every locale takes a
  * single tokenizer: its default keeps the Italian "l'archiviazione" whole, so "archiviazione" would
- * miss it, and splits names such as "self-hosting" in two.
+ * miss it, and splits names such as "self-hosting" in two; it also takes "Konto" and "Konten" for two words.
  */
 export function createLocaleSearch<Config extends LoaderConfig>(source: LoaderOutput<Config>) {
-  const localeSearch = (locale: Locale) =>
-    createFromSource<Config>(
+  const localeSearch = (locale: Locale) => {
+    const tokenizer = TOKENIZERS[locale];
+    return createFromSource<Config>(
       { ...source, _i18n: undefined, getPages: () => source.getPages(locale) },
-      locale === 'it' ? { tokenizer: italianTokenizer } : { language: 'english' },
+      tokenizer ? { tokenizer } : { language: 'english' },
     );
+  };
   const searches = new Map<string, ReturnType<typeof localeSearch>>(
     locales.map((locale) => [locale, localeSearch(locale)]),
   );

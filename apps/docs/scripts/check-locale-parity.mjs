@@ -12,13 +12,13 @@
  * order. The failure names the locale, the file and the entry, so the fix is
  * adding the missing sibling rather than reading this script.
  *
- * Italian is partly translated, and a page it does not have yet shows the English
- * one with a notice, so nothing here asks for a missing Italian page. A page that
+ * Italian and German are partly translated, and a page they do not have yet shows
+ * the English one with a notice, so nothing here asks for a missing one. A page that
  * does exist must keep up with the English one, section by section: the same
- * headings (each Italian heading carries the English anchor, `## Titolo
+ * headings (each heading carries the English anchor, `## Titolo
  * [#english-anchor]`, so links work before and after a page is translated), the
- * same blocks, links, inline code, interface labels and numbers. An Italian
- * `meta.json` needs only its `title`; its pages follow the English navigation.
+ * same blocks, links, inline code, interface labels and numbers. Their `meta.json`
+ * needs only its `title`; its pages follow the English navigation.
  * What this cannot see is a sentence reworded in English with none of those changed.
  *
  *   node scripts/check-locale-parity.mjs
@@ -33,7 +33,7 @@ const DEFAULT_CONTENT = join(dirname(fileURLToPath(import.meta.url)), '..', 'con
 /** Locales that have every page. */
 const COMPLETE_LOCALES = ['en', 'pt', 'es'];
 /** Locales that ship page by page. */
-const PARTIAL_LOCALES = ['it'];
+const PARTIAL_LOCALES = ['it', 'de'];
 const DEFAULT_LOCALE = 'en';
 /**
  * Marketing-site pages whose address is translated, as `locale path: English path`. A docs page

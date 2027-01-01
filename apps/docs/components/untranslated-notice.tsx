@@ -4,6 +4,7 @@ import type { Locale } from '@/lib/i18n';
 /** Only the locales that ship before all of their pages are translated need one. */
 const copy: Partial<Record<Locale, string>> = {
   it: 'Questa pagina non è ancora disponibile in italiano: qui sotto trovi il testo in inglese.',
+  de: 'Diese Seite gibt es noch nicht auf Deutsch. Hier steht der englische Text.',
 };
 
 /** Shown above another language's page that stands in for one `locale` does not have yet. */
