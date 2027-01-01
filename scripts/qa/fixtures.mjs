@@ -239,6 +239,11 @@ export async function fixtureStorage(fixture = 'owner', { cookies, origin, read,
     if (budget.goalContributions?.amount !== 100 || budget.incomes.length !== 1)
       throw Error('Expected €100 a month for goals against the income')
   }
+  if (fixture === 'contribution') {
+    const { availableToAssign, heldInBudget } = await read('/v1/goals/available-to-assign')
+    if (availableToAssign !== 1000 || heldInBudget?.amount !== 300 || heldInBudget.isComplete !== true)
+      throw Error('Expected €1,000 to assign, with €300 of it held by a budget category')
+  }
   if (fixture === 'budget-adjustment' || fixture === 'budget-starting-balance') {
     const adjustment = fixture === 'budget-adjustment' ? 400 : 0
     const { budgets } = await read('/v1/budget/full')

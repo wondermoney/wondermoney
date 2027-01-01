@@ -2448,6 +2448,11 @@
   "got-it": "Entendi",
   "demo-mode-restricted": "Algumas ações estão restritas neste modo.",
   "goals": {
+    "held-in-budget": {
+      "line": "As categorias do teu orçamento já guardam <money></money>. Este dinheiro continua incluído em Disponível para atribuir.",
+      "more-than-available": "As categorias do orçamento já guardam <money></money>, mais do que está disponível para atribuir.",
+      "incomplete": "Alguns gastos não puderam ser convertidos, por isso este valor não é exato."
+    },
     "contribution": {
       "review": "Rever contribuição",
       "dismiss": "Ocultar este mês",

@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { Button, SMALL_BUTTON_INSET } from '@/components/ui/button'
 import { useFigureRow } from '@/components/ui/figure-row'
+import { longestWordWidth } from '@/components/ui/text-width'
 import { themeTokens } from '@/theme/tokens'
 
 /**
@@ -24,15 +25,18 @@ export function RangeAndFilters({ rangeLabel, onOpenRange, filtersLabel, filterC
 }) {
   const { t } = useTranslation()
   // Room for a whole date, not only for its longest word: "Dec 31, 2026" would take three lines.
-  const dates = rangeLabel.split(' – ').map((date) => date.replaceAll(' ', '\u00a0')).join(' ')
+  const dates = rangeLabel.split(' – ').map((date) => date.replaceAll(' ', '\u00a0')).join(' – ')
   const line = useFigureRow(dates, 'action', SMALL_BUTTON_INSET)
+  const { width, fontScale } = useWindowDimensions()
+  // A date too long for the page's width still breaks at its spaces, not inside a word.
+  const wholeDates = longestWordWidth(dates, 'action', fontScale) + SMALL_BUTTON_INSET <= width - themeTokens.layout.screenPadding * 2
   return (
     <View accessibilityLabel={t('transactions.filters')} style={[line.row, styles.row]}>
       <Button
         accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
         disabled={disabled}
         icon="calendar"
-        label={rangeLabel}
+        label={wholeDates ? dates : rangeLabel}
         onPress={onOpenRange}
         size="sm"
         style={line.row || fill ? line.name : styles.range}

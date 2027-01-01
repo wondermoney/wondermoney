@@ -161,6 +161,28 @@ test('the budget goals fixture checks the chosen budget and what it counts for g
   }
 })
 
+test('the contribution fixture checks what can be assigned and what a budget category holds of it', async () => {
+  const [line] = moneyPlan('contribution', new Date('2026-12-31T00:00:00Z')).lines
+  assert.deepEqual([line.year, line.month, line.adjustment], [2026, 12, 300])
+  const verify = (answer) =>
+    fixtureStorage('contribution', {
+      cookies: [],
+      read: async (path) => {
+        if (path === '/v1/account') return { accounts: [{ accountKey: 1, myAccess: 'owner' }] }
+        assert.equal(path, '/v1/goals/available-to-assign')
+        return answer
+      },
+    })
+  const heldInBudget = { amount: 300, isComplete: true }
+  assert.deepEqual(await verify({ availableToAssign: 1000, heldInBudget }), { cookies: [], origins: [] })
+  for (const wrong of [
+    { availableToAssign: 700, heldInBudget },
+    { availableToAssign: 1000, heldInBudget: null },
+    { availableToAssign: 1000, heldInBudget: { amount: 300, isComplete: false } },
+  ])
+    await assert.rejects(verify(wrong), /held by a budget category/)
+})
+
 test('the adjustment fixtures check the plan, what was added to it and whether it rolls over', async () => {
   for (const [fixture, adjustment] of [
     ['budget-adjustment', 400],

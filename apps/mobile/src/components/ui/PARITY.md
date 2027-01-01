@@ -348,6 +348,8 @@ title line; use `<Amount size="amount">`), `figureMeta?`, `badge?`, `leading?`, 
 `actions?`, `onPress?`, `onMorePress?` + `moreAccessibilityLabel` (the trailing "…"), `separated?`.
 Use `children` for information that belongs in the summary and `actions` for controls below it.
 VoiceOver reaches each action, the leading checkbox and the trailing menu independently.
+Set `wholeWords` on a list whose titles come from a bank, such as merchants, so the figure goes
+under a title with a word too long to share its line. Lists people name themselves leave it out.
 `testID` and `accessibilityLabel` sit on the row's press target or summary.
 `List({ divided?, ruled? })`. `ListGroupHeading({ title, separated? })` is the month line
 ("October 2025").

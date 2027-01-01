@@ -730,6 +730,10 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     response: z.object({
       availableToAssign: z.number().describe('The household\u2019s open account balances less the money its goals hold, in the currency asked for; never below 0.'),
       currency: z.string().describe('The currency `availableToAssign` is in.'),
+      heldInBudget: z.object({
+        amount: z.number().describe('Above 0, in the currency of `availableToAssign`. It can be more than `availableToAssign`, when goals or an account\u2019s balance took some of the money.'),
+        isComplete: z.boolean().describe('False when some spending behind the amount could not be converted, so it is not exact.'),
+      }).nullable().optional().describe('The money that categories of the budget that counts goals kept from earlier months, adjustments included, and have not spent in the current budget month. For information only: `availableToAssign` is not lowered by it. Null when no budget counts goals, nothing is held, no exchange rate converts it, or the budget could not be read.'),
       exchangeRateMissing: z.boolean().optional().describe('Whether an exchange rate from or to that currency is missing, so that some money, or all of it, cannot be assigned.'),
       isComplete: z.boolean().describe('False when an account or a goal is left out: no rate converts it, or the account has no balance yet.'),
       unconvertedAccounts: z.number().int().describe('Accounts left out because they have no balance yet, or no rate converts them into the currency asked for.'),

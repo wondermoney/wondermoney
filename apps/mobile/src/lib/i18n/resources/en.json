@@ -3723,6 +3723,11 @@
     }
   },
   "goals": {
+    "heldInBudget": {
+      "line": "Your budget categories already hold {{amount}}. This money is still included in Available to assign.",
+      "moreThanAvailable": "Budget categories already hold {{amount}}, more than is available to assign.",
+      "incomplete": "Some spending couldn’t be converted, so this amount isn’t exact."
+    },
     "contribution": {
       "review": "Review contribution",
       "dismiss": "Hide for this month",
