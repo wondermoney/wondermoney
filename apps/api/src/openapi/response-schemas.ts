@@ -6,8 +6,12 @@ import './zod-openapi';
 import { ANALYTICS_IMPORT_FAILURE_REASONS, transactionImport } from '@wondermoney/shared';
 import { z } from 'zod';
 
+import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { PRICE_PROVIDER_IDS } from '@config/market-data-providers';
+import { AssistantAuditEventType } from '@entity/AssistantAuditLog';
+import { AssistantChatRetentionMode } from '@entity/AssistantConsent';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { PortfolioAccountBalanceMode } from '@entity/Portfolio';
 import { PortfolioImportAssetGroupSelectedAction, PortfolioImportAssetGroupStatus } from '@entity/PortfolioImportAssetGroup';
 import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
@@ -645,10 +649,25 @@ export const accountMetricsSchema = open('AccountMetrics', {
   metrics: z.array(accountMetricSchema),
 });
 
+const readinessOf = (...statuses: [string, ...string[]]) => z.object({ status: z.enum(statuses) });
+
 export const metricsSchema = open('Metrics', {
   metrics: open('PortfolioMetrics', {
-    totalReturn: money,
+    annualYield: nullableNumber.openapi({ description: 'The money-weighted yearly return, as a percentage.' }),
+    assetAllocation: z.record(z.string(), z.number()).openapi({ description: 'The percentage of each asset type, by its name.' }),
+    currentValue: money,
+    maxDrawdown: nullableNumber.openapi({ description: 'The largest fall from a peak, as a percentage.' }),
+    readiness: z.object({
+      allocation: readinessOf('ready'),
+      holdings: readinessOf('ready'),
+      performance: readinessOf('empty', 'insufficient_history', 'ready'),
+      riskMetrics: readinessOf('insufficient_history', 'ready'),
+    }).openapi({ description: 'What there is enough history to work out. The figures that need more are null.' }),
+    riskLevel: z.enum(['High', 'Low', 'Medium']).nullable(),
+    sharpeRatio: nullableNumber,
+    totalReturn: z.number().openapi({ description: 'The gain on what the holdings cost, as a percentage.' }),
     totalReturnIncomplete: z.boolean().optional().describe('True when totalReturn covers only measurable positions because a holding has no value, no convertible cost, or is invalid.'),
+    volatility: nullableNumber.openapi({ description: 'Yearly, as a percentage.' }),
   }),
 });
 
@@ -1479,34 +1498,112 @@ export const netWorthHistorySchema = open('NetWorthHistory', {
   readiness: z.enum(['empty', 'insufficient_history', 'ready']),
 });
 
-export const portfolioSchema = open('Portfolio', {
-  benchmarkSymbol: nullableString,
-  costBasisMethod: z.string().optional(),
-  currencyKey: z.object({ code: z.string() }).optional(),
-  description: nullableString,
-  excluded: z.boolean().optional(),
-  favored: z.boolean().optional(),
+const portfolioAccountLinkSchema = open('PortfolioAccountLink', {
+  accountKey: id,
+  accountName: nullableString,
+  mode: z.enum(PortfolioAccountBalanceMode).openapi({ description: '`includes_holdings` when the account\u2019s balance already counts what the portfolio holds.' }),
+}).nullable().openapi({ description: 'The account the portfolio is kept in; null without one, or when the caller can\u2019t see it.' });
+
+const portfolioShape = {
+  accountLink: portfolioAccountLinkSchema,
+  currencyKey: z.object({ code: z.string() }).openapi({ description: 'The portfolio\u2019s own currency.' }),
+  description: nullableString.optional(),
   name: z.string(),
   portfolioKey: id,
-  targetAllocation: z.record(z.string(), z.unknown()).nullable().optional(),
+};
+
+/** One portfolio of `GET /v1/portfolio`. */
+export const portfolioListItemSchema = open('PortfolioListItem', {
+  ...portfolioShape,
+  appuserCurrencyCode: z.string().openapi({ description: 'The caller\u2019s currency, which `balance` is in.' }),
+  balance: money.openapi({ description: 'What the holdings are worth now; one with no current value adds nothing.' }),
+  broker: open('PortfolioBroker', { displayName: z.string(), id, name: z.string() }).nullable().openapi({ description: 'The broker of the latest import; null without one.' }),
+});
+
+/** `GET /v1/portfolio/:portfolioId`. */
+export const portfolioSchema = open('Portfolio', {
+  ...portfolioShape,
+  costBasisMethod: z.enum(PortfolioCostBasisMethod),
+  excluded: z.boolean().openapi({ description: 'Whether the combined figures of all portfolios leave it out.' }),
+  targetAllocation: z.record(z.string(), z.number()).nullable().optional().openapi({ description: 'The percentage aimed at for each asset class, by its name.' }),
+});
+
+const certificateDetailSchema = open('SavingsCertificateDetail', {
+  currentRateBps: z.number().openapi({ description: 'The yearly rate of the current quarter for the first subscription, premium included, in basis points.' }),
+  lots: z.array(open('SavingsCertificateLot', {
+    accruedValue: money,
+    principal: money,
+    subscriptionDate: z.string(),
+    taxExempt: z.boolean(),
+    transactionKey: id,
+    yearsHeld: z.number(),
+  })),
+  nextCapitalizationDate: z.string(),
+  premiumTierBps: z.number().openapi({ description: 'The premium within `currentRateBps`.' }),
 });
 
 export const holdingSchema = open('Holding', {
+  allocation: nullableNumber.openapi({ description: 'Its share of the value of the holdings listed, from 0 to 100; null without a current value.' }),
+  averageBuyPrice: z.number().openapi({ description: 'For older clients: use `averageUnitCost`, which is null when the cost is unknown.' }),
   averageUnitCost: nullableNumber.optional().describe('All-in cost per open unit in the reader’s currency; null when unconverted trades make the cost unknown. Prefer over legacy averageBuyPrice.'),
-  gainsCompleteness: reportCompletenessSchema.optional().describe('Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once.'),
+  certificadoAforroDetail: certificateDetailSchema.optional().openapi({ description: 'On a savings certificate that WonderMoney values: each subscription and its interest.' }),
   completeness: reportCompletenessSchema.optional().describe('The buys held in the open position that no rate converts into the reader\u2019s currency, in which its cost is counted (each trade at its day\u2019s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers.'),
-  costBasis: nullableNumber,
-  currencyKey: z.object({ code: z.string() }).optional(),
-  financialAssetKey: id.optional(),
-  marketValue: nullableNumber,
-  name: nullableString,
+  currency: z.string().openapi({ description: 'The reader\u2019s currency, which the amounts are in.' }),
+  currentPrice: nullableNumber.openapi({ description: 'In `currency`, at the latest exchange rate.' }),
+  currentPriceInAssetCurrency: nullableNumber.optional().openapi({ description: 'The same price in `financialAssetCurrencyCode`.' }),
+  currentValue: nullableNumber,
+  feeConversionIncomplete: z.boolean().optional().openapi({ description: 'Sent (true) only when a fee with no exchange rate was counted as zero.' }),
+  financialAssetCurrencyCode: nullableString.optional(),
+  financialAssetEsgScore: z.union([z.number(), z.string()]).nullable().optional(),
+  financialAssetKey: id,
+  financialAssetLogoUrl: nullableString.optional(),
+  financialAssetName: z.string(),
+  financialAssetSymbol: z.string(),
+  financialAssetType: z.string(),
+  gainsCompleteness: reportCompletenessSchema.optional().describe('Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once.'),
+  invalidReason: z.enum(['NEGATIVE_UNITS']).optional().openapi({ description: 'Sent with `isInvalid`: more was sold than was bought.' }),
+  isInvalid: z.boolean().optional().openapi({ description: 'Sent (true) only for a holding whose trades don\u2019t add up. It has no price, value or gain, and its `quantity` is what is missing, below zero.' }),
+  portfolioKey: id.optional(),
+  portfolioName: z.string().optional(),
   priceStale: z.boolean().optional().describe('Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers.'),
-  quantity: nullableNumber,
+  quantity: z.number(),
   realizedCompleteness: reportCompletenessSchema.optional().describe('The trades the asset\u2019s sales\u2019 gains read that no rate converts into the reader\u2019s currency. When it is not whole, the realized gain is null. Absent from older servers.'),
-  /** Lifetime realized gain of the asset in scope; null for an oversold holding. */
-  realizedGains: nullableNumber.optional(),
-  symbol: z.string(),
+  realizedGains: nullableNumber.optional().openapi({ description: 'What all the asset\u2019s sales gained; null for an invalid holding.' }),
+  relatedTransactionKeys: z.array(id).optional().openapi({ description: 'Sent with `isInvalid`: the trades of the holding.' }),
   symbolUnrecognised: z.boolean().optional().describe('Sent (true) only when the market-data provider does not recognise the symbol and there is no price to show at all, market or manual: the price is missing, not pending. Absent otherwise, and from older servers.'),
+  unrealizedGains: nullableNumber,
+  unrealizedGainsPercentage: nullableNumber,
+});
+
+/** `GET /v1/portfolio/:portfolioId/holding/:financialAssetKey/lots`. */
+export const holdingLotsSchema = open('HoldingLots', {
+  averageUnitCost: nullableNumber.openapi({ description: 'All-in cost per open unit, fees included.' }),
+  completeness: reportCompletenessSchema,
+  costBasisMethod: z.enum(PortfolioCostBasisMethod),
+  currencyCode: z.string(),
+  lots: z.array(open('HoldingLot', {
+    date: dateTime.openapi({ description: 'When it was bought; with the `AVERAGE` method, when the oldest open purchase was.' }),
+    fees: nullableNumber,
+    quantity: z.number().openapi({ description: 'What was bought, adjusted for stock splits since.' }),
+    remainingQuantity: z.number(),
+    status: z.enum(['CLOSED', 'OPEN']),
+    transactionKey: nullableNumber.openapi({ description: 'The purchase; null with the `AVERAGE` method, which has a single lot.' }),
+    unitCost: nullableNumber.openapi({ description: 'Without fees.' }),
+  })),
+  openCostBasis: nullableNumber,
+  openQuantity: z.number(),
+  realizedCostBasis: nullableNumber.openapi({ description: 'The cost of what was sold so far.' }),
+});
+
+/** `GET /v1/portfolio/:portfolioId/history-status`. */
+export const portfolioHistoryStatusSchema = open('PortfolioHistoryStatus', {
+  assetsPending: z.number().int(),
+  assetsReady: z.number().int(),
+  assetsTotal: z.number().int(),
+  earliestRequiredDate: dateTime.nullable(),
+  earliestSnapshotDate: dateTime.nullable(),
+  latestSnapshotDate: dateTime.nullable(),
+  status: z.enum(['partial', 'processing', 'ready', 'unavailable']).openapi({ description: '`processing` while past prices are being fetched, `unavailable` when they have not come in days, `partial` when the prices are there but not every day\u2019s value is.' }),
 });
 
 const priceSource = z.enum(['manual', 'market']);
@@ -1527,13 +1624,53 @@ export const assetPriceOnDaySchema = open('AssetPriceOnDay', {
   source: priceSource.nullable(),
 });
 
-export const portfolioTransactionSchema = open('PortfolioTransaction', {
-  amount: nullableNumber,
-  quantity: nullableNumber,
-  symbol: nullableString,
-  transactionDate: date,
+const currencyReference = z.object({ code: z.string(), currencyKey: id });
+
+const portfolioTransactionSchema = open('PortfolioTransaction', {
+  appuserCurrencyExchangeRate: nullableNumber.optional(),
+  appuserSettlementAmount: nullableNumber.optional().openapi({ description: '`settlementAmount` in the currency of the person who recorded it.' }),
+  appuserUnitAmount: nullableNumber.optional(),
+  feeAmount: nullableNumber.optional(),
+  feeCurrencyKey: currencyReference.optional(),
+  financialAssetKey: z.object({
+    esgScore: nullableNumber.optional(),
+    financialAssetKey: id,
+    logoUrl: nullableString.optional(),
+    name: nullableString.optional(),
+    symbol: z.string(),
+  }),
+  financialBrokerKey: z.object({ financialBrokerKey: id, name: z.string() }).optional(),
+  financialTransactionTypeKey: z.object({ financialTransactionTypeKey: id, name: z.string() }),
+  notes: nullableString.optional(),
+  originalAmount: nullableNumber.optional(),
+  originalCurrencyKey: currencyReference.optional(),
+  originalUnitAmount: nullableNumber.optional(),
+  portfolioKey: z.object({ name: z.string(), portfolioKey: id }),
+  quantity: z.number().openapi({ description: 'Below zero for a sale.' }),
+  settlementAmount: money.openapi({ description: 'Below zero for a sale.' }),
+  settlementCurrencyKey: currencyReference,
+  settlementExchangeRate: nullableNumber.optional(),
+  settlementUnitAmount: z.number(),
+  transactionDate: dateTime,
   transactionKey: id,
-  transactionType: z.string(),
+});
+
+const portfolioStockSplitSchema = open('PortfolioStockSplit', {
+  denominator: z.number().optional(),
+  editable: z.literal(false),
+  financialAssetKey: z.object({
+    esgScore: nullableNumber.optional(),
+    financialAssetKey: id,
+    logoUrl: nullableString.optional(),
+    name: nullableString.optional(),
+    symbol: z.string().optional(),
+  }),
+  id: z.string(),
+  itemType: z.literal('STOCK_SPLIT'),
+  numerator: z.number().optional(),
+  portfolioKey: z.object({ name: z.string().optional(), portfolioKey: id }),
+  splitRatio: z.number().optional(),
+  transactionDate: dateTime,
 });
 
 export const portfolioTransactionPageSchema = open('PortfolioTransactionPage', {
@@ -1546,33 +1683,142 @@ export const portfolioTransactionPageSchema = open('PortfolioTransactionPage', {
   })).optional().openapi({ description: 'Every asset ever traded in the requested portfolios, independent of filters; first page only.' }),
   nextCursor: nullableString.openapi({ description: 'Pass back as `cursor` for the next page; null on the last.' }),
   total: nullableNumber.openapi({ description: 'Rows across every page, stock splits included; the first page\u2019s, null on later pages.' }),
-  transactions: z.array(portfolioTransactionSchema),
+  transactions: z.array(z.union([portfolioTransactionSchema, portfolioStockSplitSchema])).openapi({ description: 'Trades, and the stock splits of the assets held. A split has an `itemType` and no `transactionKey`.' }),
 });
 
-export const portfolioDashboardSchema = open('PortfolioDashboard', {
-  dashboard: z.record(z.string(), z.unknown()),
+const portfolioSummaryShape = {
+  assetCount: z.number().int(),
+  completeness: reportCompletenessSchema.optional().openapi({ description: 'With `include=completeness`: the trades no rate converts into `currency`, which the total gain leaves out.' }),
+  currency: z.string().openapi({ description: 'The caller\u2019s currency, which every amount is in.' }),
+  feeConversionIncompleteAssetKeys: z.array(id).optional().openapi({ description: 'With `include=feeConversion`: the assets with a fee counted as zero for want of a rate. Absent when there is none.' }),
+  isComplete: z.boolean().optional().openapi({ description: 'With `include=completeness`: false when a holding has no current value or its cost misses a rate. Read the gains as unknown then.' }),
+  lastUpdated: dateTime,
+  periodLabel: z.string(),
+  periodReturn: nullableNumber.openapi({ description: 'A percentage, without the money put in during the period; null when it can\u2019t be measured.' }),
+  periodReturns: open('PortfolioPeriodReturns', {
+    missingSnapshotDates: z.array(date).openapi({ description: 'The days with no value, which count with that of the day before.' }),
+    moneyWeighted: nullableNumber.openapi({ description: 'A percentage, yearly when `moneyWeightedAnnualized`, else over the period.' }),
+    moneyWeightedAnnualized: z.boolean(),
+    timeWeighted: nullableNumber.openapi({ description: 'A percentage over the period.' }),
+  }).optional().openapi({ description: 'With `include=periodReturns`.' }),
+  realizedCompleteness: reportCompletenessSchema.optional().openapi({ description: 'With `include=completeness`: the part of `completeness` that `realizedGains` leaves out.' }),
+  realizedGains: money,
+  totalGainLoss: money,
+  totalGainLossPercent: z.number(),
+  totalValue: money,
+  unrealizedCompleteness: reportCompletenessSchema.optional().openapi({ description: 'With `include=completeness`: the part of `completeness` that `unrealizedGains` leaves out.' }),
+  unrealizedGains: money,
+};
+
+/** `GET /v1/portfolio/dashboard`: all the portfolios together. */
+export const portfoliosDashboardSchema = open('PortfoliosDashboard', {
+  portfolios: z.array(open('PortfoliosDashboardRow', {
+    currency: z.string(),
+    excluded: z.boolean().openapi({ description: 'Left out of every combined figure, so its `weight` is 0.' }),
+    gainPercent: z.number(),
+    isComplete: z.boolean().openapi({ description: 'False when a holding has no current value or its cost misses a rate. Read `gainPercent` as unknown then.' }),
+    name: z.string(),
+    portfolioKey: id,
+    value: money,
+    weight: z.number().openapi({ description: 'From 0 to 100.' }),
+  })),
+  summary: open('PortfoliosDashboardSummary', { ...portfolioSummaryShape, portfolioCount: z.number().int() }),
 });
+
+const performerSchema = z.object({ change: z.number(), ticker: z.string() }).nullable();
+
+/** `GET /v1/portfolio/:portfolioId/dashboard`. */
+export const portfolioDashboardSchema = open('PortfolioDashboard', {
+  quickStats: open('PortfolioQuickStats', {
+    bestPerformer: performerSchema,
+    biggestPosition: z.object({ ticker: z.string(), weight: z.number() }).nullable(),
+    holdingsCount: z.number().int(),
+    worstPerformer: performerSchema,
+  }),
+  summary: open('PortfolioDashboardSummary', portfolioSummaryShape),
+});
+
+const valuePointSchema = open('PortfolioPerformancePoint', { date, value: z.number() });
+const historyStatus = z.enum(['empty', 'insufficient_history', 'ready']);
+const benchmarkStatus = z.enum(['missing_benchmark_data', 'ready', 'waiting_for_portfolio_history']);
 
 export const performanceSchema = open('PortfolioPerformance', {
-  performance: z.record(z.string(), z.unknown()),
+  benchmarkDataPoints: z.array(valuePointSchema).openapi({ description: 'The benchmark\u2019s closing prices.' }),
+  benchmarkStatus,
+  benchmarkSymbol: z.string(),
+  completeness: open('PortfolioPerformanceCompleteness', {
+    currencyCode: z.string().openapi({ description: 'The caller\u2019s currency, which the values are in.' }),
+    incompleteDates: z.array(date),
+    isComplete: z.boolean(),
+  }).optional().openapi({ description: 'Absent only when a holding is invalid, which leaves the history empty.' }),
+  dataPoints: z.array(open('PortfolioValuePoint', {
+    date,
+    netContribution: nullableNumber.optional().openapi({ description: 'Sent only for a day with a buy or a sale: the money put in, below zero when taken out; null when a trade has no rate.' }),
+    value: money,
+  })),
+  minDataPointsForComparison: z.number().int(),
+  normalizedBenchmarkDataPoints: z.array(valuePointSchema).openapi({ description: 'The benchmark\u2019s change since the first day, as a percentage.' }),
+  normalizedDataPoints: z.array(valuePointSchema).openapi({ description: 'The cumulative time-weighted return of the period, as a percentage. A day it can\u2019t be measured for has no point.' }),
+  period: z.string(),
+  portfolioHistoryStatus: historyStatus,
+  readiness: z.object({ benchmark: z.object({ status: benchmarkStatus }), performance: z.object({ status: historyStatus }) }),
+});
+
+const allocationItemSchema = open('PortfolioAllocationItem', {
+  percentage: z.number().openapi({ description: 'From 0 to 100.' }),
+  type: z.string().openapi({ description: 'The name of the group, or the symbol in `byAsset`.' }),
+  value: money,
 });
 
 export const allocationSchema = open('PortfolioAllocation', {
-  allocation: z.record(z.string(), z.unknown()),
+  byAsset: z.array(allocationItemSchema),
+  byAssetClass: z.array(allocationItemSchema),
+  bySector: z.array(allocationItemSchema),
+  byType: z.array(allocationItemSchema),
+  driftRows: z.array(open('PortfolioAllocationDrift', {
+    assetClass: z.string(),
+    currentPct: z.number(),
+    driftPts: z.number().openapi({ description: '`currentPct` minus `targetPct`.' }),
+    targetPct: z.number(),
+  })).optional().openapi({ description: 'For one portfolio with a target allocation.' }),
+  guidanceText: nullableString.optional().openapi({ description: 'Sent with `driftRows`: the same in a sentence, in English; null when no class is well below its target.' }),
+  unclassifiedHoldings: z.array(open('UnclassifiedHolding', { name: z.string(), value: money })),
+});
+
+const topMoverSchema = open('PortfolioTopMover', {
+  change: z.number().openapi({ description: 'A percentage.' }),
+  contribution: money.openapi({ description: 'In the caller\u2019s currency.' }),
+  logoUrl: nullableString.optional(),
+  name: z.string(),
+  ticker: z.string(),
 });
 
 export const topMoversSchema = open('PortfolioTopMovers', {
-  topMovers: z.array(z.record(z.string(), z.unknown())),
+  gainers: z.array(topMoverSchema),
+  losers: z.array(topMoverSchema),
+  period: z.string(),
 });
 
 export const portfolioCalendarSchema = open('PortfolioCalendar', {
-  dividends: z.array(open('UpcomingDividend', { date, symbol: z.string() })).openapi({ description: 'Dividends announced for the holdings that could be checked, for the next 120 days, soonest first.' }),
+  dividends: z.array(open('UpcomingDividend', {
+    currency: z.string().optional(),
+    date,
+    declarationDate: z.string().optional(),
+    paymentDate: z.string().optional(),
+    period: z.string().optional(),
+    recordDate: z.string().optional(),
+    symbol: z.string(),
+    unadjustedValue: z.number().optional(),
+    value: z.number().openapi({ description: 'The amount for one share.' }),
+  })).openapi({ description: 'Dividends announced for the holdings that could be checked, for the next 120 days, soonest first.' }),
   dividendsStatus: z.enum(['complete', 'partial', 'failed']).openapi({ description: '`complete`: `dividends` covers every holding, so an empty list means none is announced. That includes holdings the market data provider does not know, for which it has no dividends. `partial`: some holdings could not be checked. `failed`: none could be, so an empty list says nothing. A server with no source of dividends also answers `failed`.' }),
   earnings: z.array(z.record(z.string(), z.unknown())).openapi({ description: 'Always empty: no provider supplies the earnings calendar.' }),
 });
 
 export const dividendIncomeSchema = open('DividendIncome', {
-  income: z.record(z.string(), z.unknown()),
+  byAsset: z.array(open('DividendIncomeByAsset', { financialAssetKey: id, symbol: z.string(), totalDividends: money })),
+  completeness: reportCompletenessSchema.openapi({ description: 'The dividends left out because no rate converts them.' }),
+  totalDividends: money,
 });
 
 const realizedGainsTotalsShape = {
@@ -1588,13 +1834,15 @@ export const realizedGainsSchema = open('RealizedGains', {
   closedPositions: z.array(open('ClosedPosition', {
     ...realizedGainsTotalsShape,
     financialAssetKey: id,
+    financialAssetLogoUrl: nullableString,
     financialAssetName: z.string(),
+    financialAssetType: z.string(),
     holdingPeriodStart: nullableString,
     lastSaleDate: dateTime,
     quantity: z.number(),
     symbol: z.string(),
   })),
-  completeness: z.record(z.string(), z.unknown()),
+  completeness: reportCompletenessSchema,
   currencyCode: z.string(),
   disposals: z.array(open('RealizedDisposal', {
     costBasis: nullableNumber.describe('Unknown for a sale left out of totals because a trade has no exchange rate; never a mixed-currency amount.'),
@@ -1704,25 +1952,162 @@ export const reportSchema = open('Report', {
   totals: z.record(z.string(), z.union([z.number(), z.boolean()]).nullable()).optional().openapi({ description: 'The period\'s totals, sent by the cash flow (`income`, `expenses`, `net`), spending by category (`totalAmount`), Sankey (`income`, `expenses`) and portfolio performance (every portfolio as one: `startValue`, `netContributions`, `change`, `changePercent`, `dividends`, `endValue`, each null when it is unknown, and `isComplete`) reports. Each is worked out from the amounts before rounding, so the rounded rows of `data` can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalRowSchema = open('SpendingVsNormalRow', {
-  categoryKey: z.string(),
-  name: z.string(),
-  normal: nullableNumber,
-  parentKey: nullableString,
-  ratio: nullableNumber,
-  total: money,
+const keyList = z.array(z.string()).optional();
+const reportFiltersShape = {
+  accountKeys: keyList,
+  categoryKeys: keyList,
+  currencyKey: z.string().optional(),
+  fromDate: dateTime.optional(),
+  includePending: z.boolean(),
+  includeTransfers: z.boolean(),
+  memberKeys: keyList,
+  merchantKeys: keyList,
+  tagKeys: keyList,
+  timezone: z.string(),
+  toDate: dateTime.optional(),
+};
+const reportFilters = open('ReportFilters', reportFiltersShape).openapi({ description: 'The filters the report was worked out with, defaults included.' });
+const month = z.string().openapi({ description: '`YYYY-MM`.' });
+const savingsRate = nullableNumber.openapi({ description: 'The share of income not spent, as a fraction; null without income.' });
+
+const cashflowRowShape = { expenses: money, income: money, net: money };
+const cashflowTotals = open('CashflowReportTotals', cashflowRowShape);
+
+/** `GET /v1/reports/cashflow`. */
+export const cashflowReportSchema = open('CashflowReport', {
+  completeness: reportCompletenessSchema,
+  data: z.array(open('CashflowReportRow', {
+    ...cashflowRowShape,
+    exactNet: money.openapi({ description: '`net` before rounding, to work out an average from.' }),
+    month: dateTime.openapi({ description: 'The first day of the month, at 00:00 UTC.' }),
+    savingsRate,
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: cashflowTotals.openapi({ description: 'Added up before rounding, so the rows can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalDataSchema = open('SpendingVsNormalData', {
-  month: z.string(),
-  rows: z.array(spendingVsNormalRowSchema),
+/** `GET /v1/reports/spending-by-category`. */
+export const spendingByCategoryReportSchema = open('SpendingByCategoryReport', {
+  completeness: reportCompletenessSchema,
+  data: z.array(open('SpendingByCategoryRow', {
+    categoryKey: z.string().openapi({ description: '`-1` for spending with no category.' }),
+    color: z.string(),
+    exactAmount: money.openapi({ description: '`totalAmount` before rounding, to add categories up from.' }),
+    name: z.string(),
+    parentKey: nullableString,
+    percentOfTotal: z.number().openapi({ description: 'From 0 to 100.' }),
+    totalAmount: money.openapi({ description: 'Without its subcategories, which have rows of their own.' }),
+    transactionCount: z.number().int(),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: z.object({ totalAmount: money }).openapi({ description: 'Added up before rounding, so the rows can add up to slightly more or less.' }),
 });
 
-export const spendingVsNormalCompletenessSchema = open('SpendingVsNormalCompleteness', {
+const monthTotals = open('MonthComparisonTotals', { ...cashflowRowShape, month, savingsRate });
+
+/** `GET /v1/reports/month-comparison`. */
+export const monthComparisonReportSchema = open('MonthComparisonReport', {
+  completeness: reportCompletenessSchema,
+  data: z.object({
+    base: monthTotals.openapi({ description: 'The month examined.' }),
+    categories: z.array(open('MonthComparisonCategory', {
+      base: money,
+      categoryKey: z.string(),
+      color: z.string(),
+      compare: money,
+      delta: money.openapi({ description: '`base` minus `compare`.' }),
+      deltaPct: nullableNumber.openapi({ description: '`delta` as a percentage of `compare`; null when that is zero.' }),
+      name: z.string(),
+    })),
+    compare: monthTotals.openapi({ description: 'The month it is compared against.' }),
+  }),
+  filters: open('MonthComparisonFilters', { ...reportFiltersShape, base: month, compare: month }),
+  generatedAt: dateTime,
+});
+
+/** `GET /v1/reports/sankey`. */
+export const sankeyReportSchema = open('SankeyReport', {
+  completeness: reportCompletenessSchema,
+  data: z.object({
+    links: z.array(open('SankeyLink', {
+      source: z.string().openapi({ description: 'The `id` of the node the money comes from.' }),
+      target: z.string().openapi({ description: 'The `id` of the node it goes to.' }),
+      value: money,
+    })),
+    nodes: z.array(open('SankeyNode', {
+      color: z.string().optional(),
+      id: z.string(),
+      isSystemCategory: z.boolean().optional().openapi({ description: 'On a category\u2019s node: whether it is a built-in category, whose label is a key to translate.' }),
+      kind: z.enum(['account', 'expense', 'income']),
+      label: z.string(),
+      value: money.optional(),
+    })),
+  }),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: z.object({ expenses: money, income: money }),
+});
+
+/** `GET /v1/reports/net-worth-history`. */
+export const netWorthHistoryReportSchema = open('NetWorthHistoryReport', {
   currencyCode: z.string(),
-  isComplete: z.boolean(),
-  unconvertedCurrencies: z.array(z.string()),
-  unconvertedTransactions: z.number().int(),
+  data: z.array(open('NetWorthHistoryReportRow', {
+    breakdown: z.object({ assets: money, liabilities: money }),
+    date: dateTime.openapi({ description: 'The first day of the month, at 00:00 UTC.' }),
+    isComplete: z.boolean(),
+    netWorth: money,
+    unknownTotals: z.array(z.enum(['assets', 'liabilities'])),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+});
+
+const portfolioPeriodShape = {
+  change: nullableNumber.openapi({ description: '`endValue` minus `startValue` and `netContributions`: what the market did.' }),
+  changePercent: nullableNumber.openapi({ description: '`change` as a percentage of `startValue` plus `netContributions`.' }),
+  dividends: nullableNumber.openapi({ description: 'Paid in the period; not part of `change`.' }),
+  endValue: nullableNumber,
+  isComplete: z.boolean().openapi({ description: 'False when `endValue` leaves out a holding with no current price.' }),
+  netContributions: nullableNumber.openapi({ description: 'Money put in minus money taken out.' }),
+  startValue: nullableNumber,
+};
+
+/** `GET /v1/reports/portfolio-performance`. */
+export const portfolioPerformanceReportSchema = open('PortfolioPerformanceReport', {
+  currencyCode: z.string().openapi({ description: 'The currency of every amount.' }),
+  data: z.array(open('PortfolioPerformanceReportRow', {
+    ...portfolioPeriodShape,
+    currency: z.string(),
+    missingSnapshotDates: z.array(date).openapi({ description: 'Days with no recorded value, whose last known one is used.' }),
+    moneyWeightedReturn: nullableNumber.openapi({ description: 'The investor\u2019s return, as a percentage.' }),
+    moneyWeightedReturnAnnualized: z.boolean().openapi({ description: 'Whether `moneyWeightedReturn` is per year, as for a period of a year or more.' }),
+    name: z.string(),
+    portfolioKey: z.string(),
+    timeWeightedReturn: nullableNumber.openapi({ description: 'The investments\u2019 return, as a percentage: money put in or taken out doesn\u2019t move it.' }),
+  })),
+  filters: reportFilters,
+  generatedAt: dateTime,
+  totals: open('PortfolioPerformanceReportTotals', portfolioPeriodShape).openapi({ description: 'Every portfolio as one. An amount that is unknown for one portfolio is null here.' }),
+});
+
+/** `GET /v1/reports/spending-vs-normal`. */
+export const spendingVsNormalReportSchema = open('SpendingVsNormalReport', {
+  completeness: reportCompletenessSchema,
+  data: open('SpendingVsNormalData', {
+    month,
+    rows: z.array(open('SpendingVsNormalRow', {
+      categoryKey: z.string(),
+      name: z.string(),
+      normal: nullableNumber.openapi({ description: 'The average of the same days of the three months before; null when there is nothing to compare with.' }),
+      parentKey: nullableString,
+      ratio: nullableNumber.openapi({ description: '`total` divided by `normal`.' }),
+      total: money.openapi({ description: 'A category\u2019s row includes its subcategories, which have rows of their own too.' }),
+    })),
+  }),
+  filters: open('SpendingVsNormalFilters', { ...reportFiltersShape, month }),
+  generatedAt: dateTime,
 });
 
 export const configSchema = open('Config', {
@@ -1736,10 +2121,12 @@ export const configSchema = open('Config', {
 });
 
 export const exchangeRateOverrideSchema = open('ExchangeRateOverride', {
-  currencyCode: z.string(),
-  date,
-  overrideId: id,
-  rate: z.number(),
+  date: date.openapi({ description: 'The day the rate is for, as `YYYY-MM-DD`.' }),
+  fromCurrency: z.string(),
+  id,
+  rate: z.number().openapi({ description: 'What one unit of `fromCurrency` is worth in `toCurrency`.' }),
+  toCurrency: z.string(),
+  updatedAt: dateTime,
 });
 
 export const currencyRatesSchema = open('CurrencyRates', {
@@ -1768,13 +2155,23 @@ export const operationStartedSchema = open('OperationStarted', {
 });
 
 export const assistantConsentSchema = open('AssistantConsent', {
-  consent: z.record(z.string(), z.unknown()),
+  consent: z.object({
+    assistantEnabled: z.boolean().openapi({ description: 'False until the person turns the assistant on.' }),
+    chatRetentionMode: z.enum(AssistantChatRetentionMode),
+    consentVersion: z.number().int(),
+    disabledAt: dateTime.nullable(),
+    enabledAt: dateTime.nullable(),
+    launcherHidden: z.boolean(),
+    providerDisclosureVersion: z.number().int(),
+  }),
 });
 
 export const assistantAuditEventSchema = open('AssistantAuditEvent', {
+  conversationId: z.string(),
   createdAt: dateTime,
-  eventType: z.string(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  eventType: z.enum(AssistantAuditEventType),
+  metadata: z.record(z.string(), z.unknown()).nullable().optional().openapi({ description: 'What the event was about, never the data itself: only `dataCategory`, `dateRange`, `denialReason`, `granularity`, `period`, `recordCount` and `status` can appear.' }),
+  toolName: nullableString.openapi({ description: 'The tool called or refused; null for a finished reply.' }),
 });
 
 const proposalValue = z.union([z.string(), z.boolean(), z.null()]);
@@ -2130,7 +2527,9 @@ export function itemResponse<T extends z.ZodType>(refId: string, key: string, it
 }
 
 export const marketSchemas = {
-  companyInformation: companyInformationResponseSchema.openapi('CompanyInformation'),
+  companyInformation: z.object({
+    companyInformation: companyInformationResponseSchema.openapi('CompanyInformation').nullable().openapi({ description: 'Null when no listing matches the ticker. `beta`, `ceo`, `description`, `employees`, `image`, `industry`, `sector` and `website` are null for now: no provider sends them.' }),
+  }).openapi('CompanyInformationResponse'),
   earnings: earningsResponseSchema.openapi('Earnings'),
   financials: financialsResponseSchema.openapi('Financials'),
   fundamentals: fundamentalsResponseSchema.openapi('Fundamentals'),
