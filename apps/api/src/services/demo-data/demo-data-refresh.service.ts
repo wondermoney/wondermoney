@@ -24,6 +24,7 @@ import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
+import { keepGoalCounting } from '@service/budget/budget-goals.service';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { DEMO_BANK_TRANSACTION_ID_PREFIX, demoBankTransactionFixtures } from '@service/demo-data/demo-data-fixtures';
 import {
@@ -450,6 +451,7 @@ export class DemoDataRefreshService {
     if (!existingBudget) {
       if (dryRun) return { updated: true, verified: false };
 
+      await keepGoalCounting(em, tenant.tenantKey);
       const createdBudget = em.create(Budget, budgetPayload as RequiredEntityData<Budget>);
       em.persist(createdBudget);
       await this.ensureCurrentBudgetTemplateCategories(em, createdBudget, appuser, tenant, year, month, dryRun);
