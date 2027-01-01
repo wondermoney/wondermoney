@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Text } from '@/components/ui/text'
 import { Icon, type IconName } from '@/components/ui/icon'
+import { SupportEmail } from '@/features/more/support-email'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -88,6 +89,7 @@ export function AccessBlockedScreen({
             {t('access.actionFailed')}
           </Text>
         ) : null}
+        {failedAction === 'support' ? <SupportEmail /> : null}
       </View>
     </AuthLayout>
   )

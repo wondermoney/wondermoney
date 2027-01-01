@@ -17,6 +17,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { FeedbackDialog } from './feedback-dialog'
 import { SettingsGroup, SettingsNavRow } from './settings-ui'
+import { SupportEmail } from './support-email'
 import type { AppDisplayInfo, FeedbackCategory } from './link-policy'
 import { formatAppVersion, formatBuild, formatVersionInfo, type AppVersion } from './version-info'
 
@@ -207,6 +208,8 @@ export function MoreScreen({
               message={t('more.openError', { item: t(`more.${failedAction}`) })}
             />
           ) : null}
+
+          {failedAction === 'support' ? <SupportEmail /> : null}
 
           {email ? (
             <View style={styles.accountHeader}>

@@ -18,6 +18,8 @@ test("opens a docs page in the app's language", () => {
   assert.equal(getDocsLink("accountsTransactions", "pt"), `${docs}/pt/docs/accounts-transactions`);
   assert.equal(getDocsLink("portfolioMetrics", "es"), `${docs}/es/docs/portfolio-investments/portfolio-metrics-explained`);
   assert.equal(getDocsLink("selfHosting", "fr"), `${docs}/en/docs/self-hosting`);
+  assert.equal(getDocsLink("whatsNew", "pt"), `${docs}/pt/docs/whats-new`);
+  assert.equal(getDocsLink("whatsNew", "de"), `${docs}/en/docs/whats-new`);
   assert.equal(getDocsLink("selfHosting", "de"), `${docs}/en/docs/self-hosting`);
 });
 

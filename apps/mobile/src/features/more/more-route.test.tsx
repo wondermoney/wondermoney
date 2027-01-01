@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { externalDestinations } from './link-policy'
+import { externalDestinations, whatsNewDocs } from './link-policy'
 import { MoreRoute } from './more-route'
 
 const mockOpenURL = jest.fn()
@@ -73,6 +73,13 @@ describe('MoreRoute', () => {
     expect(mockOpenURL).toHaveBeenLastCalledWith('https://docs.wonder.money/it')
   })
 
+  it("opens What's new in the app's language", async () => {
+    const i18n = await initMobileI18n('pt-PT')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: /^Novidades,/ }))
+    expect(mockOpenURL).toHaveBeenLastCalledWith('https://docs.wonder.money/pt/docs/whats-new')
+  })
+
   it('flags the English privacy policy and terms in Italian', async () => {
     const i18n = await initMobileI18n('it')
     const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
@@ -116,7 +123,7 @@ describe('MoreRoute', () => {
     ['Privacy policy', externalDestinations.privacy],
     ['Terms of service', externalDestinations.terms],
     ['Help', 'https://docs.wonder.money/en'],
-    ["What's new", externalDestinations.whatsNew],
+    ["What's new", whatsNewDocs.en],
   ])('opens %s in the in-app browser when iOS refuses the link (#830)', async (name, url) => {
     mockOpenURL.mockRejectedValue(new Error(`Unable to open URL: ${url}`))
     const i18n = await initMobileI18n('en')

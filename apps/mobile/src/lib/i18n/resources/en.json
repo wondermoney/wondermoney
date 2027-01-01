@@ -2183,7 +2183,14 @@
     "environment": "Environment {{environment}}",
     "environments": {
       "local": "Local",
-      "staging": "Staging"
+      "staging": "Staging",
+      "production": "Production"
+    },
+    "supportEmail": {
+      "address": "You can email us at {{address}}.",
+      "copy": "Copy email address",
+      "copied": "Email address copied",
+      "copyFailed": "Could not copy the email address. Try again."
     },
     "goals": "Goals",
     "help": "Help",

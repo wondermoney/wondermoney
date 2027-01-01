@@ -2,6 +2,8 @@ import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application'
 import Constants, { ExecutionEnvironment } from 'expo-constants'
 import { isEmbeddedLaunch, isEnabled, updateId } from 'expo-updates'
 
+import { isAppEnvironment } from '@/lib/env/env'
+
 import type { AppDisplayInfo } from './link-policy'
 import type { AppVersion } from './version-info'
 
@@ -14,7 +16,7 @@ const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 export function getAppDisplayInfo(input: DisplayInput): AppDisplayInfo | null {
   if (typeof input.version !== 'string' || !approvedVersion.test(input.version)) return null
-  if (input.environment !== 'local' && input.environment !== 'staging') return null
+  if (!isAppEnvironment(input.environment)) return null
   return { version: input.version, environment: input.environment }
 }
 

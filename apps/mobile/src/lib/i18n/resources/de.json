@@ -2183,7 +2183,14 @@
     "environment": "Umgebung: {{environment}}",
     "environments": {
       "local": "Lokal",
-      "staging": "Staging"
+      "staging": "Staging",
+      "production": "Produktion"
+    },
+    "supportEmail": {
+      "address": "Sie erreichen uns unter {{address}}.",
+      "copy": "E-Mail-Adresse kopieren",
+      "copied": "E-Mail-Adresse kopiert",
+      "copyFailed": "Die E-Mail-Adresse konnte nicht kopiert werden. Versuchen Sie es erneut."
     },
     "goals": "Ziele",
     "help": "Hilfe (auf Englisch)",
