@@ -56,9 +56,19 @@ vi.mock("../ui/TickerAutoComplete", () => ({
   default: ({
     onTickerSelected,
   }: {
-    onTickerSelected: (value: string) => void;
+    onTickerSelected: (value: string, listing: object) => void;
   }) => (
-    <button type="button" onClick={() => onTickerSelected("ABC.US")}>
+    <button
+      type="button"
+      onClick={() =>
+        onTickerSelected("ABC.US", {
+          currency: "USD",
+          exchange: "US",
+          name: "Abc Inc",
+          symbol: "ABC.US",
+        })
+      }
+    >
       Select ABC
     </button>
   ),
@@ -207,6 +217,7 @@ test("a ticker the server cannot look up is explained under the field", async ()
   await user.click(selectTrigger(messages["transaction-type-placeholder"]));
   await user.click(await screen.findByRole("option", { name: messages["financial-transaction-type-BUY"] }));
   await user.click(screen.getByRole("button", { name: "Select ABC" }));
+  assert.ok(screen.getByText("Abc Inc · US · USD"));
   await user.type(screen.getByLabelText(/Quantity/), "10");
   await user.type(screen.getByLabelText(/Unit price/), "2");
   await user.click(screen.getByRole("button", { name: messages["add-transaction"] }));
