@@ -13,7 +13,6 @@ import {
   type PortfolioImportExistingAsset,
   recommendedChoices,
   sameChoice,
-  type UnknownImportTicker,
 } from './portfolio-import-asset-review-view-model'
 import type { PortfolioImportAssetGroupDto, PortfolioImportAssetMappingDecision } from './portfolio-import-contract'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
@@ -24,8 +23,6 @@ export type PortfolioImportAssetReviewStepProps = Readonly<{
   existingAssets: readonly PortfolioImportExistingAsset[]
   palette: PortfolioPalette
   busy: boolean
-  /** What the last review could not save: the server has no such ticker and no market data. */
-  unknownTickers?: readonly UnknownImportTicker[]
   onSubmit: (decisions: readonly PortfolioImportAssetMappingDecision[]) => void | Promise<void>
   /** Whether any choice differs from the recommended one. */
   onDirtyChange?: (dirty: boolean) => void
@@ -37,15 +34,11 @@ export type PortfolioImportAssetReviewStepProps = Readonly<{
  * stay on the device until every group has one, then go out as one review; nothing is sent until
  * the person confirms.
  */
-export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette, busy, unknownTickers = [], onSubmit, onDirtyChange }: PortfolioImportAssetReviewStepProps) {
+export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette, busy, onSubmit, onDirtyChange }: PortfolioImportAssetReviewStepProps) {
   const { t } = useTranslation()
-  const [choices, setChoices] = useState<Readonly<Record<number, PortfolioImportAssetChoice>>>(() => ({
-    ...recommendedChoices(groups),
-    // Still chosen, so that the person sees which ticker to change.
-    ...Object.fromEntries(unknownTickers.map(({ groupId, symbol }) => [groupId, { action: 'use_external_symbol', symbol } as const])),
-  }))
+  const [choices, setChoices] = useState<Readonly<Record<number, PortfolioImportAssetChoice>>>(() => recommendedChoices(groups))
 
-  const [recommended] = useState(() => recommendedChoices(groups))
+  const [recommended] = useState(choices)
   useReportDirty(groups.some(({ id }) => !sameChoice(choices[id], recommended[id])), onDirtyChange)
 
   const resolvedCount = groups.filter((group) => choices[group.id] !== undefined).length
@@ -71,7 +64,6 @@ export function PortfolioImportAssetReviewStep({ groups, existingAssets, palette
           existingAssets={existingAssets}
           palette={palette}
           choice={choices[group.id] ?? null}
-          unknownTicker={unknownTickers.find(({ groupId }) => groupId === group.id)?.symbol}
           disabled={busy}
           onChoose={(choice) => setChoices((current) => ({ ...current, [group.id]: choice }))}
           onClear={() => setChoices((current) => {

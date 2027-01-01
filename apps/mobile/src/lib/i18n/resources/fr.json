@@ -5896,6 +5896,8 @@
       "skip": "Ignorer ce groupe",
       "change": "Changer",
       "resolvedAs": "Associé à {{symbol}}",
+      "otherIsin": "{{symbol}} a l’ISIN {{found}}, mais le fichier indique {{expected}}. Choisissez un autre symbole.",
+      "otherCurrency": "{{symbol}} est coté en {{found}}, mais le fichier utilise {{expected}}. Vérifiez que c’est la bonne cotation.",
       "resolvedSkipped": "Ignoré : aucune transaction de ce groupe ne sera importée",
       "submit": "Confirmer les associations",
       "submitting": "Confirmation…"
@@ -5928,8 +5930,8 @@
     "placeholder": "ex. AAPL",
     "searching": "Recherche…",
     "noResults": "Aucun symbole correspondant",
-    "unavailable": "Ce serveur n’a pas de données de marché : la recherche de symboles n’est pas possible. Saisissez le symbole exact, p. ex. AAPL.",
-    "useTyped": "Utiliser ce symbole",
+    "unavailable": "Ce serveur n’a pas de données de marché : la recherche de symboles n’est pas possible. Saisissez le symbole exact, p. ex. AAPL ou VWCE.DE, puis choisissez le vôtre dans la liste.",
+    "lookupFailed": "La recherche de ce symbole a échoué. Réessayez.",
     "unknownTicker": "Ce serveur ne connaît pas ce symbole et n’a pas de données de marché pour le rechercher."
   },
   "portfolioRedemption": {

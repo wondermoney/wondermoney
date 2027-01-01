@@ -5,6 +5,9 @@ const marketsRootKey = (epochId: number) => ['markets', epochId] as const
 export const tickerSearchKey = (epochId: number, searchTerm: string) =>
   [...marketsRootKey(epochId), 'search', searchTerm] as const
 
+export const knownTickerKey = (epochId: number, symbol: string) =>
+  [...marketsRootKey(epochId), 'known-ticker', symbol] as const
+
 export const quoteKey = (epochId: number, symbol: string) =>
   [...marketsRootKey(epochId), 'quote', symbol] as const
 

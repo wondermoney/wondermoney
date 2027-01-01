@@ -1,3 +1,5 @@
+import type { TickerSearchResultDto } from '@/features/markets/markets-contract'
+
 import {
   isBlockingAssetGroup,
   PORTFOLIO_IMPORT_ASSET_MAPPING_BATCH_SIZE,
@@ -12,7 +14,8 @@ import {
  */
 export type PortfolioImportAssetChoice =
   | Readonly<{ action: 'use_candidate'; candidateId: number; symbol: string }>
-  | Readonly<{ action: 'use_external_symbol'; symbol: string }>
+  /** `listing` is what the person was shown for the ticker. */
+  | Readonly<{ action: 'use_external_symbol'; listing?: TickerSearchResultDto; symbol: string }>
   | Readonly<{ action: 'use_existing_asset'; financialAssetId: number; symbol: string }>
   | Readonly<{ action: 'skip_group' }>
 
@@ -67,14 +70,21 @@ export function sameChoice(one: PortfolioImportAssetChoice | undefined, other: P
 export function decisionForChoice(groupId: number, choice: PortfolioImportAssetChoice): PortfolioImportAssetMappingDecision {
   switch (choice.action) {
     case 'use_candidate': return { action: 'use_candidate', candidateId: choice.candidateId, groupId }
-    case 'use_external_symbol': return { action: 'use_external_symbol', groupId, symbol: choice.symbol.trim() }
+    case 'use_external_symbol': return {
+      action: 'use_external_symbol',
+      ...(choice.listing?.financialAssetId === undefined ? {} : { confirmedAssetId: choice.listing.financialAssetId }),
+      groupId,
+      symbol: choice.symbol.trim(),
+    }
     case 'use_existing_asset': return { action: 'use_existing_asset', financialAssetId: choice.financialAssetId, groupId }
     case 'skip_group': return { action: 'skip_group', groupId }
   }
 }
 
-/** A ticker chosen for a group that a server without market data doesn't know. */
-export type UnknownImportTicker = Readonly<{ groupId: number; symbol: string }>
+/** Whether two codes (ISINs, currencies) are both known and differ. */
+export function isOtherCode(found: string | null | undefined, expected: string | null | undefined): boolean {
+  return Boolean(found?.trim() && expected?.trim()) && found?.trim().toUpperCase() !== expected?.trim().toUpperCase()
+}
 
 /** Requests of at most the API's per-request limit, in the order given. */
 export function decisionBatches(decisions: readonly PortfolioImportAssetMappingDecision[]): PortfolioImportAssetMappingDecision[][] {

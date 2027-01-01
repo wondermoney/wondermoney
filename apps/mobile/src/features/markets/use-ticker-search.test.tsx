@@ -130,6 +130,57 @@ describe('useTickerSearch', () => {
     client.clear()
   })
 
+  describe('looking up a typed ticker on a server without market data', () => {
+    const airbus = { currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }
+    const answer = (known: () => Promise<unknown>) => mockRead.mockImplementation(({ path }: { path: string }) => (path.includes('/known?') ? known() : Promise.reject(new ApiError('http', 501))))
+    const type = async (term: string, wrapper: ReturnType<typeof setup>['wrapper'], looksUpTyped = true) => {
+      const hook = await renderHook(() => useTickerSearch(term, { looksUpTyped }), { wrapper })
+      await act(async () => { await jest.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS) })
+      await waitFor(() => expect(hook.result.current.isUnavailable).toBe(true))
+      return hook
+    }
+    const askedFor = () => mockRead.mock.calls.map(([endpoint]) => endpoint.path).filter((path: string) => path.includes('/known?'))
+
+    it('gives the listings the server has', async () => {
+      answer(async () => ({ results: [airbus] }))
+      const { client, wrapper } = setup()
+      const hook = await type('air', wrapper)
+      await waitFor(() => expect(hook.result.current.data?.results).toEqual([airbus]))
+      expect(hook.result.current.lookupProblem).toBeUndefined()
+      expect(askedFor()).toEqual(['/v1/financial-markets/ticker/known?symbol=air'])
+      await hook.unmount()
+      client.clear()
+    })
+
+    it('keeps an unknown ticker apart from a connection that was lost', async () => {
+      const { client, wrapper } = setup()
+      answer(async () => ({ results: [] }))
+      const unknown = await type('nopex', wrapper)
+      await waitFor(() => expect(unknown.result.current.lookupProblem).toBe('unknown'))
+
+      answer(() => Promise.reject(new ApiError('network')))
+      const failed = await type('air', wrapper)
+      await waitFor(() => expect(failed.result.current.lookupProblem).toBe('failed'))
+      expect(unknown.result.current.lookupProblem).toBe('unknown')
+      await unknown.unmount()
+      await failed.unmount()
+      client.clear()
+    })
+
+    it('asks nothing for text that is no ticker, or where no typed ticker is wanted', async () => {
+      answer(async () => ({ results: [airbus] }))
+      const { client, wrapper } = setup()
+      const name = await type('air bus', wrapper)
+      expect(name.result.current.lookupProblem).toBe('unknown')
+      const search = await type('air', wrapper, false)
+      expect(search.result.current.data).toBeUndefined()
+      expect(askedFor()).toEqual([])
+      await name.unmount()
+      await search.unmount()
+      client.clear()
+    })
+  })
+
   it('uses the exact read policy (no retry, no focus/reconnect refetch)', async () => {
     mockRead.mockResolvedValue(value)
     const { client, wrapper } = setup()

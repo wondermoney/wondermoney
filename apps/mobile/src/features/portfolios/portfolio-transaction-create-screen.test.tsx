@@ -38,7 +38,7 @@ const choose = async (view: Awaited<ReturnType<typeof renderScreen>>['view'], fi
 
 async function pickAsset(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
   await fireEvent.changeText(view.getByLabelText('Asset'), 'aapl')
-  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ' }))
+  await fireEvent.press(view.getByRole('button', { name: 'Apple Inc., AAPL, NASDAQ, USD' }))
 }
 
 async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>['view']) {
@@ -205,16 +205,17 @@ describe('PortfolioTransactionCreateScreen', () => {
     expect(view.getByText('Enter a valid date (YYYY-MM-DD).')).toBeOnTheScreen()
   })
 
-  it('takes a typed ticker on a server without market data, and says when it is not known there', async () => {
+  it('shows what a typed ticker stands for on a server without market data, and says when it is not known there', async () => {
     const search = mockSearch.getMockImplementation()!
-    mockSearch.mockImplementation(() => ({ isFetching: false, isUnavailable: true }))
+    mockSearch.mockImplementation(() => ({ data: { results: [{ currency: 'EUR', exchange: 'XPAR', financialAssetId: 7, isin: 'NL0000235190', name: 'Airbus SE', symbol: 'AIR.PA', type: 'Stock' }] }, isFetching: false, isUnavailable: true }))
     try {
       const { view } = await renderScreen({ outcome: 'unknown-ticker' })
       expect(view.getByRole('alert')).toHaveTextContent("This server doesn't know this ticker and has no market data to look it up.")
-      await fireEvent.changeText(view.getByLabelText('Asset'), 'vwce.de')
-      expect(view.getByText(/Type the exact ticker instead/)).toBeOnTheScreen()
-      await fireEvent.press(view.getByRole('button', { name: 'Use this ticker, VWCE.DE' }))
-      expect(view.getByRole('button', { name: /^Asset, VWCE\.DE/ })).toBeOnTheScreen()
+      await fireEvent.changeText(view.getByLabelText('Asset'), 'air')
+      expect(view.getByText(/Type the exact ticker, e\.g\. AAPL or VWCE\.DE/)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Airbus SE, AIR.PA, XPAR, EUR' }))
+      expect(view.getByRole('button', { name: /^Asset, AIR\.PA/ })).toBeOnTheScreen()
+      expect(view.getByText('Airbus SE · XPAR · EUR')).toBeOnTheScreen()
     } finally {
       mockSearch.mockImplementation(search)
     }

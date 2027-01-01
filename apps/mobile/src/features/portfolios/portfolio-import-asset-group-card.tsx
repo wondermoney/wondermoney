@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { OptionSheet } from '@/components/ui/sheet'
+import { describeListing, type TickerSearchResultDto } from '@/features/markets/markets-contract'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
 import {
   assetGroupDetails,
   assetGroupTitle,
+  isOtherCode,
   type PortfolioImportAssetChoice,
   type PortfolioImportExistingAsset,
   selectableCandidates,
@@ -24,8 +26,6 @@ export type PortfolioImportAssetGroupCardProps = Readonly<{
   choice: PortfolioImportAssetChoice | null
   onChoose: (choice: PortfolioImportAssetChoice) => void
   onClear: () => void
-  /** The ticker last sent for this group, when the server didn't know it. */
-  unknownTicker?: string
   disabled?: boolean
 }>
 
@@ -34,9 +34,11 @@ export type PortfolioImportAssetGroupCardProps = Readonly<{
  * listings the provider found (pick one with a tap), a ticker search, a holding already in this
  * portfolio, or a skip. The choice is held by the review step and sent with the whole review.
  */
-export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, choice, onChoose, onClear, unknownTicker, disabled = false }: PortfolioImportAssetGroupCardProps) {
+export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, choice, onChoose, onClear, disabled = false }: PortfolioImportAssetGroupCardProps) {
   const { t } = useTranslation()
   const [pickingHolding, setPickingHolding] = useState(false)
+  // The last pick when it is another asset than the file's: it can't be chosen.
+  const [refused, setRefused] = useState<TickerSearchResultDto>()
   const title = assetGroupTitle(group) ?? t('portfolioImport.assetReview.unknownAsset')
   const details = assetGroupDetails(group)
   const candidates = selectableCandidates(group)
@@ -44,7 +46,13 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
     ? t('portfolioImport.assetReview.resolvedSkipped')
     : choice ? t('portfolioImport.assetReview.resolvedAs', { symbol: choice.symbol }) : null
 
-  const isUnknownTicker = choice?.action === 'use_external_symbol' && choice.symbol === unknownTicker
+  const { currency, isin } = group.identity
+  const listing = choice?.action === 'use_external_symbol' ? choice.listing : undefined
+  const pickListing = (result: TickerSearchResultDto) => {
+    const isOtherAsset = isOtherCode(result.isin, isin)
+    setRefused(isOtherAsset ? result : undefined)
+    if (!isOtherAsset) onChoose({ action: 'use_external_symbol', listing: result, symbol: result.symbol })
+  }
 
   return (
     <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.muted }]}>
@@ -58,11 +66,14 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
           <Text accessible accessibilityLabel={resolvedLabel} style={[styles.resolvedText, { color: palette.foreground }]}>
             {resolvedLabel}
           </Text>
-          <PortfolioButton label={t('portfolioImport.assetReview.change')} onPress={onClear} palette={palette} secondary disabled={disabled} />
+          <PortfolioButton label={t('portfolioImport.assetReview.change')} onPress={() => { setRefused(undefined); onClear() }} palette={palette} secondary disabled={disabled} />
         </View>
       ) : null}
-      {isUnknownTicker ? (
-        <Text accessibilityRole="alert" style={[styles.details, { color: palette.destructive }]}>{t('portfolioTickerSearch.unknownTicker')}</Text>
+      {listing && describeListing(listing) ? <Text style={[styles.details, { color: palette.foreground }]}>{describeListing(listing)}</Text> : null}
+      {listing && isOtherCode(listing.currency, currency) ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.details, { color: palette.warningText }]}>
+          {t('portfolioImport.assetReview.otherCurrency', { expected: currency, found: listing.currency, symbol: listing.symbol })}
+        </Text>
       ) : null}
       {resolvedLabel ? null : (
         <View style={styles.body}>
@@ -86,8 +97,13 @@ export function PortfolioImportAssetGroupCard({ group, existingAssets, palette, 
             label={t('portfolioImport.assetReview.searchLabel')}
             palette={palette}
             disabled={disabled}
-            onSelect={(result) => onChoose({ action: 'use_external_symbol', symbol: result.symbol })}
+            onSelect={pickListing}
           />
+          {refused ? (
+            <Text accessibilityRole="alert" style={[styles.details, { color: palette.destructive }]}>
+              {t('portfolioImport.assetReview.otherIsin', { expected: isin, found: refused.isin, symbol: refused.symbol })}
+            </Text>
+          ) : null}
 
           {existingAssets.length > 0 ? (
             <PortfolioButton label={t('portfolioImport.assetReview.chooseHolding')} onPress={() => setPickingHolding(true)} palette={palette} secondary disabled={disabled} />

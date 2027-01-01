@@ -12,7 +12,7 @@ import { rememberImportedData } from '@/lib/rating/rating-record'
 import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { decisionBatches, type PortfolioImportExistingAsset, type UnknownImportTicker } from './portfolio-import-asset-review-view-model'
+import { decisionBatches, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
 import type { PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import {
   columnMappingWriteFromSuggestion,
@@ -60,8 +60,6 @@ export type PortfolioImportPhase =
       unsent?: boolean
       /** The preview the assets on the page were chosen for, when a part of them was saved since. */
       chosenFor?: PortfolioImportPreviewDto
-      /** What the last asset review could not save. */
-      unknownTickers?: readonly UnknownImportTicker[]
     }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
@@ -457,15 +455,12 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
    *
    * A save without an answer may have arrived: the same preview can be checked again. So it can with
    * every decision saved and only the preview unread.
-   *
-   * A server without market data refuses a whole request over one ticker it doesn't know, without
-   * saying which: the tickers are then sent one at a time, so that the known ones are saved.
    */
   const resolveAssetGroups = useCallback(async (decisions: readonly PortfolioImportAssetMappingDecision[]) => {
     const importSessionId = sessionIdRef.current
     if (importSessionId === null || state.phase !== 'review' || decisions.length === 0) return
     const { chosenFor = state.preview, preview: shown } = state
-    const showReview = (preview: PortfolioImportPreviewDto, kept?: Pick<typeof state, 'chosenFor' | 'unknownTickers' | 'unsent'>) => {
+    const showReview = (preview: PortfolioImportPreviewDto, kept?: Pick<typeof state, 'chosenFor' | 'unsent'>) => {
       if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
       setState(TERMINAL_FAILURE_STATUSES.has(preview.status) ? failedImport(preview) : { phase: 'review', preview, ...kept })
     }
@@ -474,32 +469,17 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     setResolvingAssetGroups(true)
     let partSaved = false
     let allSaved = false
-    const unknownTickers: UnknownImportTicker[] = []
-    const save = async (batch: readonly PortfolioImportAssetMappingDecision[]): Promise<void> => {
-      try {
+    try {
+      for (const batch of decisionBatches(decisions)) {
         await runtime.apiClient.write(createConfirmPortfolioImportAssetMappingsEndpoint(importSessionId), {
           body: portfolioImportAssetMappingsWriteSchema.parse({ decisions: batch }),
           commit: () => undefined,
         })
         partSaved = true
-      } catch (error) {
-        const tickers = batch.filter((decision) => decision.action === 'use_external_symbol')
-        if (!(error instanceof ApiError) || error.status !== 501 || tickers.length === 0) throw error
-        if (batch.length === 1) {
-          unknownTickers.push(...tickers.map(({ groupId, symbol }) => ({ groupId, symbol })))
-          return
-        }
-        const others = batch.filter((decision) => decision.action !== 'use_external_symbol')
-        if (others.length > 0) await save(others)
-        for (const ticker of tickers) await save([ticker])
       }
-    }
-    try {
-      for (const batch of decisionBatches(decisions)) await save(batch)
       allSaved = true
-      if (unknownTickers.length > 0) funnelRef.current?.failed({ reason: 'feature_disabled', step: 'review' })
-      else funnelRef.current?.progressed()
-      showReview(await readReview(), unknownTickers.length > 0 ? { unknownTickers } : undefined)
+      funnelRef.current?.progressed()
+      showReview(await readReview())
     } catch (error) {
       recordRequestFailed(funnelRef.current, error, 'review')
       if (allSaved ? keepsLastRead(error) && classifyFailure(error) !== 'cancelled' : mayHaveBeenSaved(error)) { setState({ phase: 'failed', reason: 'preview-recover' }); return }

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
-import { createSearchTickersEndpoint } from './markets-contract'
-import { tickerSearchKey } from './query-keys'
+import { createKnownTickerEndpoint, createSearchTickersEndpoint, TICKER_PATTERN } from './markets-contract'
+import { knownTickerKey, tickerSearchKey } from './query-keys'
 import { useDebouncedValue } from './use-debounced-value'
 
 /**
@@ -23,8 +23,11 @@ export const SEARCH_DEBOUNCE_MS = 300
  * the query entirely so no request fires before the user types anything
  * (the API already handles an empty searchTerm server-side, but skipping
  * the request client-side avoids pointless traffic on every keystroke).
+ *
+ * With `looksUpTyped`, a server without market data is asked which listings of the typed ticker it
+ * has already, so that the person can pick one: a bare ticker is often another company's.
  */
-export function useTickerSearch(searchTerm: string) {
+export function useTickerSearch(searchTerm: string, { looksUpTyped = false }: { looksUpTyped?: boolean } = {}) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useTickerSearch requires an authenticated runtime')
   const term = searchTerm.trim()
@@ -40,26 +43,40 @@ export function useTickerSearch(searchTerm: string) {
     refetchOnWindowFocus: false,
   })
 
-  useEffect(() => {
-    if (query.error === handledError.current) return
-    handledError.current = query.error
-    if (!(query.error instanceof ApiError)) return
-    if (query.error.code === 'mfa-required') blockAccess('mfa-required')
-  }, [blockAccess, query.error])
-
   const error = query.error instanceof ApiError ? query.error : null
   // A 501 is the server saying it has no market data. Kept while the next term is on its way.
   const [isUnavailable, setIsUnavailable] = useState(false)
   const answeredUnavailable = query.isFetching || query.isPending ? isUnavailable : error?.status === 501
   if (answeredUnavailable !== isUnavailable) setIsUnavailable(answeredUnavailable)
+  const looksUp = looksUpTyped && answeredUnavailable && debouncedTerm.length > 0
+  const isTicker = TICKER_PATTERN.test(debouncedTerm)
+  const known = useQuery({
+    queryKey: knownTickerKey(runtime.epochId, debouncedTerm),
+    queryFn: () => runtime.apiClient.read(createKnownTickerEndpoint(debouncedTerm)),
+    enabled: looksUp && isTicker,
+    retry: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+  })
+  const latestError = query.error instanceof ApiError && query.error.code === 'mfa-required' ? query.error : known.error ?? query.error
+  useEffect(() => {
+    if (latestError === handledError.current) return
+    handledError.current = latestError
+    if (!(latestError instanceof ApiError)) return
+    if (latestError.code === 'mfa-required') blockAccess('mfa-required')
+  }, [blockAccess, latestError])
+  const hasLookup = looksUp && isCurrentTerm
+  const isUnknown = hasLookup && (!isTicker || known.data?.results.length === 0)
   const isAccessTransition = error?.code === 'mfa-required'
   const suppressData = !isCurrentTerm || error?.code === 'invalid-response' || isAccessTransition
   return {
     ...query,
-    data: suppressData ? undefined : query.data,
+    data: hasLookup ? known.data : suppressData ? undefined : query.data,
     isAccessTransition,
     /** The server has no market data, so no search finds anything. */
     isUnavailable: answeredUnavailable,
+    /** What the lookup of a typed ticker ended with, when it found no listing. */
+    lookupProblem: isUnknown ? 'unknown' as const : hasLookup && known.isError ? 'failed' as const : undefined,
     isInitialFailure: isCurrentTerm && query.isError && (query.data === undefined || suppressData),
   }
 }

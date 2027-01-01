@@ -600,39 +600,6 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('saves the tickers a server without market data knows, and names the others', async () => {
-    mockWrite
-      .mockResolvedValueOnce(session)
-      .mockResolvedValueOnce(parseTrigger)
-      .mockResolvedValueOnce(suggestion)
-      .mockResolvedValueOnce(confirmMapping)
-    mockUpload.mockResolvedValue(undefined)
-    mockRead.mockResolvedValueOnce(needsMapping).mockResolvedValue(needsReview)
-
-    const { client, wrapper } = setup()
-    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
-    await act(async () => { await hook.result.current.start(file) })
-
-    const saved: number[] = []
-    mockWrite.mockImplementation(async (_endpoint, { body }: { body: { decisions: { groupId: number; symbol?: string }[] } }) => {
-      // One unknown ticker refuses the whole request.
-      if (body.decisions.some(({ symbol }) => symbol === 'NOPE')) throw new ApiError('http', 501)
-      saved.push(...body.decisions.map(({ groupId }) => groupId))
-      return { importSessionId: 1, status: 'needs_asset_review' }
-    })
-    await act(async () => {
-      await hook.result.current.resolveAssetGroups([
-        { action: 'use_external_symbol', groupId: 1, symbol: 'AMD' },
-        { action: 'use_external_symbol', groupId: 2, symbol: 'NOPE' },
-        { action: 'skip_group', groupId: 3 },
-      ])
-    })
-
-    expect(saved).toEqual([3, 1])
-    expect(hook.result.current.state).toEqual({ phase: 'review', preview: needsReview, unknownTickers: [{ groupId: 2, symbol: 'NOPE' }] })
-    await hook.unmount(); client.clear()
-  })
-
   it('never submits an empty decision list and stays a no-op outside the review phase', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })

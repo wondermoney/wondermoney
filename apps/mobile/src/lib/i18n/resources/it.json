@@ -5896,6 +5896,8 @@
       "skip": "Salta questo gruppo",
       "change": "Cambia",
       "resolvedAs": "Abbinato a {{symbol}}",
+      "otherIsin": "{{symbol}} ha l'ISIN {{found}}, ma il file indica {{expected}}. Scegli un altro ticker.",
+      "otherCurrency": "{{symbol}} è quotato in {{found}}, ma il file usa {{expected}}. Controlla che sia la quotazione giusta.",
       "resolvedSkipped": "Saltato: per questo gruppo non verrà importata nessuna transazione",
       "submit": "Conferma gli abbinamenti",
       "submitting": "Conferma in corso…"
@@ -5928,8 +5930,8 @@
     "placeholder": "es. AAPL",
     "searching": "Ricerca in corso…",
     "noResults": "Nessun ticker corrispondente",
-    "unavailable": "Questo server non ha dati di mercato configurati, quindi non è possibile cercare i ticker. Scrivi il ticker esatto, ad es. AAPL.",
-    "useTyped": "Usa questo ticker",
+    "unavailable": "Questo server non ha dati di mercato configurati, quindi non è possibile cercare i ticker. Scrivi il ticker esatto, ad es. AAPL o VWCE.DE, e scegli il tuo dall'elenco.",
+    "lookupFailed": "Impossibile cercare questo ticker. Riprova.",
     "unknownTicker": "Questo server non conosce questo ticker e non ha dati di mercato per cercarlo."
   },
   "portfolioRedemption": {
