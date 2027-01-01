@@ -11897,7 +11897,7 @@ self.__WM_TRANSLATIONS__.es = {
       "heroTitle": "WonderMoney vs Ghostfolio",
       "heroSubtitle": "Ambos son de código abierto, con licencia AGPL, y puedes usar cualquiera como servicio alojado o en tu propio servidor. Ghostfolio sigue inversiones y patrimonio neto, y analiza las inversiones con más detalle. WonderMoney pone la cartera junto a tu presupuesto y tus cuentas bancarias sincronizadas.",
       "rows": {
-        "price": "Gratis en tu propio servidor. En su nube, el plan Basic es gratis; Premium, que allí añade, entre otras cosas, distribución, índices de referencia, la revisión de riesgos, los gráficos de evolución y de dividendos y la calculadora FIRE, cuesta 48 USD al año, y Max, para hasta cinco cuentas de usuario, 149 USD al año. Premium no se renueva solo",
+        "price": "Gratis en tu propio servidor. En su nube, el plan Basic es gratis; Premium, que allí añade, entre otras cosas, el resumen con patrimonio neto, efectivo y pasivos, distribución, índices de referencia, la revisión de riesgos, los gráficos de evolución y de dividendos y la calculadora FIRE, cuesta 48 USD al año, y Max, para hasta cinco cuentas de usuario, 149 USD al año. Premium no se renueva solo",
         "openSource": "Sí, con licencia AGPL-3.0",
         "since": "Código abierto desde 2021, iniciado por un desarrollador; unos 340 colaboradores en GitHub, y versiones nuevas casi todas las semanas",
         "hosting": "En tu propio servidor con Docker Compose, PostgreSQL y Redis, o en su propia nube",

@@ -11895,7 +11895,7 @@
       "heroTitle": "WonderMoney vs. Ghostfolio",
       "heroSubtitle": "Beide sind Open Source unter der AGPL, und beide können Sie als gehosteten Dienst oder auf Ihrem eigenen Server nutzen. Ghostfolio verfolgt Investments und Nettovermögen und betrachtet Investments genauer. WonderMoney zeigt Ihr Portfolio neben Ihrem Budget und Ihren synchronisierten Bankkonten.",
       "rows": {
-        "price": "Kostenlos auf Ihrem eigenen Server. In der eigenen Cloud ist Basic kostenlos; Premium, das dort unter anderem Aufteilung, Benchmarks, die Risikoprüfung, die Verlaufs- und Dividendendiagramme und den FIRE-Rechner ergänzt, kostet 48 USD im Jahr und Max, für bis zu fünf Benutzerkonten, 149 USD im Jahr. Premium verlängert sich nicht von selbst",
+        "price": "Kostenlos auf Ihrem eigenen Server. In der eigenen Cloud ist Basic kostenlos; Premium, das dort unter anderem die Übersicht mit Nettovermögen, Barmitteln und Verbindlichkeiten, Aufteilung, Benchmarks, die Risikoprüfung, die Verlaufs- und Dividendendiagramme und den FIRE-Rechner ergänzt, kostet 48 USD im Jahr und Max, für bis zu fünf Benutzerkonten, 149 USD im Jahr. Premium verlängert sich nicht von selbst",
         "openSource": "Ja, unter der AGPL-3.0",
         "since": "Open Source seit 2021, von einem Entwickler gestartet; rund 340 Mitwirkende auf GitHub und fast jede Woche neue Versionen",
         "hosting": "Auf Ihrem eigenen Server mit Docker Compose, PostgreSQL und Redis oder in der eigenen Cloud von Ghostfolio",

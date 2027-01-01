@@ -11897,7 +11897,7 @@ self.__WM_TRANSLATIONS__.en = {
       "heroTitle": "WonderMoney vs Ghostfolio",
       "heroSubtitle": "Both are open source under the AGPL, and you can use either as a hosted service or on your own server. Ghostfolio follows investments and net worth, and looks at investments in more detail. WonderMoney puts a portfolio next to your budget and synced bank accounts.",
       "rows": {
-        "price": "Free on your own server. In its cloud, Basic is free; Premium, which adds allocations, benchmarks, the risk check, the growth and dividend charts and the FIRE calculator there, among other things, costs US$48 a year, and Max, for up to five user accounts, US$149 a year. Premium doesn't renew by itself",
+        "price": "Free on your own server. In its cloud, Basic is free; Premium, which adds the summary with net worth, cash and liabilities, allocations, benchmarks, the risk check, the growth and dividend charts and the FIRE calculator there, among other things, costs US$48 a year, and Max, for up to five user accounts, US$149 a year. Premium doesn't renew by itself",
         "openSource": "Yes, under the AGPL-3.0",
         "since": "Open source since 2021, started by one developer; about 340 contributors on GitHub, and new versions most weeks",
         "hosting": "On your own server with Docker Compose, PostgreSQL and Redis, or in its own cloud",
