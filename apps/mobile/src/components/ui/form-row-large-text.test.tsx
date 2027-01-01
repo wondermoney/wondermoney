@@ -59,17 +59,17 @@ describe('a field in a form', () => {
     const field = view.getByTestId('field')
     expect(rowOf(field)).toMatchObject({ flexWrap: 'wrap', alignContent: 'center' })
     // Takes the room its text needs, then the rest of the line.
-    expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, textAlign: 'right' })
-    expect(Number(styleOf(field).flexBasis)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', scale))
+    expect(styleOf(field)).toMatchObject({ flexGrow: 1, minWidth: 0, textAlign: 'right' })
+    expect(Number(styleOf(field).width)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', scale))
   })
 
   it('makes room for its placeholder, and for a finger when it has none', async () => {
     mockFontScale = VERY_LARGE
     const hinted = await showField({ placeholder: 'Salary, rent', value: '' })
-    expect(Number(styleOf(hinted.getByTestId('field')).flexBasis)).toBeGreaterThanOrEqual(textWidth('Salary, rent', 'input', VERY_LARGE))
+    expect(Number(styleOf(hinted.getByTestId('field')).width)).toBeGreaterThanOrEqual(textWidth('Salary, rent', 'input', VERY_LARGE))
     await hinted.unmount()
     const empty = await showField({ value: '' })
-    expect(Number(styleOf(empty.getByTestId('field')).flexBasis)).toBeGreaterThanOrEqual(44)
+    expect(Number(styleOf(empty.getByTestId('field')).width)).toBeGreaterThanOrEqual(44)
   })
 
   it('goes below with the view that holds it on Android', async () => {
@@ -78,8 +78,8 @@ describe('a field in a form', () => {
     const view = await showField()
     const slot = view.getByTestId('field-slot')
     expect(rowOf(slot).flexWrap).toBe('wrap')
-    expect(Number(styleOf(slot).flexBasis)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', VERY_LARGE))
-    expect(styleOf(view.getByTestId('field')).flexBasis).toBeUndefined()
+    expect(Number(styleOf(slot).width)).toBeGreaterThanOrEqual(textWidth('1,800.00', 'input', VERY_LARGE))
+    expect(styleOf(view.getByTestId('field')).width).toBeUndefined()
   })
 
   it('takes a password’s eye along', async () => {
@@ -91,10 +91,27 @@ describe('a field in a form', () => {
     expect(both).toContainElement(view.getByTestId('password-visibility-toggle'))
     // The eye's room comes from the row's inset, at the same place as at the normal size.
     expect(rowOf(both).paddingRight).toBe(4)
-    expect(Number(styleOf(both).flexBasis)).toBeGreaterThanOrEqual(textWidth('secret words', 'input', VERY_LARGE) + 44)
+    expect(Number(styleOf(both).width)).toBeGreaterThanOrEqual(textWidth('secret words', 'input', VERY_LARGE) + 44)
   })
 
-  // `flex: 1` lets a view grow, not shrink: without the limit, a long value pushed the field out of the row.
+  // React Native lays a view out with the first `flexBasis` it had. Only a `width` changes as the person types.
+  it.each([
+    ['ios', 'field', false],
+    ['android', 'field-slot', false],
+    ['ios', 'field-secure', true],
+    ['android', 'field-secure', true],
+  ] as const)('asks for more room with each letter, on %s in %s', async (os, testID, secureTextEntry) => {
+    jest.replaceProperty(Platform, 'OS', os)
+    mockFontScale = VERY_LARGE
+    const view = await showField({ value: '', secureTextEntry })
+    const before = styleOf(view.getByTestId(testID))
+    await view.rerender(<FormTextRow label="Name" onChangeText={() => undefined} secureTextEntry={secureTextEntry} testID="field" value="Savings" />)
+    const after = styleOf(view.getByTestId(testID))
+    expect(Number(after.width)).toBeGreaterThan(Number(before.width) + 44)
+    for (const style of [before, after]) expect(style).toMatchObject({ flex: 0, flexGrow: 1, flexBasis: 'auto' })
+  })
+
+  // Without the limit, a long value pushed the field out of the row.
   it.each(['ios', 'android'] as const)('is never wider than the row, whatever is in it, on %s', async (os) => {
     jest.replaceProperty(Platform, 'OS', os)
     mockFontScale = VERY_LARGE
@@ -103,7 +120,7 @@ describe('a field in a form', () => {
       const view = await showField(props)
       const limited = view.getByTestId(props.secureTextEntry ? 'field-secure' : os === 'android' ? 'field-slot' : 'field')
       // On the element that asks for the text's width, and with no margin that would move it out again.
-      expect(Number(styleOf(limited).flexBasis)).toBeGreaterThan(360)
+      expect(Number(styleOf(limited).width)).toBeGreaterThan(360)
       expect(styleOf(limited)).toMatchObject({ maxWidth: '100%' })
       expect(styleOf(limited).marginRight ?? 0).toBe(0)
       await view.unmount()
@@ -115,7 +132,7 @@ describe('a field in a form', () => {
     const field = view.getByTestId('field')
     expect(rowOf(field).flexWrap).toBeUndefined()
     expect(styleOf(field)).toMatchObject({ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'right' })
-    expect(styleOf(field).flexBasis).toBeUndefined()
+    expect(styleOf(field).width).toBeUndefined()
     expect(styleOf(field).maxWidth).toBeUndefined()
   })
 
@@ -123,6 +140,6 @@ describe('a field in a form', () => {
     mockFontScale = VERY_LARGE
     const view = await showField({ multiline: true, value: 'A note' })
     expect(rowOf(view.getByTestId('field')).flexWrap).toBeUndefined()
-    expect(styleOf(view.getByTestId('field')).flexBasis).toBeUndefined()
+    expect(styleOf(view.getByTestId('field')).width).toBeUndefined()
   })
 })

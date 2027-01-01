@@ -194,10 +194,10 @@ export function FormTextRow({
   const largerText = fontScale > 1 && !multiline
   const shown = input.value || (input.placeholder ?? '')
   const withToggle = Boolean(secureTextEntry) && !multiline
-  // What the field needs to show its text. A row without that much room beside the label wraps, and
-  // the field is as wide as the row at most: `flex` alone doesn't let it shrink.
+  // What the field needs to show its text, up to the row's width. A row without that much room beside
+  // the label wraps. Not a `flexBasis`: React Native keeps the first one, so the row wouldn't wrap as the person types.
   const room = largerText
-    ? { maxWidth: '100%' as const, flexBasis: Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0) }
+    ? [styles.whole, { width: Math.max(themeTokens.touchTarget.minimum, Math.ceil(textWidth(shown, 'input', fontScale)) + CARET) + (withToggle ? TOGGLE : 0) }]
     : null
   const drag = useFieldDrag({ enabled: !multiline, focused, masked: Boolean(secureTextEntry && input.value) })
   const field = (
