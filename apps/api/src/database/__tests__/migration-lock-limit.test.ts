@@ -107,6 +107,30 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('a migration whose table anothe
     expect(applied.map(({ name }) => name)).toEqual([CHANGES_BUSY_TABLE.name]);
   });
 
+  it('undoes a migration that could not be recorded', async () => {
+    await migrate([CREATES_A_TABLE], { lockTimeoutMs: 50, pauseMs: 10, tries: 1 });
+    await rows(`alter table mikro_orm_migrations add constraint refuses_record check (name <> '${CHANGES_BUSY_TABLE.name}')`);
+
+    await expect(migrate([CREATES_A_TABLE, CHANGES_BUSY_TABLE], { lockTimeoutMs: 50, pauseMs: 10, tries: 1 })).rejects.toThrow('refuses_record');
+
+    expect(await tableExists('probe_part')).toBe(false);
+  });
+
+  it('records nothing for a migration that fails when it commits', async () => {
+    const failsAtCommit = migration('Migration20990106000000', ['create table probe_part (id int unique deferrable initially deferred)', 'insert into probe_part values (1), (1)']);
+
+    await expect(migrate([CREATES_A_TABLE, failsAtCommit], { lockTimeoutMs: 50, pauseMs: 10, tries: 1 })).rejects.toThrow('probe_part');
+
+    expect(await tableExists('probe_part')).toBe(false);
+    expect(await recorded()).toEqual([CREATES_A_TABLE.name]);
+  });
+
+  it('refuses to run with one transaction around all the migrations', () => {
+    db.orm.config.set('migrations', { ...db.orm.config.get('migrations'), allOrNothing: true });
+
+    expect(() => migratorWithLockLimit(db.em())).toThrow('allOrNothing');
+  });
+
   it('lets a migration that has its lock run for longer than the limit', async () => {
     const slow = migration('Migration20990103000000', ['alter table probe add column note text', 'select pg_sleep(0.5)']);
 

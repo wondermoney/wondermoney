@@ -46,7 +46,9 @@ need only the database settings, not the app's secrets.
 - **Locks.** At API start a migration waits 3 s for a lock, rolls back and tries again, 10 times in
   all (`src/database/migration-lock-limit.ts`), so requests aren't queued behind it for long. One
   that opts out of its transaction (`isTransactional()` false, for `create index concurrently`)
-  gets neither the limit nor a second try.
+  gets neither the limit nor a second try. SQL in a migration never catches `others` or
+  `lock_not_available`: that swallows the timeout, and the migration is recorded with a step
+  missing. A setting of its own uses `set local`, not `set`, which would stay on the connection.
 - **Baseline.** `Migration20261025000000` creates the whole schema; it replaced the original
   chain of 128 migrations. `src/migrate.ts` runs it on an empty database and only *records* it
   on one that ran the whole original chain (the hosted staging and production databases). A

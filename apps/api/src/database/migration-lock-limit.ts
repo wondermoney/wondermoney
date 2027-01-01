@@ -16,8 +16,10 @@ export interface LockLimit {
 
 /**
  * 75 seconds at most for one migration, which leaves the API time to start before the image's
- * health check gives up on it (about two minutes). The wait is longer than Postgres'
- * `deadlock_timeout` (1 s), after which an autovacuum in the way is cancelled.
+ * health check gives up on it (about two minutes). That holds for one blocked migration only: two in
+ * a row, or a second instance that waited for the first, can take about 150 seconds and be marked
+ * unhealthy. The wait is longer than Postgres' `deadlock_timeout` (1 s), after which an autovacuum
+ * in the way is cancelled.
  */
 const START_UP_LIMIT: LockLimit = { lockTimeoutMs: 3000, pauseMs: 5000, tries: 10 };
 
@@ -62,8 +64,14 @@ export async function withLockLimit<T>(em: EntityManager, name: string, run: (tx
  * A migration that opts out of the transaction (`isTransactional()`, for `create index concurrently`)
  * runs as MikroORM runs it, once and with no limit: its statements don't roll back together, and an
  * index build that is cut short leaves an invalid index that a second try trips over.
+ *
+ * It refuses `allOrNothing`, MikroORM's default: one transaction around all the migrations can't be
+ * kept when each has to be rolled back and tried again on its own.
  */
 export function migratorWithLockLimit(em: EntityManager, limit = START_UP_LIMIT): Migrator {
+  if (em.config.get('migrations').allOrNothing) {
+    throw new Error('Each migration runs in a transaction of its own, so `migrations.allOrNothing` must be false in mikro-orm.config.ts.');
+  }
   class LockLimitedRunner extends MigrationRunner {
     override async run(migration: Migration, method: 'down' | 'up', afterRun?: (tx?: Transaction) => Promise<void>) {
       if (!migration.isTransactional()) return super.run(migration, method, afterRun);
