@@ -99,7 +99,7 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
       state={state}
       preview={loanId === null ? undefined : { extra, onPreview: setExtra }}
       tools={loanId !== null && loanQuery.data?.loan.loanKey === loanId ? <LoanHistory
-        key={`${access}:${loanQuery.data.loan.currency.code}`}
+        key={loanQuery.data.loan.currency.code}
         loanId={loanId}
         currency={loanQuery.data.loan.currency.code}
         editable={canWrite && loanQuery.data.loan.status === 'ACTIVE' && !loanQuery.isRefreshFailure}
@@ -115,7 +115,8 @@ function ScopedLoanDetail({ loanId }: { loanId: number | null }) {
       reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
       onReopen={canWrite ? async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) } : undefined}
       onRetryProjection={async () => { await projectionQuery.refetch() }}
-      repaymentWorkflow={!canWrite ? undefined : {
+      // What was typed there stays, whoever may change the loan now: the refused save says why.
+      repaymentWorkflow={!canWrite && !repaymentDirty ? undefined : {
         candidates,
         pending: repaymentPending || loanPending,
         refreshing: repaymentsOutOfDate,

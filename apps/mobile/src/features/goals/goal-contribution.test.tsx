@@ -19,6 +19,7 @@ const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockSave = jest.fn()
 let mockHidden = false
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useIsFocused: () => mockFocused, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async () => null,

@@ -259,14 +259,17 @@ describe('portfolio activity and analytics presentation', () => {
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith({ portfolioId: 9, transactionId: 41 }, { ...amounts, unitPrice: '9' }))
     })
 
-    it('closes an open form when the person can no longer edit', async () => {
+    it('keeps an open form when the person can no longer edit, and offers no new one', async () => {
       const screenFor = (onEdit?: jest.Mock) => <PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} onEditTransaction={onEdit} />
       const i18n = await initMobileI18n('en')
       const view = await render(<I18nextProvider i18n={i18n}>{screenFor(jest.fn())}</I18nextProvider>)
       await openRowMenu(view, 'Edit')
       expect(view.getByLabelText('Quantity')).toBeOnTheScreen()
       await view.rerender(<I18nextProvider i18n={i18n}>{screenFor()}</I18nextProvider>)
+      expect(view.getByLabelText('Quantity')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
       expect(view.queryByLabelText('Quantity')).not.toBeOnTheScreen()
+      expect(view.queryByRole('button', { name: /^Actions for/ })).not.toBeOnTheScreen()
     })
 
     it('never offers editing on a read-only stock split', async () => {

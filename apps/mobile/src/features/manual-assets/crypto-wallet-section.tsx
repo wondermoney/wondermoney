@@ -333,7 +333,7 @@ function LabelSheet({ address, pending, onClose, onSave }: { address: CryptoWall
  * with a confirmation first. Kind, value and valuations are not editable on a wallet: the sync
  * values it.
  */
-export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAssetDto, 'name' | 'notes' | 'isPrivate' | 'isOwner' | 'archived'>; actions: CryptoWalletActions }) {
+export function CryptoWalletManage({ asset, actions, readOnly = false }: { readOnly?: boolean; asset: Pick<ManualAssetDto, 'name' | 'notes' | 'isPrivate' | 'isOwner' | 'archived'>; actions: CryptoWalletActions }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState<string | null>(null)
@@ -380,13 +380,16 @@ export function CryptoWalletManage({ asset, actions }: { asset: Pick<ManualAsset
     if (!confirmed) return
     setFailure(await actions.onDeleteWallet())
   }
+  if (readOnly && !editing && !failure) return null
   return (
     <View style={styles.manage} testID="wallet-manage">
-      <View style={styles.actions}>
-        <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => { setFailure(null); setEditing(true) }} variant="outline" />
-        <Button disabled={actions.pending} icon="archive" label={asset.archived ? t('manualAssetDetail.manage.unarchive') : t('manualAssetDetail.manage.archive')} loading={archiving} onPress={archive} variant="outline" />
-        <Button disabled={actions.pending} icon="trash" label={t('cryptoWallet.manage.remove')} onPress={remove} variant="outline" />
-      </View>
+      {readOnly ? null : (
+        <View style={styles.actions}>
+          <Button disabled={actions.pending} icon="pencil" label={t('cryptoWallet.manage.edit')} onPress={() => { setFailure(null); setEditing(true) }} variant="outline" />
+          <Button disabled={actions.pending} icon="archive" label={asset.archived ? t('manualAssetDetail.manage.unarchive') : t('manualAssetDetail.manage.archive')} loading={archiving} onPress={archive} variant="outline" />
+          <Button disabled={actions.pending} icon="trash" label={t('cryptoWallet.manage.remove')} onPress={remove} variant="outline" />
+        </View>
+      )}
       {failure && !editing ? <Notice key={turn} scrollIntoView message={t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-manage-failure" /> : null}
       <Sheet
         closeLabel={t('common.close')}

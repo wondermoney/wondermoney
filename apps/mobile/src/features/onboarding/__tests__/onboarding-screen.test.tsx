@@ -15,7 +15,7 @@ jest.mock('@/features/example-data/example-data-option', () => {
 
 let mockReadOnly = false
 let mockCredential = 'credential-required'
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: mockReadOnly }) }))
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockReadOnly ? 'refused' : 'allowed', demo: false, refetch: jest.fn() }) }))
 jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => ({ status: mockCredential }) }))
 
 const newUserView: OnboardingJourneyView = {

@@ -106,6 +106,21 @@ it('keeps an open category editor and its amount when a background refresh fails
   expect(amount().props.value).toBe('137')
 })
 
+it.each([
+  ['Edit Rent budget', 'budgetCategory.amount'],
+  ['Move money', 'budgetMove.amount'],
+] as const)('keeps the typed amount in %s when a refresh makes the editor a viewer', async (entry, field) => {
+  const { i18n, view, refresh } = await setup()
+  await menu(view, field === 'budgetMove.amount' ? i18n.t('budgetMove.title') : entry)
+  const amount = () => view.getByLabelText(i18n.t(field))
+  await fireEvent.changeText(amount(), '15')
+  mockState.role = 'viewer'
+  await refresh()
+  expect(amount().props.value).toBe('15')
+  expect(view.queryByRole('button', { name: 'Actions for Rent' })).toBeNull()
+  expect(mockMutate).not.toHaveBeenCalled()
+})
+
 const plannedMonth = (rent: number, lunch: number) => {
   const { data } = month()
   const [parent, ...lines] = data.budget.categories

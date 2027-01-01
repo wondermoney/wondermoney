@@ -81,7 +81,7 @@ export function BudgetMonthRoute() {
     state={state}
     pushOffer={(
       <FirstBudgetPushOffer budgetId={budgetId ?? undefined}>
-        {canWrite && budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
+        {budgetId !== null && year !== null && month !== null && (state.status === 'loaded' || state.status === 'refresh-error') ? (
           <FirstBudgetReview
             budget={state.budget}
             suggestions={suggestions}
@@ -109,7 +109,8 @@ export function BudgetMonthRoute() {
     onOpenGoals={() => router.push('/goals')}
     suggestions={suggestions}
     categoryPending={anyCategoryMutationPending}
-    onSaveCategory={canWrite ? saveCategory : undefined}
+    categoriesReadOnly={!canWrite}
+    onSaveCategory={saveCategory}
     overrunReview={reviewBudget && !query.isRefreshing ? (
         <BudgetOverrunReview budget={reviewBudget} pending={anyCategoryMutationPending} suggestions={suggestions} onSave={saveCategory} />
       ) : null}

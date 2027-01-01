@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useFormWriteAccess } from '@/features/household/use-form-write-access'
 import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { keepsLastRead } from '@/lib/api/errors'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
@@ -19,7 +20,8 @@ export function BudgetAccountsRoute() {
   const linked = useBudgetAccounts(budgetId)
   const detail = useBudgetDetail(budgetId)
   const accounts = useAccounts()
-  const { access, refetch: refetchRole } = useHouseholdWriteAccess()
+  const { refetch: refetchRole } = useHouseholdWriteAccess()
+  const access = useFormWriteAccess()
   const mutation = useBudgetAccountsMutation()
   const [failure, setFailure] = useState<BudgetAccountsWriteFailure | null>(null)
   const router = useRouter()

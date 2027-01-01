@@ -256,10 +256,14 @@ describe('RecurringScreen', () => {
     const changes = { name: /Confirm|Not recurring|not recurring|Restore|Edit|Scan|Detect/ }
     const view = await render(screen(false))
     expect(view.getAllByRole('button', changes)).not.toHaveLength(0)
-    // The editor closes when the household stops taking this person's changes.
+    // An editor that is open stays with what was typed; the refused save says why.
     await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Choir')
     await view.rerender(screen(true))
+    expect(view.getByLabelText('Display name').props.value).toBe('Choir')
+    await fireEvent.changeText(view.getByLabelText('Display name'), 'Music service')
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
     expect(view.queryByLabelText('Display name')).toBeNull()
     expect(view.getAllByText('Music service')).not.toHaveLength(0)
     expect(view.queryAllByRole('button', changes)).toHaveLength(0)
@@ -286,11 +290,13 @@ describe('RecurringScreen', () => {
     expect(view.getByRole('button', { name: 'Confirm Gym' })).toBeEnabled()
     expect(view.getAllByTestId('recurring-edit')).toHaveLength(2)
     expect(view.getByRole('button', { name: 'Scan again' })).toBeEnabled()
-    // An open editor closes when the account becomes view only.
+    // An open editor stays when the account becomes view only, and no other opens.
     await fireEvent.press(view.getAllByTestId('recurring-edit')[0]!)
     expect(view.getByLabelText('Display name')).toBeOnTheScreen()
     await view.rerender(screen([2, 3]))
-    expect(view.queryByLabelText('Display name')).toBeNull()
+    expect(view.getByLabelText('Display name')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+    expect(view.getAllByTestId('recurring-edit')).toHaveLength(1)
   })
   it('disables known demo writes and exposes a non-color explanation', async () => {
     const i18n = await initMobileI18n('en')

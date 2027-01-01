@@ -260,7 +260,8 @@ function LoadedGoalDetail({ state, locale, onDirtyChange, onBack, onRefresh, onR
         </View>
       </FormScrollView>
 
-      {goal.editable ? (
+      {/* One that is open stays, whoever may change the goal now: the refused save says why. */}
+      {goal.editable || sheet !== null ? (
         <>
           <Sheet closeLabel={t('common.cancel')} visible={sheet === 'assign' || sheet === 'move-out'} onClose={() => void closeReserve()} title={t(sheet === 'move-out' ? 'goalDetail.moveOutTitle' : 'goalDetail.assignTitle')}>
             {sheet === 'assign' || sheet === 'move-out' ? (

@@ -7,8 +7,6 @@ import { useColorScheme } from 'react-native'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
-import { useIsDemoAccount } from '@/features/navigation/demo-banner'
 import { useDiscardGuard } from '@/lib/navigation/discard-guard'
 import { DROP_WHEN_REFUSED } from '@/lib/query/query-client'
 import { themeTokens } from '@/theme/tokens'
@@ -24,8 +22,6 @@ import { useBudgetInventory } from './use-budget-inventory'
 export function BudgetCreateRoute() {
   const mutation = useCreateBudget()
   const inventory = useBudgetInventory()
-  const { readOnly } = useHouseholdMembers()
-  const demo = useIsDemoAccount()
   // The API gives a new budget its creator's own currency, which the accounts answer names.
   const currency = viewerCurrencyCode(useAccounts().data)
   const { runtime } = useProductRuntime()
@@ -85,7 +81,6 @@ export function BudgetCreateRoute() {
       await checkBudgets()
     }
   }
-  if (readOnly || demo) return <BudgetFailure title={t('budgetCreate.title')} message={t(demo ? 'budgetCreate.failures.demo' : 'budgetCreate.failures.read-only')} onBack={() => router.replace('/budgets')} palette={palette} />
   if (inventory.isLoading) return <BudgetLoading label={t('budgetCreate.inventoryLoading')} palette={palette} />
   if (!inventory.data && inventory.isError) return <BudgetFailure title={t('budgetCreate.inventoryErrorTitle')} message={t('budgetCreate.inventoryErrorMessage')} onRetry={async () => { await inventory.refetch() }} onBack={() => router.replace('/budgets')} palette={palette} />
   return <BudgetCreateScreen currency={currency} draft={resumed?.draft} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onDirtyChange={guard.setDirty} onBack={() => void guard.leave(() => router.replace('/budgets'))} onSubmit={submit} onCheckAgain={checkBudgets} onCreateAnother={() => { mutation.createAnother(); submissionGate.current = false; setFailure(null); setCandidates(null) }} />

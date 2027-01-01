@@ -9,8 +9,7 @@ import { FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
-import { useIsDemoAccount } from '@/features/navigation/demo-banner'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatNumber } from '@/lib/formatters/number-format'
@@ -49,11 +48,9 @@ type Review = { budget: BudgetViewModel; offers: ReturnType<typeof offersFor> }
 
 export function FirstBudgetReview({ budget, suggestions, onRetry, onRefresh, onSave }: Props) {
   const { t } = useTranslation()
-  const { readOnly } = useHouseholdMembers()
-  const demo = useIsDemoAccount()
+  const { access } = useHouseholdWriteAccess()
   const [review, setReview] = useState<Review | null>(null)
   const [completed, setCompleted] = useState(false)
-  if (readOnly || demo) return null
   if (completed) return <Text accessibilityLiveRegion="polite">{t('budgetSuggestions.applied')}</Text>
   // A refresh during a partial save must not reset the draft or its original total.
   if (review)
@@ -66,6 +63,8 @@ export function FirstBudgetReview({ budget, suggestions, onRetry, onRefresh, onS
         onComplete={() => setCompleted(true)}
       />
     )
+  // Below a review that is already open, which a changed role doesn't close.
+  if (access !== 'allowed') return null
   if (onRetry)
     return (
       <View style={styles.group}>

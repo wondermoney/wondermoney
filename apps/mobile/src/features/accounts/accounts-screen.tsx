@@ -16,6 +16,7 @@ import { List, ListRow } from '@/components/ui/list-row'
 import { attributionMark, attributionName, NO_HOUSEHOLD_MEMBERS, type HouseholdMembersModel, type MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 import { MemberBadge } from '@/features/household/member-badge'
+import type { HouseholdWriteAccess } from '@/features/household/use-write-access'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewCard } from '@/components/ui/preview-card'
@@ -108,7 +109,8 @@ export type AccountsScreenProps = {
   /** Saves this member's account order. Absent, the reorder control is hidden. */
   onReorderAccounts?: (accountIds: number[]) => void | Promise<void>
   /** The household; with more than one member each account row says whose it is (or Shared). */
-  members?: HouseholdMembersModel & { roleKnown?: boolean }
+  members?: HouseholdMembersModel
+  writeAccess?: HouseholdWriteAccess
   /** Whose spending the categories show; the rest of the screen is the household's. */
   memberFilter?: Readonly<{ value: MemberFilter; onChange: (value: MemberFilter) => void }>
   /** The day the current month is drawn against. */
@@ -149,6 +151,7 @@ export function AccountsScreen({
   onImportTransactions,
   onReorderAccounts,
   members = NO_HOUSEHOLD_MEMBERS,
+  writeAccess = 'allowed',
   memberFilter,
   today = new Date(),
 }: AccountsScreenProps) {
@@ -193,9 +196,9 @@ export function AccountsScreen({
 
   const { accounts, insights } = state.data
   const hasAccounts = accounts.length > 0
-  // Creating an account depends on the household role. Transactions also
+  // Creating an account depends on the household's write rule. Transactions also
   // require an existing account the member can change.
-  const canAddAccount = members.roleKnown !== false && !members.readOnly
+  const canAddAccount = writeAccess === 'allowed'
   const hasWritableAccounts = canAddAccount && accounts.some(canWriteAccount)
   // The total is in the currency the accounts response names (the viewer's own); an older API
   // that names none gets the plain figure, never the first account's currency, which may be a
@@ -301,9 +304,9 @@ export function AccountsScreen({
                 ...(onImportTransactions ? [{ key: 'import', icon: 'file-text' as const, label: t('home.noAccounts.import'), hint: t('home.noAccounts.importHint'), onPress: onImportTransactions }] : []),
               ]} /> : null}
               <EmptyState
-                message={members.readOnly ? t('household.guide.viewer') : undefined}
+                message={writeAccess === 'refused' ? t('household.guide.viewer') : undefined}
                 preview={<AccountPreview currency={currency ?? 'EUR'} locale={locale} />}
-                title={members.readOnly ? t('household.guide.empty') : t('accounts.empty')}
+                title={writeAccess === 'refused' ? t('household.guide.empty') : t('accounts.empty')}
               />
             </View>
           </ScrollView>

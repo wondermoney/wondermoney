@@ -1,5 +1,5 @@
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useHouseholdWriteAccess } from '@/features/household/use-write-access'
 import { ApiError } from '@/lib/api/errors'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
@@ -13,8 +13,8 @@ import { useLostGoal } from './use-create-goal'
 
 export function GoalsRoute() {
   // Archived ones too: the page's filters show them without another request.
-  const { roleKnown, readOnly, refetch: refetchRole } = useHouseholdMembers()
-  const canWrite = roleKnown && !readOnly
+  const { access, refetch: refetchRole } = useHouseholdWriteAccess()
+  const canWrite = access === 'allowed'
   const query = useGoals(true)
   const goalMutation = useGoalMutations()
   const lost = useLostGoal()

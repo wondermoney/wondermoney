@@ -41,12 +41,11 @@ export type HouseholdMembersModel = Readonly<{
   /** More than one member: the only case any member surface shows. */
   multiMember: boolean
   viewerAppuserKey: number | null
+  /** For managing people and for prompts. Whether a change is offered is `useHouseholdWriteAccess`'s to say. */
   viewerRole: HouseholdRoleValue | null
-  /** A household viewer reads only; they are offered no "Spent by" change. */
-  readOnly: boolean
 }>
 
-export const NO_HOUSEHOLD_MEMBERS: HouseholdMembersModel = { members: [], multiMember: false, viewerAppuserKey: null, viewerRole: null, readOnly: false }
+export const NO_HOUSEHOLD_MEMBERS: HouseholdMembersModel = { members: [], multiMember: false, viewerAppuserKey: null, viewerRole: null }
 
 const optionOf = (member: Pick<HouseholdMemberDto, 'appuserKey' | 'firstName' | 'emailAddress'>): HouseholdMemberOption => ({
   appuserKey: member.appuserKey,
@@ -63,7 +62,6 @@ export function householdMembersModel(household: HouseholdResponseDto | undefine
     multiMember: household.members.length > 1,
     viewerAppuserKey: household.viewerAppuserKey,
     viewerRole: viewer?.role ?? null,
-    readOnly: viewer?.role === 'viewer',
   }
 }
 

@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text as UiText } from '@/components/ui/text'
+import { useStaysAllowed } from '@/features/household/use-form-write-access'
 import { useUnansweredFields } from '@/lib/api/use-unanswered-fields'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
@@ -166,8 +167,9 @@ export function AccountEditScreen(props: Props) {
 function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveAccount, onSaveCreditCard, onSaved, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, ownership = { status: 'hidden' }, onSaveOwnership, onRetryOwnership, ownershipPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
   const { i18n, t } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  // A member who can only view the account sees its sharing and nothing to change on it.
-  const readOnly = !canWriteAccount(model)
+  // A member who can only view the account sees its sharing and nothing to change on it. One who could
+  // change it when the form opened keeps what they typed: the refused save says why.
+  const readOnly = !useStaysAllowed(canWriteAccount(model))
   // An older API has no per-member sharing: the owner's private switch is saved with the name.
   const legacyPrivacy = sharing.status === 'unsupported'
   const shares = sharing.status === 'loaded' ? sharing.shares : null

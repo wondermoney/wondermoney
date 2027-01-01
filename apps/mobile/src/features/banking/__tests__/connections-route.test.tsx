@@ -65,7 +65,8 @@ jest.mock('../use-bank-connections', () => ({
     isRefreshing: false,
   }),
 }))
-jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
+let mockAccess = 'allowed'
+jest.mock('@/features/household/use-write-access', () => ({ useHouseholdWriteAccess: () => ({ access: mockAccess, demo: false, refetch: jest.fn() }) }))
 const mockDecideMutate = jest.fn()
 const mockRefetchOffers = jest.fn()
 jest.mock('../use-existing-account-offers', () => ({
