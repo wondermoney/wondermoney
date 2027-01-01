@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { useRefusal } from '@/components/ui/scroll-into-view'
 import { Text as UiText } from '@/components/ui/text'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { useUnansweredFields } from '@/lib/api/use-unanswered-fields'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { confirmAlert, useAndroidBack, useReportDirty } from '@/lib/navigation/discard-guard'
@@ -59,6 +60,8 @@ export type AccountEditViewState =
   | { status: 'loading' | 'access-transition' }
   | { status: 'error' | 'invalid-response' | 'not-found' | 'invalid-id' }
   | { status: 'loaded' | 'refresh-error'; model: AccountEditModel; refreshing?: boolean }
+
+const accessRank: Readonly<Record<ShareChoice, number>> = { hidden: 0, read: 1, write: 2 }
 
 type Props = Readonly<{
   state: AccountEditViewState
@@ -169,10 +172,20 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
   const choices: ShareChoices = { ...initialChoices, ...shareOverrides }
   const privateToggle = privateOverride ?? shares?.isPrivate ?? false
   const sharingEditable = Boolean(shares?.canManage && onSaveSharing)
-  // The sharing as it was before a save without an answer, whatever is read again after it.
-  const [sharesBefore, setSharesBefore] = useState(shares)
-  const knownShares = unanswered.has('sharing') ? sharesBefore : shares
-  const staysPrivate = Boolean(shares && knownShares?.isPrivate && !shareChoicesDiffer(shares, initialShareChoices(knownShares), choices))
+  // The list as it was before this screen changed the sharing, whatever is read again after it.
+  const [sharesBefore, setSharesBefore] = useState<typeof shares>(null)
+  const knownShares = sharesBefore ?? shares
+  const knownChoices = knownShares ? initialShareChoices(knownShares) : {}
+  // A private account is shared with the household only when this person raised someone's access,
+  // never because someone else did or a member left.
+  const raisedAccess = shares?.members.some(({ appuserKey }) => accessRank[shareOverrides[appuserKey] ?? 'hidden'] > accessRank[knownChoices[appuserKey] ?? 'hidden'])
+  const staysPrivate = Boolean(knownShares?.isPrivate && !raisedAccess)
+  // With no save of it open, what is back as the list has it is no change, whatever the list says later.
+  const changeShare = (appuserKey: number, choice: ShareChoice) => setShareOverrides((current) => {
+    const others = Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== appuserKey))
+    return choice === initialChoices[appuserKey] && !unanswered.has('sharing') ? others : { ...others, [appuserKey]: choice }
+  })
+  const changePrivate = (value: boolean) => setPrivateOverride(value === shares?.isPrivate && !unanswered.has('sharing') ? null : value)
   const sharingChanges = shares && sharingEditable && (shareChoicesDiffer(shares, initialChoices, choices) || privateToggle !== shares.isPrivate || unanswered.has('sharing'))
     ? buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate)
     : null
@@ -224,20 +237,31 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
     if (cardChanges && !creditCardWriteSchema.safeParse(cardChanges).success) { setFailure('invalid'); return }
     setFailure(null)
     setSharingFailure(null)
+    const saveCard = async () => {
+      if (!cardChanges) return
+      const cycleChanged = savedCard?.statementCloseDay !== cardChanges.statementCloseDay
+        || savedCard.paymentDueDay !== cardChanges.paymentDueDay
+      await unanswered.watch(['creditCard'], () => onSaveCreditCard(cardChanges, cycleChanged))
+      setSaved((current) => ({
+        ...current,
+        creditCard: {
+          statementCloseDay: cardChanges.statementCloseDay,
+          paymentDueDay: cardChanges.paymentDueDay,
+          creditLimit: cardChanges.creditLimit ?? null,
+          minimumPaymentPercent: cardChanges.minimumPaymentPercent ?? null,
+        },
+      }))
+    }
+    // A card whose last save got no answer may keep failing: the rest is still saved, and it is told
+    // at the end. It goes first all the same, as the sharing can take away the right to change it.
+    const cardMayFail = unanswered.has('creditCard')
+    let cardFailure: AccountWriteFailure | null = null
     try {
-      if (cardChanges) {
-        const cycleChanged = savedCard?.statementCloseDay !== cardChanges.statementCloseDay
-          || savedCard.paymentDueDay !== cardChanges.paymentDueDay
-        await unanswered.watch(['creditCard'], () => onSaveCreditCard(cardChanges, cycleChanged))
-        setSaved((current) => ({
-          ...current,
-          creditCard: {
-            statementCloseDay: cardChanges.statementCloseDay,
-            paymentDueDay: cardChanges.paymentDueDay,
-            creditLimit: cardChanges.creditLimit ?? null,
-            minimumPaymentPercent: cardChanges.minimumPaymentPercent ?? null,
-          },
-        }))
+      try {
+        await saveCard()
+      } catch (error) {
+        if (!cardMayFail) throw error
+        cardFailure = classifyAccountWriteFailure(error)
       }
       if (changes) {
         await unanswered.watch(Object.keys(changes) as (keyof AccountUpdateWrite)[], () => onSaveAccount(changes))
@@ -253,23 +277,28 @@ function AccountEditForm({ model, stale, onDirtyChange, onBack, onRetry, onSaveA
       return
     }
     if (sharingChanges && onSaveSharing) {
-      if (!unanswered.has('sharing')) setSharesBefore(shares)
       try {
         await unanswered.watch(['sharing'], () => onSaveSharing(sharingChanges))
+        setSharesBefore(knownShares)
+        // Stored, and the list shows it: sent again it would undo what someone else changes next.
+        setShareOverrides({})
+        setPrivateOverride(null)
       } catch (error) {
+        if (mayHaveBeenSaved(error)) setSharesBefore(knownShares)
         setSharingFailure(classifyAccountSharingFailure(error))
         return
       }
     }
-    onSaved()
+    if (cardFailure) setFailure(cardFailure)
+    else onSaved()
   }
 
   const sharingSection = shares ? (
     <AccountSharingSection
       choices={choices}
       disabled={locked || !sharingEditable}
-      onChange={(appuserKey: number, choice: ShareChoice) => setShareOverrides((current) => ({ ...current, [appuserKey]: choice }))}
-      onPrivateToggle={setPrivateOverride}
+      onChange={changeShare}
+      onPrivateToggle={changePrivate}
       privateToggle={privateToggle}
       sharedWithHousehold={!buildAccountSharesWrite(shares, choices, privateToggle, staysPrivate).isPrivate}
       shares={shares}
