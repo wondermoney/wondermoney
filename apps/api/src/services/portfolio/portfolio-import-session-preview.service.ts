@@ -11,7 +11,7 @@ import { type PortfolioImportSession, PortfolioImportSessionStatus, PortfolioImp
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from './portfolio-csv-column-mapping.schema';
 import { NON_TRADE_ROW_KINDS, type NonTradeRowKind } from './portfolio-csv-column-mapping.utils';
-import { ASSET_FAILURE, MAINTENANCE_FAILURE, portfolioRowFailure, ROW_FAILURE, STORAGE_FAILURE, uploadFailure, WORKER_FAILURE } from './portfolio-import-failures';
+import { ASSET_FAILURE, MAINTENANCE_FAILURE, PARTLY_IMPORTED, portfolioRowFailure, ROW_FAILURE, STORAGE_FAILURE, uploadFailure, WORKER_FAILURE } from './portfolio-import-failures';
 import { type TerminalKind, toTerminalKind } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
 
@@ -352,9 +352,13 @@ function getFailureReason(summary: Record<string, unknown> | undefined): string 
   // Old workers stored exception text here. The field itself identifies the failed step.
   if (summary['importWorkerError'] || summary['parseWorkerError']) return WORKER_FAILURE;
   if (summary['importMaintenanceError']) return MAINTENANCE_FAILURE;
+  // What follows is from before the rows were written.
+  if (summary['terminalKind'] === 'partial_success') return PARTLY_IMPORTED;
   if (summary['assetResolutionError']) return ASSET_FAILURE;
   if (summary['columnMappingWarning']) return AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING;
   if (summary['errorCode'] === 'EMPTY_CSV') return 'The file has no rows to import';
+  // A file that did not fit the app's own columns keeps its `parserError` once they are mapped: by then it was read.
+  if (typeof summary['readyRows'] === 'number') return undefined;
   if (summary['parserError'] || summary['errorCode']) return uploadFailure(summary['errorCode']) ?? 'The file could not be read';
   return undefined;
 }
