@@ -10,6 +10,7 @@ import {
   DISMISSAL_EXAMPLE,
   computeDismissalCompensation,
 } from "@/lib/calculators/dismissalCompensation";
+import { IAS_2026_CENTS, IAS_2027_CENTS } from "@/lib/calculators/data/ias";
 import { RMMG_2026_CENTS, RMMG_2027_CENTS } from "@/lib/calculators/data/minimumWage";
 import {
   MIN_DAILY_CENTS,
@@ -19,11 +20,10 @@ import {
   floorDailyCents,
 } from "@/lib/calculators/sickPay";
 import {
-  IAS_2026_CENTS,
   MAX_IAS_HUNDREDTHS,
-  RMMG_2026_CENTS as UNEMPLOYMENT_RMMG_CENTS,
   UNEMPLOYMENT_EXAMPLE,
   computeUnemploymentBenefit,
+  iasLimitCents,
 } from "@/lib/calculators/unemploymentBenefit";
 import { formatMoney, formatNumber, formatPercent, numberFormatter } from "@/lib/numberFormat";
 import type { Lang } from "@/lib/routes";
@@ -82,6 +82,7 @@ export function buildUnemploymentGuide(locale: Lang): BenefitGuideContent {
     months: String(UNEMPLOYMENT_EXAMPLE.contributionMonths),
     years: String(UNEMPLOYMENT_EXAMPLE.years20),
     reference: money(result.referenceDailyCents),
+    calculated: money(result.calculatedMonthlyCents),
     monthly: money(result.monthlyCents),
     daily: money(result.dailyCents),
     base: String(result.duration.baseDays),
@@ -92,9 +93,12 @@ export function buildUnemploymentGuide(locale: Lang): BenefitGuideContent {
     drop: money(result.monthlyDropCents),
   };
   const limitValues = {
-    max: money(Math.round((IAS_2026_CENTS * MAX_IAS_HUNDREDTHS) / 100)),
-    ias: money(IAS_2026_CENTS),
-    rmmg: money(UNEMPLOYMENT_RMMG_CENTS),
+    max: money(iasLimitCents(2027, MAX_IAS_HUNDREDTHS)),
+    ias: money(IAS_2027_CENTS),
+    rmmg: money(RMMG_2027_CENTS),
+    max2026: money(iasLimitCents(2026, MAX_IAS_HUNDREDTHS)),
+    ias2026: money(IAS_2026_CENTS),
+    rmmg2026: money(RMMG_2026_CENTS),
   };
 
   const figures: GuideFigure[] = [

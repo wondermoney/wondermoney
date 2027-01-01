@@ -7,6 +7,8 @@ import GuideFigures from "./GuideFigures.astro";
 import GuideFormula from "./GuideFormula.astro";
 import GuideTermList from "./GuideTermList.astro";
 import { buildUnemploymentGuide } from "./benefitGuides";
+import { IAS_SOURCES } from "@/lib/calculators/data/ias";
+import { RMMG_2027_URL } from "@/lib/calculators/data/minimumWage";
 import type { Lang } from "@/lib/routes";
 import { getTranslations } from "@/lib/translations";
 
@@ -20,8 +22,10 @@ const k = (key: string) => `tools.unemploymentBenefit.guide.${key}`;
 const guide = buildUnemploymentGuide(locale);
 const sources = [
   ["sourceGuide", "https://www.seg-social.pt/subsidio-de-desemprego"],
-  ["sourceLaw", "https://diariodarepublica.pt/dr/detalhe/decreto-lei/220-2006-546202"],
+  ["sourceLaw", "https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2006-34533075"],
   ["sourceIncrease", "https://diariodarepublica.pt/dr/detalhe/decreto-lei/119-2021-175983734"],
+  ["sourceIas", IAS_SOURCES[2027].url],
+  ["sourceMinimumWage", RMMG_2027_URL],
 ] as const;
 ---
 

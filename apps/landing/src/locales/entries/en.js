@@ -4369,13 +4369,14 @@ self.__WM_TRANSLATIONS__.en = {
       "nextStepCta": "Use the net estimate in a monthly plan"
     },
     "unemploymentBenefit": {
-      "title": "Portugal unemployment benefit calculator 2026",
+      "title": "Portugal unemployment benefit calculator 2027",
       "shortName": "Unemployment benefit",
-      "subtitle": "Estimate the monthly subsídio de desemprego, how long it lasts and the total, with the 2026 limits.",
+      "subtitle": "Estimate the monthly subsídio de desemprego, how long it lasts and the total, with the 2026 and 2027 limits.",
       "description": "Estimate your unemployment benefit in Portugal: monthly amount, duration and total.",
-      "pageTitle": "Unemployment benefit calculator Portugal 2026",
-      "pageDescription": "Estimate unemployment benefit in Portugal: 65% of your reference pay, the 2026 IAS limits, the duration by age and contributions, and a reduced-income figure.",
+      "pageTitle": "Unemployment benefit calculator Portugal 2027",
+      "pageDescription": "Estimate unemployment benefit in Portugal: 65% of your reference pay, the 2026 and 2027 IAS limits, the duration by age and contributions, and the income drop.",
       "fields": {
+        "year": "Year the benefit is paid",
         "grossMonthly": "Gross monthly salary",
         "allowances": "Allowances",
         "age": "Age when you became unemployed",
@@ -4395,6 +4396,7 @@ self.__WM_TRANSLATIONS__.en = {
         "singleParent": "I am the only parent in the household"
       },
       "help": {
+        "year": "The limits follow the IAS of the year each month is paid, even if the benefit started the year before.",
         "gross": "The base salary in the last months, before Social Security and IRS. The 12 months counted include the holiday and Christmas allowances.",
         "allowances": "With 14 payments the calculator counts 14 times your salary; in twelfths it counts 12 times, because the allowances are already inside.",
         "age": "Your age on the day you became unemployed.",
@@ -4424,10 +4426,10 @@ self.__WM_TRANSLATIONS__.en = {
         "estimate": "An estimate for planning, not a decision. Segurança Social calculates the real amount from your registered pay.",
         "limit": {
           "none": "The amount is 65% of your reference pay; no limit applied.",
-          "max": "The amount reached the maximum of 2.5 times the IAS ({{max}} a month).",
+          "max": "The amount reached the maximum of 2.5 times the {{year}} IAS ({{max}} a month).",
           "netCap": "The amount was limited to 75% of your estimated net reference pay.",
-          "minimum": "The amount was raised to the minimum, 1 IAS ({{ias}} a month).",
-          "minimumWage": "The amount was raised to 1.15 times the IAS, the minimum when the pay used is at least the minimum wage."
+          "minimum": "The amount was raised to the minimum, 1 IAS ({{ias}} a month in {{year}}).",
+          "minimumWage": "The amount was raised to 1.15 times the {{year}} IAS, the minimum when the pay used is at least the minimum wage."
         }
       },
       "checklist": {
@@ -4441,15 +4443,15 @@ self.__WM_TRANSLATIONS__.en = {
       },
       "guide": {
         "exampleTitle": "Worked example",
-        "example": "Someone aged {{age}}, earning {{gross}} a month in 14 payments, with {{months}} months and {{years}} years of registered pay in the last 20, living alone. The reference pay is {{reference}} a day, so 65% for 30 days gives {{monthly}} a month ({{daily}} a day). The period is {{base}} days plus {{extra}} extra days, {{days}} days in total, so about {{total}} over the whole period. Compared with an estimated net pay of {{net}} a month, the income drop is {{drop}} a month.",
+        "example": "Someone aged {{age}}, earning {{gross}} a month in 14 payments, with {{months}} months and {{years}} years of registered pay in the last 20, living alone. The reference pay is {{reference}} a day, so 65% for 30 days gives {{calculated}}. That is above the cap of 75% of the net reference pay, so the benefit is {{monthly}} a month ({{daily}} a day). The period is {{base}} days plus {{extra}} extra days, {{days}} days in total, so about {{total}} over the whole period. Compared with an estimated net pay of {{net}} a month, the income drop is {{drop}} a month.",
         "methodTitle": "How the estimate works",
         "methodReference": "The reference remuneration (RR) is all pay registered in the oldest 12 of the 14 months before the month you became unemployed, including the holiday and Christmas allowances, divided by 360. The calculator takes 14 or 12 times your monthly salary.",
         "methodAmount": "The daily benefit is 65% of the RR. The monthly figure is 30 days of it.",
-        "methodLimits": "The monthly benefit cannot exceed 2.5 times the IAS ({{max}} in 2026) or 75% of the net RR, and cannot be below 1 IAS ({{ias}}), except when the net RR is lower than the IAS. The 1 IAS minimum prevails over the 75% cap, but the benefit never exceeds the net RR itself (art. 29 of Decreto-Lei n.º 220/2006). When the pay used is at least the minimum wage ({{rmmg}}), the minimum is 1.15 IAS.",
-        "methodNet": "The net RR is the RR minus 11% Social Security and the IRS withholding rate (art. 29 n.º 4 of Decreto-Lei n.º 220/2006). The rate comes from the withholding tables for your household, according to the net RR. The calculator looks up the 2026 mainland tables at the RR minus 11% and applies that rate to the whole RR, as a single holder, or as married with two earners if your partner is in the household.",
+        "methodLimits": "The monthly benefit cannot exceed 2.5 times the IAS ({{max}} in 2027, {{max2026}} in 2026) or 75% of the net RR, and cannot be below 1 IAS ({{ias}} in 2027, {{ias2026}} in 2026), except when the net RR is lower than the IAS. The 1 IAS minimum prevails over the 75% cap, but the benefit never exceeds the net RR itself (art. 29 of Decreto-Lei n.º 220/2006). When the pay used is at least the minimum wage ({{rmmg}} in 2027, {{rmmg2026}} in 2026), the minimum is 1.15 IAS. A new IAS counts from the day it takes effect (art. 35), so a benefit that began in 2026 has the 2027 limits from January 2027. The total keeps the limits of the year you choose until the end.",
+        "methodNet": "The net RR is the RR minus 11% Social Security and the IRS withholding rate (art. 29 n.º 4 of Decreto-Lei n.º 220/2006). The rate comes from the withholding tables for your household, according to the net RR. The calculator looks up the 2026 mainland tables at the RR minus 11% and applies that rate to the whole RR, as a single holder, or as married with two earners if your partner is in the household. The 2027 tables were not published on 1 January 2027, so the 2026 tables are used for both years.",
         "methodIncrease": "The benefit goes up 10% when both partners are unemployed and registered, or you are the only parent, and there are children or dependants. It must be requested. The calculator applies it to the limited amount and never above 2.5 IAS.",
         "methodDuration": "The duration depends on your age and months with registered pay, plus extra days for every full 5 years with registered pay in the last 20: 30 days up to age 39, 45 days from 40 to 49 and 60 days from 50.",
-        "methodNoReduction": "The old 10% cut after 180 days of payment is not applied: the 2026 Segurança Social guide does not list it.",
+        "methodNoReduction": "The old 10% cut after 180 days of payment is not applied: art. 28 of the consolidated Decreto-Lei n.º 220/2006 no longer has it.",
         "methodTax": "The Segurança Social guide says the benefit does not have to be declared for IRS. Confirm your own case with the Tax Authority.",
         "methodBudget": "The monthly benefit is the income to plan with. Compare it with your net pay to see the drop, then see how long your savings cover the gap.",
         "methodFormulasLabel": "Formulas",
@@ -4468,14 +4470,16 @@ self.__WM_TRANSLATIONS__.en = {
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Not supported",
         "unsupportedTransitional": "The transitional table for people who already met the contribution requirement on 31 March 2012 and have not been unemployed since. The calculator uses only the general table.",
-        "unsupportedSocial": "The social unemployment benefit (subsídio social de desemprego), which the guide says can only be requested until 30 December 2026.",
+        "unsupportedSocial": "The social unemployment benefit (subsídio social de desemprego): Decreto-Lei n.º 166/2026 revoked its amounts with effect from 31 December 2026 and created the prestação social única.",
         "unsupportedSelfEmployed": "Self-employed workers, company managers, partial unemployment benefit, teachers with their own contribution rules and former invalidity pensioners.",
         "unsupportedOther": "Pay that varied a lot in the 12 months counted, periods without registered pay inside them, other income and the one-off lump-sum payment to start a business.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 October 2026), which also lists the 2026 IAS of 537.13 euros (Portaria n.º 480-A/2025/1) and the minimum wage of 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, as amended: the unemployment protection regime",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, consolidated text: the unemployment protection regime",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: the 10% increase for households with children and the 1.15 IAS minimum",
-        "reviewed": "Rules and 2026 values reviewed on 19 November 2026 against the Segurança Social guide (v. October 2026), the gov.pt service page for the benefit (updated 19 October 2026) and the text of art. 29 of Decreto-Lei n.º 220/2006 (read in a secondary copy, not in the official consolidated version). The order of the limits follows that article; the order of the 10% increase relative to the limits is not stated in the sources we read, so it is our simplification. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown. The end of the 10% cut after 180 days is taken from the guide and press reports, not from the consolidated law."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): the 2027 IAS of 555.39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, of 31 December (Diário da República): minimum wage of 970 euros from 1 January 2027",
+        "reviewed": "Rules and values reviewed on 1 January 2027 against the consolidated text of Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 and 37) in the Diário da República, and on 19 November 2026 against the Segurança Social guide (v. October 2026) and the gov.pt service page (updated 19 October 2026). Segurança Social's 2027 guide was not checked. The order of the limits follows art. 29. Art. 28-A applies the 10% to the amount of art. 28 and does not say how the limits then act, so applying it after them is our simplification. The gov.pt page works one example with a 9.4% IRS rate that we cannot reproduce from the 2026 tables, so the real cap can be lower than shown."
       },
       "nextStepHeadline": "Before the income drops, plan the cushion",
       "nextStepDescription": "WonderMoney shows your cash, your monthly spending and how long your savings last on a lower income.",

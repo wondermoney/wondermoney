@@ -4369,13 +4369,14 @@ self.__WM_TRANSLATIONS__.de = {
       "nextStepCta": "Die Netto-Schätzung in einem Monatsplan nutzen"
     },
     "unemploymentBenefit": {
-      "title": "Arbeitslosengeld-Rechner Portugal 2026",
+      "title": "Arbeitslosengeld-Rechner Portugal 2027",
       "shortName": "Arbeitslosengeld",
-      "subtitle": "Schätzen Sie das monatliche Arbeitslosengeld (subsídio de desemprego), die Bezugsdauer und die Gesamtsumme mit den Grenzen für 2026.",
+      "subtitle": "Schätzen Sie das monatliche Arbeitslosengeld (subsídio de desemprego), die Bezugsdauer und die Gesamtsumme mit den Grenzen für 2026 und 2027.",
       "description": "Schätzen Sie Ihr Arbeitslosengeld in Portugal: Monatsbetrag, Dauer und Gesamtsumme.",
-      "pageTitle": "Arbeitslosengeld Portugal 2026: Betrag und Bezugsdauer",
-      "pageDescription": "Schätzen Sie das Arbeitslosengeld in Portugal: 65 % des Referenzentgelts, die IAS-Grenzen 2026 und die Bezugsdauer nach Alter und Beitragszeit.",
+      "pageTitle": "Arbeitslosengeld Portugal 2027: Betrag und Bezugsdauer",
+      "pageDescription": "Schätzen Sie das Arbeitslosengeld in Portugal: 65 % des Referenzentgelts, die IAS-Grenzen 2026 und 2027 und die Bezugsdauer nach Alter und Beitragszeit.",
       "fields": {
+        "year": "Jahr, in dem die Leistung gezahlt wird",
         "grossMonthly": "Monatliches Bruttogehalt",
         "allowances": "Urlaubs- und Weihnachtsgeld",
         "age": "Alter bei Eintritt der Arbeitslosigkeit",
@@ -4395,6 +4396,7 @@ self.__WM_TRANSLATIONS__.de = {
         "singleParent": "Ich bin der einzige Elternteil im Haushalt"
       },
       "help": {
+        "year": "Die Grenzen richten sich nach dem IAS des Jahres, in dem der Monat gezahlt wird, auch wenn die Leistung im Vorjahr begann.",
         "gross": "Das Grundgehalt der letzten Monate vor Sozialversicherung und IRS. Die 12 gezählten Monate enthalten Urlaubs- und Weihnachtsgeld.",
         "allowances": "Bei 14 Zahlungen zählt der Rechner das 14-Fache des Gehalts, in Zwölfteln das 12-Fache, weil Urlaubs- und Weihnachtsgeld schon enthalten sind.",
         "age": "Ihr Alter an dem Tag, an dem Sie arbeitslos wurden.",
@@ -4424,10 +4426,10 @@ self.__WM_TRANSLATIONS__.de = {
         "estimate": "Eine Schätzung zur Planung, keine Entscheidung. Die Segurança Social berechnet den tatsächlichen Betrag aus Ihrem gemeldeten Entgelt.",
         "limit": {
           "none": "Der Betrag ist 65 % des Referenzentgelts; es wurde keine Grenze angewendet.",
-          "max": "Der Betrag hat das Maximum von 2,5 IAS erreicht ({{max}} pro Monat).",
+          "max": "Der Betrag hat das Maximum von 2,5 IAS erreicht ({{max}} pro Monat im Jahr {{year}}).",
           "netCap": "Der Betrag wurde auf 75 % des geschätzten Netto-Referenzentgelts begrenzt.",
-          "minimum": "Der Betrag wurde auf das Minimum von 1 IAS angehoben ({{ias}} pro Monat).",
-          "minimumWage": "Der Betrag wurde auf das 1,15-Fache des IAS angehoben, das Minimum, wenn das zugrunde liegende Entgelt mindestens dem Mindestlohn entspricht."
+          "minimum": "Der Betrag wurde auf das Minimum von 1 IAS angehoben ({{ias}} pro Monat im Jahr {{year}}).",
+          "minimumWage": "Der Betrag wurde auf das 1,15-Fache des IAS {{year}} angehoben, das Minimum, wenn das zugrunde liegende Entgelt mindestens dem Mindestlohn entspricht."
         }
       },
       "checklist": {
@@ -4441,15 +4443,15 @@ self.__WM_TRANSLATIONS__.de = {
       },
       "guide": {
         "exampleTitle": "Rechenbeispiel",
-        "example": "Eine {{age}}-jährige Person mit {{gross}} im Monat in 14 Zahlungen, mit {{months}} Monaten und {{years}} Jahren gemeldetem Entgelt in den letzten 20 Jahren, die allein lebt. Das Referenzentgelt beträgt {{reference}} pro Tag, 65 % für 30 Tage ergeben also {{monthly}} im Monat ({{daily}} pro Tag). Die Dauer beträgt {{base}} Tage plus {{extra}} zusätzliche Tage, insgesamt {{days}} Tage, also etwa {{total}} über den gesamten Zeitraum. Gegenüber einem geschätzten Nettoentgelt von {{net}} im Monat beträgt der Einkommensrückgang {{drop}} im Monat.",
+        "example": "Eine {{age}}-jährige Person mit {{gross}} im Monat in 14 Zahlungen, mit {{months}} Monaten und {{years}} Jahren gemeldetem Entgelt in den letzten 20 Jahren, die allein lebt. Das Referenzentgelt beträgt {{reference}} pro Tag, 65 % für 30 Tage ergeben also {{calculated}}. Das liegt über der Grenze von 75 % des Netto-Referenzentgelts, daher beträgt die Leistung {{monthly}} im Monat ({{daily}} pro Tag). Die Dauer beträgt {{base}} Tage plus {{extra}} zusätzliche Tage, insgesamt {{days}} Tage, also etwa {{total}} über den gesamten Zeitraum. Gegenüber einem geschätzten Nettoentgelt von {{net}} im Monat beträgt der Einkommensrückgang {{drop}} im Monat.",
         "methodTitle": "So funktioniert die Schätzung",
         "methodReference": "Das Referenzentgelt (RR) ist die Summe des gemeldeten Entgelts der ältesten 12 der 14 Monate vor dem Monat der Arbeitslosigkeit, einschließlich Urlaubs- und Weihnachtsgeld, geteilt durch 360. Der Rechner nimmt das 14- oder 12-Fache Ihres Monatsgehalts.",
         "methodAmount": "Der Tagessatz beträgt 65 % der RR. Der Monatsbetrag entspricht 30 Tagen davon.",
-        "methodLimits": "Das monatliche Arbeitslosengeld darf 2,5 IAS ({{max}} im Jahr 2026) und 75 % der Netto-RR nicht überschreiten und nicht unter 1 IAS ({{ias}}) liegen, außer die Netto-RR liegt unter dem IAS. Das Minimum von 1 IAS hat Vorrang vor der 75-%-Grenze, doch das Arbeitslosengeld übersteigt nie die Netto-RR selbst (Art. 29 des Decreto-Lei n.º 220/2006). Entspricht das zugrunde liegende Entgelt mindestens dem Mindestlohn ({{rmmg}}), liegt das Minimum bei 1,15 IAS.",
-        "methodNet": "Die Netto-RR ist die RR abzüglich 11 % Sozialversicherung und des IRS-Quellensteuersatzes (Art. 29 Abs. 4 des Decreto-Lei n.º 220/2006). Der Satz stammt aus den Quellensteuertabellen für Ihren Haushalt, nach der Netto-RR. Der Rechner sucht in den Tabellen 2026 für das Festland den Wert der RR abzüglich 11 % und wendet diesen Satz auf die gesamte RR an, als Alleinstehender oder als Verheirateter mit zwei Einkommen, wenn Ihr Partner im Haushalt lebt.",
+        "methodLimits": "Das monatliche Arbeitslosengeld darf 2,5 IAS (2027: {{max}}, 2026: {{max2026}}) und 75 % der Netto-RR nicht überschreiten und nicht unter 1 IAS (2027: {{ias}}, 2026: {{ias2026}}) liegen, außer die Netto-RR liegt unter dem IAS. Das Minimum von 1 IAS hat Vorrang vor der 75-%-Grenze, doch das Arbeitslosengeld übersteigt nie die Netto-RR selbst (Art. 29 des Decreto-Lei n.º 220/2006). Entspricht das zugrunde liegende Entgelt mindestens dem Mindestlohn (2027: {{rmmg}}, 2026: {{rmmg2026}}), liegt das Minimum bei 1,15 IAS. Ein neuer IAS zählt ab dem Tag, an dem er wirksam wird (Art. 35). Für eine Leistung, die 2026 begann, gelten daher ab Januar 2027 die Grenzen von 2027. Die Gesamtsumme behält bis zum Ende die Grenzen des gewählten Jahres.",
+        "methodNet": "Die Netto-RR ist die RR abzüglich 11 % Sozialversicherung und des IRS-Quellensteuersatzes (Art. 29 Abs. 4 des Decreto-Lei n.º 220/2006). Der Satz stammt aus den Quellensteuertabellen für Ihren Haushalt, nach der Netto-RR. Der Rechner sucht in den Tabellen 2026 für das Festland den Wert der RR abzüglich 11 % und wendet diesen Satz auf die gesamte RR an, als Alleinstehender oder als Verheirateter mit zwei Einkommen, wenn Ihr Partner im Haushalt lebt. Die Tabellen für 2027 waren am 1. Januar 2027 nicht veröffentlicht, daher gelten die Tabellen 2026 hier für beide Jahre.",
         "methodIncrease": "Das Arbeitslosengeld steigt um 10 %, wenn beide Partner arbeitslos und gemeldet sind oder Sie der einzige Elternteil sind und Kinder oder Unterhaltsberechtigte vorhanden sind. Der Zuschlag muss beantragt werden. Der Rechner wendet ihn auf den bereits begrenzten Betrag an, nie über 2,5 IAS.",
         "methodDuration": "Die Dauer hängt von Ihrem Alter und den Monaten mit gemeldetem Entgelt ab, plus Zusatztage für je 5 volle Jahre mit gemeldetem Entgelt in den letzten 20: 30 Tage bis 39 Jahre, 45 Tage von 40 bis 49 und 60 Tage ab 50.",
-        "methodNoReduction": "Die frühere Kürzung um 10 % nach 180 Bezugstagen wird nicht angewendet: Der Leitfaden der Segurança Social von 2026 nennt sie nicht.",
+        "methodNoReduction": "Die frühere Kürzung um 10 % nach 180 Bezugstagen wird nicht angewendet: Art. 28 des Decreto-Lei n.º 220/2006 enthält sie in der konsolidierten Fassung nicht mehr.",
         "methodTax": "Laut Leitfaden der Segurança Social muss die Leistung nicht in der IRS-Erklärung angegeben werden. Klären Sie Ihren Fall mit der Steuerbehörde.",
         "methodBudget": "Der Monatsbetrag ist das Einkommen, mit dem Sie planen. Vergleichen Sie ihn mit Ihrem Nettogehalt, um den Rückgang zu sehen, und prüfen Sie dann, wie lange Ihre Ersparnisse die Lücke decken.",
         "methodFormulasLabel": "Formeln",
@@ -4468,14 +4470,16 @@ self.__WM_TRANSLATIONS__.de = {
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Nicht unterstützt",
         "unsupportedTransitional": "Die Übergangstabelle für Personen, die die Beitragsvoraussetzung schon am 31. März 2012 erfüllten und seitdem nicht arbeitslos waren. Der Rechner nutzt nur die allgemeine Tabelle.",
-        "unsupportedSocial": "Das soziale Arbeitslosengeld (subsídio social de desemprego), das laut Leitfaden nur bis zum 30. Dezember 2026 beantragt werden kann.",
+        "unsupportedSocial": "Das soziale Arbeitslosengeld (subsídio social de desemprego): Das Decreto-Lei n.º 166/2026 hat seine Beträge mit Wirkung zum 31. Dezember 2026 aufgehoben und die prestação social única geschaffen.",
         "unsupportedSelfEmployed": "Selbstständige, Geschäftsführer und Vorstände, Teilarbeitslosengeld, Lehrkräfte mit eigenen Regeln und frühere Invaliditätsrentner.",
         "unsupportedOther": "Stark schwankende Gehälter in den 12 gezählten Monaten, Zeiten ohne gemeldetes Entgelt darin, sonstige Einkünfte und die einmalige Auszahlung für eine Existenzgründung.",
         "sourcesTitle": "Quellen",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16. Oktober 2026), der auch den IAS 2026 von 537,13 Euro (Portaria n.º 480-A/2025/1) und den Mindestlohn von 920 Euro (Decreto-Lei n.º 139/2025) nennt",
-        "sourceLaw": "Decreto-Lei n.º 220/2006 in der geltenden Fassung: Regelung des Schutzes bei Arbeitslosigkeit",
+        "sourceLaw": "Decreto-Lei n.º 220/2006 konsolidierte Fassung: Regelung des Schutzes bei Arbeitslosigkeit",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: Zuschlag von 10 % für Haushalte mit Kindern und Minimum von 1,15 IAS",
-        "reviewed": "Regeln und Werte für 2026 am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026), der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026) und dem Text von Art. 29 des Decreto-Lei n.º 220/2006 abgeglichen (in einer Sekundärkopie gelesen, nicht in der amtlichen konsolidierten Fassung). Die Reihenfolge der Grenzen folgt diesem Artikel; die Reihenfolge des 10-%-Zuschlags zu den Grenzen steht in den gelesenen Quellen nicht, sie ist also unsere Vereinfachung. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt. Das Ende der 10-%-Kürzung nach 180 Tagen stammt aus dem Leitfaden und der Presse, nicht aus dem konsolidierten Gesetz."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS 2027 von 555,39 Euro",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026 vom 31. Dezember (Diário da República): Mindestlohn von 970 Euro ab 1. Januar 2027",
+        "reviewed": "Regeln und Werte am 1. Januar 2027 mit der konsolidierten Fassung des Decreto-Lei n.º 220/2006 (Art. 28, 28-A, 29, 35 und 37) im Diário da República abgeglichen, am 19. November 2026 mit dem Leitfaden der Segurança Social (Fassung Oktober 2026) und der gov.pt-Seite zur Leistung (aktualisiert am 19. Oktober 2026). Den Leitfaden der Segurança Social für 2027 haben wir nicht eingesehen. Die Reihenfolge der Grenzen folgt Art. 29. Art. 28-A wendet die 10 % auf den Betrag nach Art. 28 an und sagt nicht, wie die Grenzen danach wirken; sie zuletzt anzuwenden ist daher unsere Vereinfachung. Die gov.pt-Seite rechnet ein Beispiel mit einem IRS-Satz von 9,4 %, den wir mit den Tabellen 2026 nicht nachvollziehen können; die tatsächliche Grenze kann daher niedriger sein als angezeigt."
       },
       "nextStepHeadline": "Planen Sie das Polster, bevor das Einkommen sinkt",
       "nextStepDescription": "WonderMoney zeigt Ihr Bargeld, Ihre monatlichen Ausgaben und wie lange Ihre Ersparnisse bei geringerem Einkommen reichen.",
@@ -9395,8 +9399,8 @@ self.__WM_TRANSLATIONS__.de = {
         "exampleTitle": "Beispiel: 6.000 € Dienstleistungen im Quartal",
         "example": "Sie erhalten {{receipts}} von Januar bis März 2027 und melden im April. Bei 70 % beträgt das relevante Einkommen {{relevant}}; geteilt durch drei ergibt das {{base}} Monatsbasis. Bei 21,4 %, ohne Anpassung oder Befreiung, zahlen Sie für April, Mai und Juni jeweils {{monthly}}. Zahlung im Mai, Juni und Juli: insgesamt {{total}}. Monatliche Rücklage: {{monthly}}.",
         "methodTitle": "Berechnung",
-        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS ({{cap}} in 2027, {{cap2026}} in 2026) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
-        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS ({{iasFour}} in 2027, {{iasFour2026}} in 2026) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
+        "method": "Relevantes Einkommen = 70 % gewöhnliche Dienstleistungen + 20 % Waren und berechtigte Hotel-/Gastronomieleistungen. Durch drei teilen, zulässige Anpassung anwenden, Monatsbasis auf 12 IAS (2027: {{cap}}, 2026: {{cap2026}}) begrenzen und mit dem Kategoriesatz multiplizieren. Relevantes Einkommen, Monatsbasis und jede Zahlung auf Cent runden.",
+        "limits": "Der reguläre Mindestbeitrag beträgt monatlich 20 €. Bei qualifizierender Anstellung werden 4 IAS (2027: {{iasFour}}, 2026: {{iasFour2026}}) vom relevanten Monatseinkommen abgezogen, dann Obergrenze und Satz angewandt; Beiträge unter 5 € entfallen. Mindestbeitrag und freiwillige Anpassung gelten für diesen Überschuss nicht.",
         "scopeTitle": "Umfang und Grenzen",
         "scope": "Quartalsmeldung, Dienstleistungen, Warenproduktion/-verkauf und berechtigte Hotel-, Restaurant- und Getränkeleistungen einschließlich gemischter Einnahmen zu 21,4 % oder 25,2 %. Befreiungen setzen gültige Bedingungen für alle drei Monate voraus und begründen keinen Anspruch.",
         "excluded": "Ausgenommen: organisierte Buchführung mit Jahresgewinn, Ehepartner mit abgeleiteter Basis, CPAS, grenzüberschreitende Regeln, Jahreskorrekturen und Sonderregime. Keine Mieten, lokale Unterkunft in Haus/Wohnung, erneuerbaren Stromerträge, Veräußerungsgewinne, Investitionszuschüsse oder geistigen/gewerblichen Eigentumsrechte eingeben; deren freiwillige Einbeziehung wird nicht berechnet.",
@@ -9405,7 +9409,7 @@ self.__WM_TRANSLATIONS__.de = {
         "sourceGuide": "ISS-Leitfaden 1009 v1.09 · 12. Januar 2026 · Seiten 8–10 und 14–19",
         "sourcePortal": "Sozialversicherung · Selbstständige",
         "sourceCode": "Código dos Regimes Contributivos · konsolidierter Text · Art. 145, 155, 157, 162 bis 164 und 168",
-        "reviewed": "Regeln für die Beitragsmonate 2026 und 2027. Der Beitragsmonat bestimmt den IAS: {{ias}} in 2027 (Portaria 620-E/2026/1) und {{ias2026}} in 2026 (Portaria 480-A/2025/1). Das Gesetzbuch wurde am 1. Januar 2027 geprüft; die Sozialversicherung hatte noch keinen Leitfaden für 2027 veröffentlicht, und wir haben keinen neuen Betrag für das Minimum von 20 € gefunden."
+        "reviewed": "Regeln für die Beitragsmonate 2026 und 2027. Der Beitragsmonat bestimmt den IAS: {{ias}} für 2027 (Portaria 620-E/2026/1) und {{ias2026}} für 2026 (Portaria 480-A/2025/1). Das Gesetzbuch wurde am 1. Januar 2027 geprüft; die Sozialversicherung hatte noch keinen Leitfaden für 2027 veröffentlicht, und wir haben keinen neuen Betrag für das Minimum von 20 € gefunden."
       },
       "description": "Schätzen Sie portugiesische Sozialversicherungsbeiträge anhand Ihrer Quartalseinnahmen und planen Sie eine monatliche Rücklage.",
       "pageTitle": "Recibos-Verdes-Beitragsrechner 2027",
