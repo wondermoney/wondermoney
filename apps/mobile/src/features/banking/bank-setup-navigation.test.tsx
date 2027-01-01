@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { expectAskedBeforeClosing } from '@/test/discard-question'
 
 import { BankSetupNavigation } from './bank-setup-navigation'
 
@@ -18,11 +19,11 @@ jest.mock('@/features/onboarding/use-onboarding-bootstrap', () => ({
   }),
 }))
 
-async function setup(version: number | null, disabled = false) {
+async function setup(version: number | null, disabled = false, dirty = false) {
   const i18n = await initMobileI18n('en')
   return render(
     <I18nextProvider i18n={i18n}>
-      <BankSetupNavigation disabled={disabled} onBack={jest.fn()} onboardingVersion={version} />
+      <BankSetupNavigation dirty={dirty} disabled={disabled} onBack={jest.fn()} onboardingVersion={version} />
     </I18nextProvider>,
   )
 }
@@ -38,6 +39,13 @@ describe('bank setup during onboarding', () => {
     await fireEvent.press(view.getByText('Finish later'))
     expect(mockComplete).toHaveBeenCalledWith({ version: 3 })
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'))
+  })
+
+  it('asks before finishing onboarding loses what was typed', async () => {
+    const view = await setup(3, false, true)
+    await expectAskedBeforeClosing(() => fireEvent.press(view.getByText('Finish later')), () => mockComplete.mock.calls.length === 0)
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'))
+    expect(mockComplete).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the person in setup if the server could not save', async () => {

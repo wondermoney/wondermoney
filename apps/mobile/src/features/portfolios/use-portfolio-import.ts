@@ -44,6 +44,8 @@ export type PortfolioImportPhase =
       columns: string[]
       canAskAi: boolean
       initial?: PortfolioImportColumnMappingWrite
+      /** The columns as the file was matched; `initial` is the person's own once the API refused them. */
+      matched?: PortfolioImportColumnMappingWrite['columnMapping']
       matchProblem?: ColumnMatchProblem
       invalid?: boolean
       matchRetried?: boolean
@@ -247,7 +249,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     if (columns.length >= 2 || (initial && suggestion?.mappingSource === 'llm')) {
       // Never silently accept a model's trade direction or currency.
       setState({
-        phase: 'columns', initial, canAskAi: canAskAi && !initial,
+        phase: 'columns', initial, matched: initial?.columnMapping, canAskAi: canAskAi && !initial,
         columns: columns.length ? columns : Object.values(initial?.columnMapping ?? {}).filter((v): v is string => !!v),
         matchRetried: retry?.matchProblem !== undefined,
         matchProblem: suggestion?.aiNotUsedReason ?? (retry && !initial ? 'match_failed' : undefined),

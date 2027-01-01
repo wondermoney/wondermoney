@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
 import { SettingsField, SettingsInput, SettingsNotice } from '@/features/more/settings-ui'
 import { normalizeTotpCode } from '@/lib/auth/mfa-code'
+import { useDiscardOnClose, useReportDirty } from '@/lib/navigation/discard-guard'
 import { themeTokens } from '@/theme/tokens'
 
 import type { PickedKeyFile } from './enable-banking-setup-device'
@@ -32,12 +33,14 @@ export type BankKeyOwnKey = Readonly<{
  * file after that ID, so choosing it fills in both. The key is held only in this form's own state
  * and goes with it: it is never logged, stored on the phone or shown once saved.
  */
-export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, onBack, onSignInAgain }: {
+export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, onBack, onDirtyChange, onSignInAgain }: {
   ownKey: BankKeyOwnKey
   /** What was already entered on the application-ID step. */
   initialApplicationId: string
   askForCode: boolean
   onBack: () => void
+  /** Whether anything was entered. Only that leaves this form, never what it was. */
+  onDirtyChange?: (dirty: boolean) => void
   onSignInAgain: () => void
 }) {
   const { t } = useTranslation()
@@ -49,6 +52,10 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
   const [problem, setProblem] = useState<string | null>(null)
   const [edited, setEdited] = useState(false)
   const [picking, setPicking] = useState(false)
+  // No copy of the key is kept to compare with: any key here counts.
+  const dirty = applicationId !== initialApplicationId || privateKey !== '' || totpCode !== ''
+  useReportDirty(dirty, onDirtyChange)
+  const back = useDiscardOnClose({ dirty, busy: saving, onClose: onBack })
 
   const edit = (apply: () => void) => {
     apply()
@@ -165,7 +172,7 @@ export function BankKeyOwnKeyForm({ ownKey, initialApplicationId, askForCode, on
         />
       ) : null}
       <View style={styles.navigation}>
-        <Button disabled={saving} label={t('banking.keySetup.previous')} onPress={onBack} variant="outline" />
+        <Button disabled={saving} label={t('banking.keySetup.previous')} onPress={() => void back()} variant="outline" />
         <View style={styles.primary}>
           <Button
             block

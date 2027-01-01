@@ -1,12 +1,13 @@
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { I18nextProvider } from 'react-i18next'
-import { StyleSheet } from 'react-native'
+import { Alert, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
 import { MoreScreen } from './more-screen'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(undefined) }))
 
 async function renderScreen(
@@ -197,6 +198,8 @@ describe('MoreScreen', () => {
   })
 
   it.each(['Cancel', 'Send feedback'])('starts a new feedback draft after %s closes the dialog', async (action) => {
+    // Cancel asks about the draft first.
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find(({ style }) => style === 'destructive')?.onPress?.())
     const { view } = await renderScreen()
     const open = () => fireEvent.press(view.getByRole('button', { name: 'Share feedback, opens in the app' }))
     await open()
@@ -207,6 +210,7 @@ describe('MoreScreen', () => {
     await open()
     expect(view.getByLabelText('Your feedback')).toHaveDisplayValue('')
     expect(view.getByRole('radio', { name: 'Bug' })).not.toBeChecked()
+    alert.mockRestore()
   })
 
   it('shows the connected server version and commit next to the app version', async () => {

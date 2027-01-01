@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Modifier le compte",
-    "helper": "Modifiez le nom et la confidentialité de ce compte",
     "back": "Retour",
     "loading": "Chargement de l’éditeur du compte",
     "stale": "L’actualisation a échoué. Vous voyez les détails du compte déjà chargés.",
@@ -977,6 +976,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
+    "saved": "Modifications du compte enregistrées.",
     "privacyTitle": "Compte privé",
     "privacyHelper": "Ce compte et ses transactions ne sont visibles que par vous. Les autres membres de votre foyer ne les verront nulle part.",
     "privacySwitch": "Compte privé",
@@ -1008,7 +1008,7 @@
         "cancelled": "L’enregistrement a été annulé, car votre session a changé.",
         "not-found": "Ce compte n’existe plus.",
         "invalid": "Quelqu’un a rejoint ou quitté le foyer depuis le chargement de cette liste. Actualisez et réessayez.",
-        "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+        "network-ambiguous": "On ne sait pas si le partage a été enregistré. Vous pouvez enregistrer à nouveau sans risque.",
         "general": "Le partage n’a pas pu être enregistré."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "Vous n’avez plus l’accès nécessaire pour modifier ce compte.",
       "cancelled": "L’enregistrement a été annulé, car votre session a changé. Vérifiez le formulaire avant de réessayer.",
       "not-found": "Ce compte n’existe plus. Votre formulaire n’a pas été effacé.",
-      "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+      "network-ambiguous": "On ne sait pas si vos modifications ont été enregistrées. Vous pouvez enregistrer à nouveau sans risque.",
       "invalid": "Saisissez un nom de compte et vérifiez les valeurs envoyées.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },
@@ -2643,6 +2643,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
+    "saved": "Modifications du prêt enregistrées.",
     "netWorthTitle": "Patrimoine net estimé",
     "netWorthHelper": "Choisissez si cette dette compte dans votre patrimoine net estimé. La dette elle-même ne change pas.",
     "netWorthSwitch": "Compter cette dette dans le patrimoine net estimé",
@@ -2786,6 +2787,7 @@
     "householdMember": "Foyer",
     "outsideHousehold": "Hors du foyer",
     "addPerson": "Ajouter une personne",
+    "personAdded": "{{name}} fait maintenant partie du groupe.",
     "create": {
       "title": "Nouveau groupe",
       "save": "Créer",
@@ -3687,7 +3689,6 @@
   },
   "budgetEdit": {
     "title": "Modifier le budget",
-    "helper": "Modifiez le nom et la description de ce budget",
     "back": "Retour aux budgets",
     "loading": "Chargement de l’éditeur du budget",
     "stale": "L’actualisation a échoué. Vous voyez les détails du budget déjà chargés.",
@@ -3706,6 +3707,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Enregistrer les détails",
     "saving": "Enregistrement…",
+    "saved": "Modifications du budget enregistrées.",
     "discardTitle": "Abandonner les modifications ?",
     "discardMessage": "Les modifications non enregistrées de ce budget seront perdues.",
     "discard": "Abandonner les modifications",
@@ -3715,7 +3717,7 @@
       "access": "Vous n’avez plus l’accès nécessaire pour modifier ce budget.",
       "cancelled": "L’enregistrement a été annulé, car votre session a changé. Vérifiez le formulaire avant de réessayer.",
       "not-found": "Ce budget n’existe plus. Votre formulaire n’a pas été effacé.",
-      "network-ambiguous": "La connexion a été perdue pendant l’enregistrement. Le résultat est inconnu : l’application ne réessaiera pas d’elle-même. Actualisez avant de réessayer.",
+      "network-ambiguous": "On ne sait pas si vos modifications ont été enregistrées. Vous pouvez enregistrer à nouveau sans risque.",
       "invalid": "Saisissez un nom de budget et vérifiez les valeurs envoyées.",
       "general": "La modification n’a pas pu être enregistrée. Votre formulaire n’a pas été effacé."
     },

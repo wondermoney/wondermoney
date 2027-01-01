@@ -206,6 +206,8 @@ function TokenRow({ token, locale, disabled, first, onToggle }: { token: CryptoW
   )
 }
 
+const EMPTY_ADDRESS: CryptoWalletAddressDraft = { chain: null, address: '', label: '' }
+
 /** Add address, with the same guard as Add crypto wallet: a secret is cleared and never sent. */
 function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   visible: boolean
@@ -215,17 +217,20 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   onAdd: (value: CryptoWalletAddressWrite) => Outcome
 }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<CryptoWalletAddressDraft>({ chain: chains[0] ?? null, address: '', label: '' })
+  // The networks can load after the page opens: until the person picks one, it is the first there is.
+  const [typed, setTyped] = useState<CryptoWalletAddressDraft>(EMPTY_ADDRESS)
+  const first = chains[0] ?? null
+  const draft = { ...typed, chain: typed.chain ?? first }
   const [error, setError] = useState<string | null>(null)
   const [failure, setFailure] = useState<CryptoWalletWriteFailure | null>(null)
   const result = buildCryptoWalletAddressPayload(draft)
-  const changed = draft.chain !== (chains[0] ?? null) || draft.address !== '' || draft.label !== ''
+  const changed = draft.chain !== first || draft.address !== '' || draft.label !== ''
   const unsent = useChangedSinceSent([draft.chain, draft.address, draft.label], failure?.kind === 'network-ambiguous' || failure?.kind === 'invalid-response')
   const close = useDiscardOnClose({
     dirty: changed && unsent,
     busy: pending,
     onClose: () => {
-      setDraft({ chain: chains[0] ?? null, address: '', label: '' })
+      setTyped(EMPTY_ADDRESS)
       setError(null)
       setFailure(null)
       onClose()
@@ -234,7 +239,7 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
   const submit = async () => {
     if (!result.success || pending) return
     if (walletSecretIndexes([draft]).length > 0) {
-      setDraft((current) => ({ ...current, address: '' }))
+      setTyped((current) => ({ ...current, address: '' }))
       setError(t('cryptoWallet.secretBlocked'))
       return
     }
@@ -242,11 +247,11 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
     setFailure(null)
     const outcome = await onAdd(result.payload)
     if (outcome === null) {
-      setDraft({ chain: chains[0] ?? null, address: '', label: '' })
+      setTyped(EMPTY_ADDRESS)
       return
     }
     if (outcome.kind === 'secret-rejected') {
-      setDraft((current) => ({ ...current, address: '' }))
+      setTyped((current) => ({ ...current, address: '' }))
       setError(t('cryptoWallet.secretBlocked'))
     } else if (outcome.kind === 'address-invalid' || outcome.kind === 'address-exists') {
       setError(t(`cryptoWallet.failures.${outcome.kind}`))
@@ -270,7 +275,7 @@ function AddAddressSheet({ visible, chains, pending, onClose, onAdd }: {
           disabled={pending}
           error={error}
           onChange={(patch) => {
-            setDraft((current) => ({ ...current, ...patch }))
+            setTyped((current) => ({ ...current, ...patch }))
             if (patch.address !== undefined) setError(null)
           }}
           value={draft}

@@ -89,6 +89,8 @@ describe('account shares', () => {
     expect(classifyAccountSharingFailure(new ApiError('http', 400))).toBe('invalid')
     expect(classifyAccountSharingFailure(new ApiError('http', 404))).toBe('not-found')
     expect(classifyAccountSharingFailure(new ApiError('network'))).toBe('network-ambiguous')
+    expect(classifyAccountSharingFailure(new ApiError('invalid-response'))).toBe('network-ambiguous')
+    expect(classifyAccountSharingFailure(new ApiError('http', 502))).toBe('network-ambiguous')
     expect(classifyAccountSharingFailure(new Error('boom'))).toBe('general')
   })
 })

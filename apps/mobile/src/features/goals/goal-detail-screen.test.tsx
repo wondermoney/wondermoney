@@ -277,6 +277,7 @@ describe('GoalDetailScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Target date'), '')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(handlers.save).toHaveBeenCalledWith({ annualInterestRatePercent: 0, minimumPayment: 40, extraPayment: 0, targetDate: null, description: null })
+    expect(view.queryByLabelText('Minimum monthly payment')).toBeNull()
   })
 
   const debtGoal = (overrides: Partial<Parameters<typeof mapGoalDetail>[0]['goal']> = {}) => mapGoalDetail({

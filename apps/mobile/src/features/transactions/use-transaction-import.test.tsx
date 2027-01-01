@@ -257,7 +257,7 @@ describe('useTransactionImport', () => {
     expect(mockUpload).toHaveBeenCalledWith('file:///picked.csv', 'https://s3.example/upload')
     expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH])
     expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ key: 'account-7-k1' })
-    expect(hook.result.current.state).toEqual({ phase: 'columns', fileName: 'picked.csv', preview, mapping, busy: null, failure: null, unmatched: null })
+    expect(hook.result.current.state).toEqual({ phase: 'columns', fileName: 'picked.csv', preview, mapping, matched: mapping, busy: null, failure: null, unmatched: null })
 
     await act(async () => { staged = await hook.result.current.confirmColumns() })
     expect(mockWrite.mock.calls[2]?.[0]).toMatchObject({ method: 'POST', path: SESSIONS_PATH })

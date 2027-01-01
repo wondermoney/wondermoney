@@ -967,7 +967,6 @@
   },
   "accountEdit": {
     "title": "Konto bearbeiten",
-    "helper": "Name und Sichtbarkeit dieses Kontos ändern",
     "back": "Zurück",
     "loading": "Konto wird zum Bearbeiten geladen",
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Kontodetails.",
@@ -977,6 +976,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
     "saving": "Wird gespeichert…",
+    "saved": "Änderungen am Konto gespeichert.",
     "privacyTitle": "Privates Konto",
     "privacyHelper": "Nur Sie sehen dieses Konto und seine Transaktionen. Andere Personen in Ihrem Haushalt sehen es nirgends.",
     "privacySwitch": "Privates Konto",
@@ -1008,7 +1008,7 @@
         "cancelled": "Das Speichern wurde abgebrochen, weil sich Ihre Anmeldung geändert hat.",
         "not-found": "Dieses Konto gibt es nicht mehr.",
         "invalid": "Seit diese Liste geladen wurde, ist jemand dem Haushalt beigetreten oder hat ihn verlassen. Aktualisieren Sie und versuchen Sie es erneut.",
-        "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie, bevor Sie es noch einmal versuchen.",
+        "network-ambiguous": "Es ist nicht bekannt, ob die Freigabe gespeichert wurde. Sie können bedenkenlos erneut speichern.",
         "general": "Die Freigabe konnte nicht gespeichert werden."
       }
     },
@@ -1022,7 +1022,7 @@
       "access": "Sie können dieses Konto nicht mehr ändern.",
       "cancelled": "Das Speichern wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Prüfen Sie das Formular, bevor Sie es erneut versuchen.",
       "not-found": "Dieses Konto gibt es nicht mehr. Ihre Eingaben sind noch da.",
-      "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie, bevor Sie es noch einmal versuchen.",
+      "network-ambiguous": "Es ist nicht bekannt, ob Ihre Änderungen gespeichert wurden. Sie können bedenkenlos erneut speichern.",
       "invalid": "Geben Sie einen Kontonamen ein und prüfen Sie Ihre Angaben.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },
@@ -2643,6 +2643,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
     "saving": "Wird gespeichert…",
+    "saved": "Änderungen am Kredit gespeichert.",
     "netWorthTitle": "Geschätztes Nettovermögen",
     "netWorthHelper": "Wählen Sie, ob diese Schulden in Ihr geschätztes Nettovermögen eingehen. Die Schulden selbst ändern sich dadurch nicht.",
     "netWorthSwitch": "Diese Schulden im geschätzten Nettovermögen berücksichtigen",
@@ -2786,6 +2787,7 @@
     "householdMember": "Haushalt",
     "outsideHousehold": "Nicht im Haushalt",
     "addPerson": "Person hinzufügen",
+    "personAdded": "{{name}} ist jetzt in der Gruppe.",
     "create": {
       "title": "Neue Gruppe",
       "save": "Erstellen",
@@ -3687,7 +3689,6 @@
   },
   "budgetEdit": {
     "title": "Budget bearbeiten",
-    "helper": "Name und Beschreibung dieses Budgets ändern",
     "back": "Zurück zu den Budgets",
     "loading": "Budget wird zum Bearbeiten geladen",
     "stale": "Aktualisierung fehlgeschlagen. Sie sehen die zuletzt geladenen Budgetdetails.",
@@ -3706,6 +3707,7 @@
     "characterCount": "{{count}} / {{max}}",
     "saveDetails": "Details speichern",
     "saving": "Wird gespeichert…",
+    "saved": "Änderungen am Budget gespeichert.",
     "discardTitle": "Nicht gespeicherte Änderungen verwerfen?",
     "discardMessage": "Ihre nicht gespeicherten Änderungen am Budget gehen verloren.",
     "discard": "Änderungen verwerfen",
@@ -3715,7 +3717,7 @@
       "access": "Sie können dieses Budget nicht mehr ändern.",
       "cancelled": "Das Speichern wurde abgebrochen, weil sich Ihre Anmeldung geändert hat. Prüfen Sie das Formular, bevor Sie es erneut versuchen.",
       "not-found": "Dieses Budget gibt es nicht mehr. Ihre Eingaben sind noch da.",
-      "network-ambiguous": "Beim Speichern ist die Verbindung abgebrochen. Das Ergebnis ist unbekannt, deshalb versucht die App es nicht automatisch erneut. Aktualisieren Sie, bevor Sie es noch einmal versuchen.",
+      "network-ambiguous": "Es ist nicht bekannt, ob Ihre Änderungen gespeichert wurden. Sie können bedenkenlos erneut speichern.",
       "invalid": "Geben Sie einen Budgetnamen ein und prüfen Sie Ihre Angaben.",
       "general": "Die Änderung konnte nicht gespeichert werden. Ihre Eingaben sind noch da."
     },

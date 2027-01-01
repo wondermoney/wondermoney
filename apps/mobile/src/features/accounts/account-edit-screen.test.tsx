@@ -28,6 +28,7 @@ const renderEditor = async (overrides: Partial<React.ComponentProps<typeof Accou
     onRetry: jest.fn(),
     onSaveAccount: jest.fn().mockResolvedValue(undefined),
     onSaveCreditCard: jest.fn().mockResolvedValue(undefined),
+    onSaved: jest.fn(),
     onDeleteAccount: jest.fn().mockResolvedValue(undefined),
     pending: false,
     creditCardPending: false,
@@ -65,18 +66,18 @@ describe('account metadata editor', () => {
     expect(view.queryByRole('switch', { name: 'Private account' })).not.toBeOnTheScreen()
   })
 
-  it('preserves input and explains ambiguous network failure without retrying it', async () => {
-    const save = jest.fn().mockRejectedValue(new ApiError('network'))
+  it.each([new ApiError('network'), new ApiError('http', 502)])('keeps what was typed after a save without an answer, and says that it may be saved again', async (error) => {
+    const save = jest.fn().mockRejectedValue(error)
     const { view } = await renderEditor({ onSaveAccount: save })
     await fireEvent.changeText(view.getByLabelText('Name'), 'Still here')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    expect(await view.findByRole('alert')).toHaveTextContent(/result is unknown.*not retry automatically/i)
+    expect(await view.findByRole('alert')).toHaveTextContent("It isn't known whether your changes were saved. You can safely save again.")
     expect(view.getByLabelText('Name').props.value).toBe('Still here')
     expect(classifyAccountWriteFailure(new ApiError('demo-forbidden'))).toBe('demo')
     expect(classifyAccountWriteFailure(new ApiError('auth-session'))).toBe('access')
     expect(classifyAccountWriteFailure(new ApiError('cancelled'))).toBe('cancelled')
     expect(classifyAccountWriteFailure(new ApiError('http', 404))).toBe('not-found')
-    expect(classifyAccountWriteFailure(new ApiError('http', 500))).toBe('general')
+    expect(classifyAccountWriteFailure(new ApiError('http', 429))).toBe('general')
   })
 
   it('reports unsaved changes and locks the whole form while pending', async () => {
@@ -234,6 +235,22 @@ describe('per-member sharing', () => {
     expect(await view.findByRole('alert')).toHaveTextContent(/Only the account's owner or the household owner can change who it's shared with/)
   })
 
+  it('is saved only once its sharing is too, and retries the sharing alone', async () => {
+    const saveSharing = jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+    const { props, view } = await renderEditor({ sharing: loadedSharing(), onSaveSharing: saveSharing })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Hidden' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(await view.findByRole('alert')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Access for Rui, Hidden' })).toBeOnTheScreen()
+    expect(props.onSaved).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    expect(saveSharing).toHaveBeenCalledTimes(2)
+    expect(props.onSaveAccount).toHaveBeenCalledTimes(1)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the rest of the form usable while the sharing loads or fails', async () => {
     const retry = jest.fn()
     const loading = await renderEditor({ sharing: { status: 'loading' } })
@@ -252,6 +269,126 @@ describe('per-member sharing', () => {
     expect(view.queryByRole('button', { name: 'Delete account' })).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Save details' })).not.toBeOnTheScreen()
     expect(view.getByLabelText('Rui, Can edit')).toBeOnTheScreen()
+  })
+})
+
+describe('after a save without an answer', () => {
+  const noAnswer = () => jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValue(undefined)
+  const save = (view: Awaited<ReturnType<typeof renderEditor>>['view']) => fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+  const rename = (view: Awaited<ReturnType<typeof renderEditor>>['view'], name: string) => fireEvent.changeText(view.getByLabelText('Name'), name)
+
+  it.each([
+    ['hidden and taken back', 'write', 'Can edit', 'Hidden', { isPrivate: false, shares: [] }],
+    ['shared and taken back', 'hidden', 'Hidden', 'Can edit', { isPrivate: true, shares: [{ appuserKey: 5, access: 'read' }] }],
+  ] as const)('sends the sharing of a member who was %s, with whatever else changed', async (_what, access, before, chosen, sent) => {
+    const onSaveSharing = noAnswer()
+    const { props, view } = await renderEditor({ sharing: loadedSharing({ isPrivate: access === 'hidden', members: [ana, { ...rui, access }, eva] }), onSaveSharing })
+    const choose = async (from: string, to: string) => {
+      await fireEvent.press(view.getByRole('button', { name: `Access for Rui, ${from}` }))
+      await fireEvent.press(view.getByRole('radio', { name: to }))
+    }
+    await choose(before, chosen)
+    await save(view)
+    await choose(chosen, before)
+    await rename(view, 'Renamed')
+    expect(props.onSaved).not.toHaveBeenCalled()
+    await save(view)
+    expect(props.onSaveAccount).toHaveBeenCalledWith({ accountName: 'Renamed' })
+    expect(onSaveSharing).toHaveBeenCalledTimes(2)
+    expect(onSaveSharing).toHaveBeenLastCalledWith(sent)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a private account private when its sharing is taken back, though every member has all they can get', async () => {
+    const onSaveSharing = noAnswer()
+    const sharedByName = (ruiShare: 'read' | 'write') => loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: ruiShare, access: ruiShare }, { ...eva, share: 'read', access: 'read' }] })
+    const { props, view } = await renderEditor({ sharing: sharedByName('write'), onSaveSharing })
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/won't see it until someone shares it/i)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    await save(view)
+    // Read again meanwhile: the save had arrived after all.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={sharedByName('read')} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    await save(view)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }] })
+  })
+
+  const ruiCan = (access: 'read' | 'write') => ({ ...rui, share: access, access })
+  const evaCanView = { ...eva, share: 'read', access: 'read' } as const
+  it.each([
+    ['private, with a member who has left', { isPrivate: true, members: [ana, ruiCan('write'), evaCanView] }, [ana, ruiCan('write')], [ana, ruiCan('read')]],
+    ['shared with the household', { isPrivate: false }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read'), evaCanView]],
+    ['private, with less for a member', { isPrivate: true, members: [ana, ruiCan('read'), evaCanView] }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read'), evaCanView]],
+    ['the same, and a member leaves after the save', { isPrivate: true, members: [ana, ruiCan('write'), evaCanView] }, [ana, ruiCan('write'), evaCanView], [ana, ruiCan('read')]],
+  ] as [string, Partial<AccountSharesDto>, AccountSharesDto['members'], AccountSharesDto['members']][])('keeps it private when the list first shown was an old one: %s', async (_what, old, now, afterwards) => {
+    const onSaveSharing = noAnswer()
+    const { props, view } = await renderEditor({ sharing: loadedSharing(old), onSaveSharing })
+    const i18n = await initMobileI18n('en')
+    const read = (members: AccountSharesDto['members']) => view.rerender(<I18nextProvider i18n={i18n}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: true, members })} /></I18nextProvider>)
+    await read(now)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can edit' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can view' }))
+    await save(view)
+    await read(afterwards)
+    await fireEvent.press(view.getByRole('button', { name: 'Access for Rui, Can view' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Can edit' }))
+    expect(view.getByTestId('account-sharing-later')).toHaveTextContent(/won't see it until someone shares it/i)
+    await save(view)
+    expect(onSaveSharing).toHaveBeenCalledTimes(2)
+    expect(onSaveSharing).toHaveBeenLastCalledWith({ isPrivate: true, shares: afterwards.slice(1).map(({ appuserKey, role }) => ({ appuserKey, access: role === 'viewer' ? 'read' : 'write' })) })
+  })
+
+  it('sends a name that was taken back, though nothing else changed', async () => {
+    const onSaveAccount = noAnswer()
+    const { props, view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    await save(view)
+    expect(onSaveAccount.mock.calls).toEqual([[{ accountName: 'Renamed' }], [{ accountName: 'Everyday' }]])
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a name that was taken back even when a save after it was refused', async () => {
+    const onSaveAccount = noAnswer().mockRejectedValueOnce(new ApiError('http', 403))
+    const { view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    await save(view)
+    await save(view)
+    expect(onSaveAccount).toHaveBeenCalledTimes(3)
+    expect(onSaveAccount).toHaveBeenLastCalledWith({ accountName: 'Everyday' })
+  })
+
+  it("sends a card's settings that were taken back, as a new cycle", async () => {
+    const onSaveCreditCard = noAnswer()
+    const { props, view } = await renderEditor({ onSaveCreditCard, state: { status: 'loaded', model: { ...ownedModel, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null } } } })
+    await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '12')
+    await save(view)
+    await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '10')
+    await save(view)
+    expect(onSaveCreditCard).toHaveBeenCalledTimes(2)
+    expect(onSaveCreditCard).toHaveBeenLastCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null }, true)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an account that may be a card by now a card, as nothing turns it back', async () => {
+    const { view } = await renderEditor({ onSaveCreditCard: noAnswer() })
+    await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
+    await save(view)
+    expect(view.getByRole('switch', { name: 'Credit card account' })).toBeDisabled()
+  })
+
+  it('has nothing to save once a refused name was taken back', async () => {
+    const onSaveAccount = jest.fn().mockRejectedValue(new ApiError('http', 403))
+    const { view } = await renderEditor({ onSaveAccount })
+    await rename(view, 'Renamed')
+    await save(view)
+    await rename(view, 'Everyday')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
   })
 })
 
@@ -369,17 +506,19 @@ describe('credit card settings in the editor', () => {
   it('retries only the account details after its card settings were saved', async () => {
     const saveCard = jest.fn().mockResolvedValue(undefined)
     const save = jest.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined)
-    const { view } = await renderEditor({ onSaveCreditCard: saveCard, onSaveAccount: save })
+    const { props, view } = await renderEditor({ onSaveCreditCard: saveCard, onSaveAccount: save })
     await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
     await fireEvent.changeText(view.getByLabelText('Name'), 'Travel card')
     const saveButton = view.getByRole('button', { name: 'Save details' })
     await fireEvent.press(saveButton)
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect(props.onSaved).not.toHaveBeenCalled()
 
     await fireEvent.press(saveButton)
 
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
     expect(saveCard).toHaveBeenCalledTimes(1)
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
   })
 
   it('locks the card toggle once the account is a card', async () => {
