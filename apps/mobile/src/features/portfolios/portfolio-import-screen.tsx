@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 
 import { ImportGuidance } from '@/features/imports/import-guidance'
 import { BackControl } from '@/components/ui/back-control'
@@ -264,11 +264,8 @@ function FailedRows({ rows, palette }: { rows: PortfolioImportPreviewDto['rows']
 
 function SummaryRow({ label, value, palette }: { label: string; value: number; palette: PortfolioPalette }) {
   const line = useFigureRow(label, 'body')
-  // A new row for each text size: React Native keeps the first `flexBasis` the label had, and after a
-  // change to a smaller size the count ran off the screen.
-  const { fontScale } = useWindowDimensions()
   return (
-    <View key={fontScale} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, line.row]}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.summaryRow, line.row]}>
       <Text style={[styles.helper, { color: palette.mutedForeground }, line.name]}>{label}</Text>
       <Text style={[styles.summaryValue, { color: palette.foreground }, line.figure]}>{value}</Text>
     </View>

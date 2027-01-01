@@ -127,17 +127,18 @@ describe('PortfolioImportScreen', () => {
       Dimensions.set({ window: { ...window, fontScale: 1 } } as never)
       const { view } = await renderScreen({ phase: 'review', preview })
       expect(style(view.getByLabelText('Ready to import: 120')).flexWrap).toBeUndefined()
-      expect(style(view.getByText('Ready to import'))).toMatchObject({ flex: 1, minWidth: 0 })
+      expect(style(view.getByText('Ready to import'))).toMatchObject({ flexGrow: 1, flexShrink: 1, width: 0 })
       expect(style(view.getByText('120'))).toMatchObject({ flexShrink: 0 })
     })
 
     it('is laid out anew when the text size changes with the page open', async () => {
       Dimensions.set({ window: { ...window, fontScale: 3.571 } } as never)
       const { view } = await renderScreen({ phase: 'review', preview })
-      const large = view.getByLabelText('Ready to import: 120')
+      expect(style(view.getByText('Ready to import')).width).toBeGreaterThan(0)
       await act(async () => { Dimensions.set({ window: { ...window, fontScale: 1 } } as never) })
-      // React Native would keep the label's first `flexBasis`, and leave no room for the count.
-      expect(view.getByLabelText('Ready to import: 120')).not.toBe(large)
+      // React Native would keep a `flexBasis` the label had, and leave no room for the count.
+      expect(style(view.getByText('Ready to import'))).toMatchObject({ width: 0 })
+      expect(style(view.getByText('Ready to import')).flexBasis).toBeUndefined()
       expect(style(view.getByText('120'))).toMatchObject({ flexShrink: 0 })
     })
   })

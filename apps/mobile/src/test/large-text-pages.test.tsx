@@ -13,6 +13,7 @@ import { assetFixture, assetsFixture } from '@/features/manual-assets/test-fixtu
 import { TimelineSection } from '@/features/net-worth/home-cashflow'
 import { InsightsSection } from '@/features/net-worth/home-sections'
 import { NO_ROW_FILTERS, PortfolioActivityToolbar } from '@/features/portfolios/portfolio-activity-toolbar'
+import { PortfolioReturnsSection } from '@/features/portfolios/portfolio-sections'
 import { recurringItemsResponseSchema } from '@/features/recurring/recurring-contract'
 import { groupAgenda } from '@/features/recurring/recurring-calendar'
 import { RecurringScreen } from '@/features/recurring/recurring-screen'
@@ -39,6 +40,15 @@ const isStyled = (node: Styled, is: (style: Record<string, unknown>) => boolean)
 const around = (node: unknown, is: (style: Record<string, unknown>) => boolean) => {
   for (let at = node as Styled | null; at; at = at.parent) if (isStyled(at, is)) return at
   return null
+}
+
+/** What lies between a name and the row it shares with its figure, the name included. */
+const besideFigure = (name: unknown, figure: unknown) => {
+  const shared = new Set<Styled>()
+  for (let at = figure as Styled | null; at; at = at.parent) shared.add(at)
+  const boxes: Record<string, unknown>[] = []
+  for (let at = name as Styled | null; at && !shared.has(at); at = at.parent) boxes.push(StyleSheet.flatten(at.props.style as never) ?? {})
+  return boxes
 }
 
 const range = { fromDate: '2026-11-01T12:00:00.000Z', toDate: '2026-12-31T12:00:00.000Z' }
@@ -75,6 +85,7 @@ const cases: readonly Case[] = [
   ['a payment on the chosen day', recurring, 'Hausratversicherung', '850,00\u00a0€', 'meta', 0],
   ['the date range on Transactions', transactions, '01.11.2026 – 31.12.2026', 'Filter', 'action', SMALL_BUTTON_INSET],
   ['the date range on portfolio activity', () => <PortfolioActivityToolbar aggregate filters={range} onApply={noop} onRowFiltersChange={noop} rowFilters={NO_ROW_FILTERS} rows={[]} />, '01.11.2026 – 31.12.2026', 'Filter', 'action', SMALL_BUTTON_INSET],
+  ["a portfolio's return", () => <PortfolioReturnsSection figures={{ assetCount: 1, periodReturn: 5.2 } as never} locale="de" periodLabel="Seit Jahresbeginn" />, 'Rendite Ihrer Investments', /^\+5,20/, 'body', 0],
   ['the kinds on Assets', () => <AssetsScreen onCreateAsset={noop} onOpenAsset={noop} onRefresh={noop} state={{ status: 'loaded', data: assetsFixture([{ ...assetFixture, value: 225_000, valueInUserCurrency: 225_000 }, { ...assetFixture, manualAssetKey: 8, name: 'Auto', kind: 'vehicle', value: 18_000, valueInUserCurrency: 18_000 }]) }} />, 'Immobilie', /^225\.000,00/, 'meta', 0],
   ['the title of a notice on Home', () => <InsightsSection fallbackCurrency="EUR" locale="de" onNavigate={noop} state={{ status: 'loaded', data: { fallback: null, insights: [{ id: 'spending-1', period: '2026-12', severity: 'warning', type: 'spending_vs_normal', facts: { categoryKey: 1, categoryName: 'Entertainment', isSystemCategory: true, currency: 'EUR', baselineAmount: '248.72', currentAmount: '315.39', deviationPercent: '27', direction: 'above' } }] } } as never} />, /üblichen Tempo\.$/, 'Einen Blick wert', 'bodyStrong', 0],
   ['the review line on Home', () => <TimelineSection latest={{ status: 'loaded', data: { review: { count: 1, currency: 'EUR', totalAbs: 42.3 }, transactions: [transactionFixture] } }} locale="de" onNavigate={noop} onRetryLatest={noop} onRetryTimeline={noop} timeline={{ status: 'loaded', data: { currency: null, days: [] } }} upcoming={null} />, /^1 Transaktion zu prüfen/, 'Jetzt prüfen', 'meta', 0],
@@ -101,15 +112,15 @@ it('leaves the date range room for a whole date in a language that writes it wit
   mockWindow.fontScale = 2.143
   const i18n = await initMobileI18n('en')
   const view = await render(<I18nextProvider i18n={i18n}><PortfolioActivityToolbar aggregate filters={range} onApply={noop} onRowFiltersChange={noop} rowFilters={NO_ROW_FILTERS} rows={[]} /></I18nextProvider>)
-  const box = around(view.getByText('Nov 1, 2026 – Dec 31, 2026'), (style) => typeof style.flexBasis === 'number')!
-  expect((StyleSheet.flatten(box.props.style as never) as { flexBasis: number }).flexBasis).toBeGreaterThanOrEqual(longestWordWidth('Dec\u00a031,\u00a02026', 'action', 2.143) + SMALL_BUTTON_INSET)
+  const box = around(view.getByText('Nov 1, 2026 – Dec 31, 2026'), (style) => typeof style.width === 'number')!
+  expect((StyleSheet.flatten(box.props.style as never) as { width: number }).width).toBeGreaterThanOrEqual(longestWordWidth('Dec\u00a031,\u00a02026', 'action', 2.143) + SMALL_BUTTON_INSET)
 })
 
 it('keeps the words of a merchant whole at the normal text size too', async () => {
   mockWindow.fontScale = 1
   const i18n = await initMobileI18n('de')
   const view = await render(<I18nextProvider i18n={i18n}>{transactions()}</I18nextProvider>)
-  expect(around(view.getByText('Corner shop'), (style) => typeof style.flexBasis === 'number')).not.toBeNull()
+  expect(around(view.getByText('Corner shop'), (style) => typeof style.width === 'number')).not.toBeNull()
 })
 
 it.each([
@@ -136,17 +147,36 @@ describe.each(cases)('%s', (_page, node, name, figure, variant, inset) => {
   it.each([1.353, 2.143])('lets the end of the line move under a name without room for its longest word, at %d', async (fontScale) => {
     const line = await draw(fontScale)
     const text = [line.name.props.children].flat().join('')
-    const box = around(line.name, (style) => typeof style.flexBasis === 'number')
+    const box = around(line.name, (style) => typeof style.width === 'number')
     expect(box).not.toBeNull()
-    expect((StyleSheet.flatten(box!.props.style as never) as { flexBasis: number }).flexBasis).toBeGreaterThanOrEqual((text === 'Dezember 2026' && inset === ARROWS ? textWidth(text, variant, fontScale) : longestWordWidth(text, variant, fontScale)) + inset)
+    expect((StyleSheet.flatten(box!.props.style as never) as { width: number }).width).toBeGreaterThanOrEqual((text === 'Dezember 2026' && inset === ARROWS ? textWidth(text, variant, fontScale) : longestWordWidth(text, variant, fontScale)) + inset)
     expect(around(line.figure, (style) => style.marginLeft === 'auto')).not.toBeNull()
     // The name's box and the figure sit in the same row, which wraps.
     expect(around(box!.parent, (style) => style.flexWrap === 'wrap')).toBe(around(line.figure, (style) => style.flexWrap === 'wrap'))
   })
 
+  // React Native keeps the first `flexBasis`, or `flex: 1`, a box had. When the text got smaller, the name
+  // kept its old room and pushed the figure off the screen; when it got larger, the name broke inside a word.
+  it.each([[2.143, 1], [1, 2.143], [2.143, 1.353]])('is laid out anew when the text size goes from %d to %d with the page open (#2747)', async (from, to) => {
+    const i18n = await initMobileI18n('de')
+    const page = () => <I18nextProvider i18n={i18n}>{node()}</I18nextProvider>
+    mockWindow.fontScale = from
+    const view = await render(page())
+    const boxes = () => besideFigure(view.getAllByText(name)[0]!, view.getAllByText(figure)[0]!)
+    const before = boxes()
+    mockWindow.fontScale = to
+    await view.rerender(page())
+    for (const box of [...before, ...boxes()]) {
+      expect(box.flex ?? 0).toBe(0)
+      expect(box.flexBasis ?? 'auto').toBe('auto')
+    }
+    const room = (styles: Record<string, unknown>[]) => styles.find((style) => typeof style.width === 'number')?.width ?? 0
+    expect(room(boxes())).not.toBe(room(before))
+  })
+
   it('stays on one line at the normal text size', async () => {
     const line = await draw(1)
-    expect(around(line.name, (style) => typeof style.flexBasis === 'number')).toBeNull()
+    expect(around(line.name, (style) => typeof style.width === 'number' && style.width > 0)).toBeNull()
     expect(around(line.figure, (style) => style.marginLeft === 'auto')).toBeNull()
   })
 })
