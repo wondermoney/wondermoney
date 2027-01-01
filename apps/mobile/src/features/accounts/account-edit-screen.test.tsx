@@ -361,6 +361,7 @@ describe('after a save without an answer', () => {
   it.each([
     ['someone else gave a member access', [ana, ruiCan('write'), evaHidden], [ana, ruiCan('write'), evaCanView], ['Can edit'], [{ appuserKey: 4, access: 'write' }, { appuserKey: 5, access: 'read' }]],
     ['the member it was about has left', [ana, ruiCan('write'), evaCanView], [ana, evaCanView], [], [{ appuserKey: 5, access: 'read' }]],
+    ['the member it was about becomes a viewer', [ana, ruiCan('write'), evaCanView], [ana, { ...ruiCan('read'), role: 'viewer' }, evaCanView], [], [{ appuserKey: 4, access: 'read' }, { appuserKey: 5, access: 'read' }]],
   ] as [string, AccountSharesDto['members'], AccountSharesDto['members'], string[], unknown][])('keeps a private account private when meanwhile %s', async (_what, before, afterwards, undo, sent) => {
     const onSaveSharing = noAnswer()
     const { props, view } = await renderEditor({ sharing: loadedSharing({ isPrivate: true, members: before }), onSaveSharing })
@@ -391,8 +392,16 @@ describe('after a save without an answer', () => {
     expect(props.onSaveAccount).toHaveBeenCalledWith({ accountName: 'Renamed' })
     expect(onSaveSharing).toHaveBeenCalledTimes(1)
     expect(onSaveCreditCard).toHaveBeenCalledTimes(2)
+    // The card is tried first: the sharing can take away the right to change it.
+    expect(onSaveCreditCard.mock.invocationCallOrder[1]).toBeLessThan(onSaveSharing.mock.invocationCallOrder[0]!)
     expect(props.onSaved).not.toHaveBeenCalled()
     expect(view.getByRole('alert')).toHaveTextContent(/You can safely save again/)
+
+    // The sharing was answered, and someone else has hidden the account from Rui since.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}><AccountEditScreen {...props} sharing={loadedSharing({ isPrivate: true, members: [ana, { ...rui, share: null, access: 'hidden' }, evaCanView] })} /></I18nextProvider>)
+    expect(view.getByRole('button', { name: 'Access for Rui, Hidden' })).toBeOnTheScreen()
+    await save(view)
+    expect(onSaveSharing).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a private account private when a saved change is undone while the card keeps failing', async () => {
