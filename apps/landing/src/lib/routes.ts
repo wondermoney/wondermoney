@@ -962,6 +962,14 @@ const ROUTE_SLUGS = {
 		de: "selbst-gehostete-finanz-apps",
 		it: "app-finanza-personale-self-hosted",
 	},
+	pageBestAppsPortugal: {
+		pt: "melhores-apps-orcamento-portugal",
+		en: "best-budgeting-apps-portugal",
+		es: "mejores-apps-presupuesto-portugal",
+		fr: "meilleures-applis-budget-portugal",
+		de: "beste-budget-apps-portugal",
+		it: "migliori-app-budget-portugal",
+	},
 	pageYnabAlternatives: {
 		pt: "alternativas-gratis-ynab-europa",
 		en: "free-ynab-alternatives-europe",
@@ -1157,6 +1165,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"guideMoneyCheckin",
 	"pageBestBudgetingApps",
 	"pageSelfHostedApps",
+	"pageBestAppsPortugal",
 	"pageYnabAlternatives",
 ] as const satisfies ReadonlyArray<RouteId>
 

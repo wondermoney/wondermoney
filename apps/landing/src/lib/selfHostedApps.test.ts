@@ -71,7 +71,7 @@ describe("the registry", () => {
 		expect(selfHostedCellKey(app("ghostfolio"), "needs")).toBe(k("apps.ghostfolio.rows.needs"))
 		expect(selfHostedCellKey(app("sure"), "bankSync")).toBe(k("apps.sure.rows.bankSync"))
 		expect(selfHostedCellKey(app("fava"), "household")).toBeNull()
-		expect(selfHostedCellKey(app(SELF_HOSTED_WONDERMONEY_KEY), "bankSync")).toBe("lp.comparison.rows.europeanBanks.wonderMoney")
+		expect(selfHostedCellKey(app(SELF_HOSTED_WONDERMONEY_KEY), "bankSync")).toBe(k("apps.wonderMoney.rows.bankSync"))
 		expect(selfHostedCellKey(app(SELF_HOSTED_WONDERMONEY_KEY), "needs")).toBe(k("apps.wonderMoney.rows.needs"))
 	})
 })

@@ -11821,7 +11821,8 @@ self.__WM_TRANSLATIONS__.es = {
             "install": "Con un script de instalación o Docker Compose; también un Helm chart para Kubernetes y un único contenedor para Unraid",
             "update": "Si usaste el script de instalación, lo ejecutas otra vez; si no, descargas las nuevas imágenes y vuelves a iniciarlas. Incluye un servicio de copias de seguridad que puedes activar",
             "needs": "Cuatro contenedores: app web, API, proceso en segundo plano y PostgreSQL, con unos 2 GB de memoria libre. Importar archivos también requiere almacenamiento de archivos: el incluido o tu propio S3. Los precios de mercado necesitan tu propia clave de EODHD, o Stooq y CoinGecko activados. Leer extractos en PDF necesita tu propio proveedor de IA, con un modelo que lea imágenes",
-            "languages": "Seis: inglés, portugués (de Portugal), español, francés, alemán e italiano"
+            "languages": "Seis: inglés, portugués (de Portugal), español, francés, alemán e italiano",
+            "bankSync": "Open Banking de solo lectura a través de Enable Banking, con una clave gratuita de Enable Banking que registras una vez; vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días"
           }
         }
       },
@@ -12181,6 +12182,144 @@ self.__WM_TRANSLATIONS__.es = {
         "source": "Fuente: {{link}}, lista leída el {{date}}.",
         "link": "el comparador de PPR"
       }
+    },
+    "portugalApps": {
+      "metaTitle": "Las mejores apps de presupuesto en Portugal — WonderMoney",
+      "metaDescription": "Seis apps de presupuesto para Portugal: qué bancos portugueses conectan, en qué portugués están, cuánto cuestan y qué hacen las de los bancos. De WonderMoney.",
+      "heroTitle": "Las mejores apps de presupuesto en Portugal",
+      "heroSubtitle": "Seis apps para hacer tu presupuesto en Portugal: qué bancos portugueses conecta cada una, en qué portugués está y cuánto cuesta allí. Después, lo que quizá ya hace la app de tu banco. Están en orden alfabético, sin ranking.",
+      "answerTitle": "La respuesta corta",
+      "answerBody": "Mira primero la app de tu banco: la de Millennium crea presupuestos y también muestra lo que gastas en otros bancos. De las demás apps hechas en Portugal, Guito tiene apps móviles y sigue los planes de jubilación PPR y los Certificados de Aforro, los certificados de ahorro del Estado, y Navefi estima tus deducciones en el IRS, el impuesto sobre la renta portugués; las dos cobran por la conexión bancaria. WonderMoney, también hecho en Portugal, es gratis con la conexión bancaria incluida, pero antes registras una clave gratuita en Enable Banking.",
+      "tableTitle": "Las seis apps en Portugal",
+      "rows": {
+        "price": "Precio en Portugal",
+        "banks": "Bancos portugueses",
+        "language": "En portugués",
+        "local": "Hecho para Portugal"
+      },
+      "leftOut": {
+        "ynab": "YNAB no está en la tabla: es una suscripción de pago, y la App Store solo lo indica en inglés:",
+        "finary": "Finary tampoco: su presupuesto viene con los planes de pago, y la App Store la indica en alemán, español, francés e inglés:",
+        "boonzi": "Tampoco Boonzi, que también es portuguesa: su sitio aún ofrece un programa para descargar, pero, según la App Store, su app móvil se actualizó por última vez el 30 de diciembre de 2020."
+      },
+      "banksTitle": "Lo que ya hace la app de tu banco",
+      "banksBody": "Estas son las apps de los bancos para sus propios clientes. Las siete dicen que muestran las cuentas que tengas en otros bancos.",
+      "bankRows": {
+        "otherBanks": "Cuentas en otros bancos",
+        "spending": "Gastos y presupuestos"
+      },
+      "banksNote": "De Banco CTT, Banco Montepio, Bankinter y Crédito Agrícola solo hemos leído las páginas en la App Store, no los sitios de los bancos. Esas páginas no dicen nada de cuentas en otros bancos.",
+      "missing": {
+        "bancoCtt": "No conecta Banco CTT, que no está en la lista de Enable Banking para Portugal. Navefi lo nombra; en WonderMoney importas el extracto.",
+        "irs": "No estima tus deducciones en el IRS, como hace Navefi.",
+        "ppr": "No tiene un sitio propio para un PPR, como tiene Guito: puedes añadirlo como bien y actualizar tú su valor.",
+        "payments": "Solo lee tus cuentas. Para hacer una transferencia sigues necesitando la app de tu banco."
+      },
+      "linkLine": "¿Vives en Portugal?",
+      "apps": {
+        "guito": {
+          "answer": "Hecha en Portugal, con apps móviles, PPR y Certificados de Aforro",
+          "chooseIf": "Quieres seguir tus PPR junto al presupuesto, sincronizar tu bróker o conectar tus bancos sin registrar nada, y el plan Plus te compensa.",
+          "skipIf": "Quieres conexión bancaria sin suscripción, o una app que puedas ejecutar en tu propio servidor.",
+          "rows": {
+            "price": "Gratis con cuentas que rellenas a mano o con extractos. Plus, a 7,99 € al mes o 59,99 € al año y con 14 días de prueba, añade la conexión bancaria y sincroniza Trading 212, Interactive Brokers, Binance y Coinbase",
+            "banks": "En Plus, de solo lectura, hasta 10 conexiones. Su lista tiene 20 nombres para Portugal, entre ellos Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI y Montepio",
+            "language": "Portugués, de una empresa de Portugal; la app para iPhone también está en inglés, español, francés e italiano",
+            "local": "Fondos PPR y Certificados de Aforro, hasta tres de cada en el plan gratuito",
+            "platforms": "Web, iPhone y Android",
+            "budgeting": "Presupuestos mensuales por categoría, para las cuentas que elijas, con avisos y traspaso opcional de lo que sobra; también en el plan gratuito"
+          }
+        },
+        "navefi": {
+          "answer": "Hecha en Portugal, en el navegador, con las deducciones del IRS",
+          "chooseIf": "Quieres ver cuánto te falta para el límite de cada deducción del IRS, o tienes cuenta en Banco CTT.",
+          "skipIf": "Quieres una app de la App Store o de Google Play, o conexión bancaria sin suscripción.",
+          "rows": {
+            "price": "Gratis con apuntes a mano y extractos en PDF o CSV. Automático, a 69 € al año o 7,99 € al mes, añade la conexión bancaria. Património, a 129 € al año o 14,99 € al mes, añade previsiones e Interactive Brokers",
+            "banks": "En los planes de pago, de solo lectura, sin límite de conexiones; vuelves a conectar cada 90 días. Nombra 12 bancos, entre ellos Caixa Geral de Depósitos, Millennium BCP, Novo Banco, Santander, BPI, Montepio y Banco CTT",
+            "language": "Portugués europeo, también en la asistencia; el sitio también está en inglés",
+            "local": "En los planes de pago, una estimación de tus deducciones en el IRS frente a cada límite. También las fechas de los impuestos sobre la renta, la vivienda y el coche (IRS, IMI, IUC), y reglas que reconocen Multibanco y MB WAY",
+            "platforms": "Una app web que puedes añadir a la pantalla de inicio del móvil; las apps para iOS y Android están en preparación",
+            "budgeting": "Presupuestos mensuales por categoría que empiezan el día de cobro que detecta la app, con aviso al 90 % y traspaso opcional de lo que sobra; también en el plan gratuito"
+          }
+        },
+        "spendee": {
+          "answer": "Un presupuesto sencillo, con bancos portugueses en el plan de pago",
+          "chooseIf": "Quieres un único presupuesto sencillo, una app para Apple Watch o conectar tus bancos sin registrar nada, y Premium te compensa.",
+          "skipIf": "Quieres más de un presupuesto o de una cartera, o conexión bancaria, sin pagar.",
+          "rows": {
+            "price": "Gratis para una cartera de efectivo y un presupuesto. En su página de precios para Portugal, Plus cuesta 2,99 € al mes o 29,99 € al año. Premium, con conexión bancaria, cuesta 6,99 € al mes, 39,99 € al año o 99,99 € una sola vez",
+            "banks": "En Premium. Su lista tiene 37 nombres para Portugal, entre ellos Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI y Montepio",
+            "language": "Portugués; la App Store no dice si es europeo o de Brasil"
+          }
+        },
+        "toshl": {
+          "answer": "Presupuestos para casi cualquier periodo, con bancos portugueses en el plan más caro",
+          "chooseIf": "Quieres un presupuesto para un día, una semana, un año o un periodo que elijas: los de WonderMoney son mensuales.",
+          "skipIf": "Quieres portugués europeo, más de dos presupuestos o conexión bancaria sin suscripción.",
+          "rows": {
+            "price": "Gratis para dos cuentas y dos presupuestos. En la App Store portuguesa, Pro cuesta 2,99 € al mes y Medici, con conexión bancaria, 4,99 € al mes",
+            "banks": "En Medici. Su lista tiene 50 conexiones para Portugal, entre ellas Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI y Montepio",
+            "language": "Portugués; su sitio solo ofrece el de Brasil"
+          }
+        },
+        "wallet": {
+          "answer": "Presupuestos en el móvil, con conexión bancaria en el plan de pago",
+          "chooseIf": "Quieres una app que también funcione sin conexión, o pagar la conexión bancaria una sola vez y no cada mes.",
+          "skipIf": "Quieres comprobar que tu banco está incluido antes de pagar, o ver los presupuestos en la app web.",
+          "rows": {
+            "price": "Gratis para apuntar a mano. Premium añade la conexión bancaria; la App Store portuguesa indica Lifetime Premium a 29,99 €",
+            "banks": "En Premium. Su página cita más de 15 000 bancos y no enumera los de Portugal",
+            "language": "Portugués; la App Store no dice si es europeo o de Brasil"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Gratis, con bancos portugueses, inversiones y apps móviles",
+          "chooseIf": "Quieres un presupuesto para cada categoría, tus bancos portugueses y tus inversiones en un solo sitio sin pagar, y no te importa registrar una clave una vez.",
+          "skipIf": "Prefieres no registrar una clave, o te importa alguno de los límites de abajo.",
+          "rows": {
+            "budgeting": "Presupuestos por sobres en cada categoría, que empiezan el día del mes que elijas, con traspaso opcional del saldo al mes siguiente",
+            "banks": "Gratis, de solo lectura, a través de Enable Banking, con una clave gratuita que registras una vez. Vuelves a aprobar el acceso en tu banco cuando termina, al menos cada 180 días. Su lista tiene {{count}} nombres para Portugal, la mayoría Caixas de Crédito Agrícola locales, e incluye Caixa Geral de Depósitos, Millennium BCP, novobanco, Santander, BPI y Montepio",
+            "language": "Portugués europeo, en la web y en las apps móviles",
+            "local": "Certificados de Aforro, con intereses estimados para las series D a F. Reglas para tiendas y servicios portugueses. Lee los extractos de Millennium BCP, ActivoBank, Bankinter, BPI y Montepio en el formato de cada banco"
+          }
+        }
+      },
+      "bankApps": {
+        "activoBank": {
+          "otherBanks": "Saldos, movimientos y detalles de las cuentas de 17 bancos portugueses",
+          "spending": "Un Gestor de Finanças para controlar tus gastos; no menciona presupuestos"
+        },
+        "bpi": {
+          "otherBanks": "Saldos y movimientos, y transferencias desde esas cuentas",
+          "spending": "Categorías automáticas, resúmenes mensuales y anuales y límites de gasto; no dice si cuentan las cuentas en otros bancos"
+        },
+        "caixadirecta": {
+          "otherBanks": "Las cuentas corrientes que añadas, con saldos y movimientos"
+        },
+        "millennium": {
+          "otherBanks": "Las cuentas que asocies, y transferencias desde ellas",
+          "spending": "Presupuestos generales o por categoría, categorías automáticas, categorías y etiquetas propias, y comparación entre meses. También muestra los gastos en otros bancos"
+        },
+        "moey": {
+          "otherBanks": "Todas tus cuentas bancarias, con pagos desde la app",
+          "spending": "Gastos por categoría y objetivos de ahorro para todas tus cuentas; no menciona presupuestos"
+        },
+        "novobanco": {
+          "otherBanks": "Las cuentas que añadas, en su web y en la app",
+          "spending": "Movimientos ordenados por tipo de gasto o ingreso, incluidos los de otros bancos; no menciona presupuestos"
+        },
+        "santander": {
+          "otherBanks": "Cuentas en las 27 entidades que nombra, en su app y en NetBanco. Las transferencias desde ellas se hacen en NetBanco. Vuelves a identificarte en el otro banco cada 180 días"
+        }
+      },
+      "disclosure": "Esta página la ha escrito WonderMoney, que es una de las apps que aparecen en ella. Cada dato sobre las demás apps se leyó en el sitio, la documentación, la tienda de apps o el repositorio de la propia app; los enlaces y las fechas están en Fuentes.",
+      "tableSubtitle": "Cada app tal como la describen sus propias páginas, leídas el {{date}}. Cuando las páginas de una app no aclaran una fila, la celda lo indica.",
+      "textsTitle": "A quién le conviene cada app",
+      "chooseOther": "Mejor que WonderMoney si",
+      "chooseUs": "Una buena opción si",
+      "missingTitle": "Qué no hace WonderMoney",
+      "sourcesNote": "Todo lo que esta página dice sobre las demás apps se leyó en sus propias páginas, enlazadas aquí con la fecha. Las funciones y los precios cambian, así que compruébalos allí antes de decidir."
     }
   },
   "article": {
