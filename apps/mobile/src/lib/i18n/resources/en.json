@@ -5769,6 +5769,14 @@
     "mapping-title": "Map columns to portfolio fields",
     "mapping-save": "Save mapping",
     "not-mapped": "Not mapped",
+    "direction-missing": "Map a transaction type or choose a direction rule.",
+    "directions": {
+      "quantitySign": "Derive from signed quantity",
+      "totalAmountSign": "Derive from signed amount",
+      "allBuys": "Use BUY for all rows",
+      "allSales": "Use SELL for all rows"
+    },
+    "fixed-currency": "Use {{currency}} for all rows",
     "mapping-error-description": "Check the mapping and try again.",
     "columns": {
       "transactionDate": "Transaction date",

@@ -18,7 +18,8 @@ import { textStyles } from '@/theme/typography'
 import { PortfolioImportAssetReviewStep } from './portfolio-import-asset-review-step'
 import { groupsNeedingReview, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
 import { PortfolioButton, type PortfolioPalette } from './portfolio-form-parts'
-import type { PortfolioImportAssetMappingDecision, PortfolioImportColumnMappingWrite, PortfolioImportPreviewDto } from './portfolio-import-contract'
+import { chooseImportColumn, IMPORT_CURRENCY_CHOICES, importColumnChoices, importColumnsWrite, importDirectionChoices, isImportColumnsComplete, isOnlyImportDirectionMissing, type PortfolioImportColumnField, type PortfolioImportColumnsWrite } from './portfolio-import-columns'
+import type { PortfolioImportAssetMappingDecision, PortfolioImportPreviewDto } from './portfolio-import-contract'
 import type { PortfolioImportPhase } from './use-portfolio-import'
 
 export type PortfolioImportScreenProps = Readonly<{
@@ -27,7 +28,7 @@ export type PortfolioImportScreenProps = Readonly<{
   onConfirm: () => void | Promise<void>
   onReset: () => void
   onRetryPreview: () => void | Promise<void>
-  onSubmitColumns: (columns: PortfolioImportColumnMappingWrite['columnMapping']) => void | Promise<void>
+  onSubmitColumns: (columns: PortfolioImportColumnsWrite) => void | Promise<void>
   /** Asks for the columns again on the same upload. */
   onRetryMatch: () => void | Promise<void>
   onBack: () => void
@@ -168,13 +169,20 @@ function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, 
   onSubmit: PortfolioImportScreenProps['onSubmitColumns']
 } & Pick<PortfolioImportScreenProps, 'onReset' | 'onRetryMatch' | 'onDirtyChange' | 'palette'>) {
   const { t } = useTranslation()
-  const [values, setValues] = useState<PortfolioImportColumnMappingWrite['columnMapping']>(state.initial?.columnMapping ?? {})
-  useReportDirty(fields.some((key) => values[key] !== state.matched?.[key]), onDirtyChange)
+  const [values, setValues] = useState(() => importColumnChoices(state.initial))
+  const matched = importColumnChoices(state.matched)
+  useReportDirty(fields.some((key) => values[key] !== matched[key]), onDirtyChange)
   const selected = new Set(Object.values(values).filter(Boolean))
-  const valid = values.transactionDate && values.quantity && values.currency && values.transactionType &&
-    (values.unitPrice || values.totalAmount) && (values.isin || values.ticker || values.assetName) &&
-    selected.size === Object.values(values).filter(Boolean).length
   const none = t('portfolioImport.not-mapped')
+  const optionsFor = (field: PortfolioImportColumnField) => {
+    const columns = state.columns
+      .filter((name) => name && (name === values[field] || !selected.has(name)))
+      .map((name) => ({ value: name, label: name }))
+    const directions = field === 'transactionType' ? importDirectionChoices(values).map(({ labelKey, value }) => ({ value, label: t(labelKey) })) : []
+    // The file's few remaining columns come before the long list of currencies.
+    const currencies = field === 'currency' ? IMPORT_CURRENCY_CHOICES.map(({ currency, value }) => ({ value, label: t('portfolioImport.fixed-currency', { currency }) })) : []
+    return [{ value: '', label: none }, ...directions, ...columns, ...currencies]
+  }
   return (
     <View style={styles.form}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.foreground }]}>{t('portfolioImport.mapping-title')}</Text>
@@ -197,14 +205,14 @@ function ManualColumns({ state, onSubmit, onRetryMatch, onReset, onDirtyChange, 
                 label={t(`portfolioImport.columns.${key}`)}
                 value={values[key] ?? ''}
                 placeholder={none}
-                options={[{ value: '', label: none }, ...state.columns
-                  .filter((name) => name && (name === values[key] || !selected.has(name)))
-                  .map((name) => ({ value: name, label: name }))]}
-                onChange={(value) => setValues({ ...values, [key]: value || undefined })}
+                options={optionsFor(key)}
+                searchable={key === 'currency'}
+                hint={key === 'transactionType' && isOnlyImportDirectionMissing(values) ? t('portfolioImport.direction-missing') : null}
+                onChange={(value) => setValues(chooseImportColumn(values, key, value))}
               />
             ))}
           </FormGroup>
-          <PortfolioButton label={t('portfolioImport.mapping-save')} onPress={() => onSubmit(values)} disabled={!valid} palette={palette} />
+          <PortfolioButton label={t('portfolioImport.mapping-save')} onPress={() => onSubmit(importColumnsWrite(values))} disabled={!isImportColumnsComplete(values)} palette={palette} />
         </>
       ) : <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('portfolioImport.failures.unmapped-columns')}</Text>}
       <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} secondary palette={palette} />

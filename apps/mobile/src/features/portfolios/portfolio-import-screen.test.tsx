@@ -95,6 +95,65 @@ describe('PortfolioImportScreen', () => {
     expect(manual.props.onRetryMatch).toHaveBeenCalledTimes(1)
   })
 
+  describe('a file that names neither the side of a trade nor its currency', () => {
+    const initial = { columnMapping: { quantity: 'Units', ticker: 'Paper', totalAmount: 'Amount', transactionDate: 'Day' } }
+    const columns = { phase: 'columns' as const, canAskAi: false, columns: ['Day', 'Paper', 'Units', 'Amount', 'Note'] }
+    const saveName = 'Save mapping'
+    type View = Awaited<ReturnType<typeof renderScreen>>['view']
+    const choose = async (view: View, row: RegExp, option: string) => {
+      await fireEvent.press(view.getByRole('button', { name: row }))
+      await fireEvent.press(view.getByRole('radio', { name: option }))
+    }
+
+    it('asks for the direction beside its field, then saves the sign of the total and one currency', async () => {
+      const { props, view } = await renderScreen({ ...columns, initial })
+      const missing = 'Map a transaction type or choose a direction rule.'
+      expect(view.queryByText(missing)).toBeNull()
+
+      await choose(view, /^Currency, /, 'Use EUR for all rows')
+      expect(view.getByText(missing)).toBeOnTheScreen()
+      expect(view.getByRole('button', { name: saveName })).toBeDisabled()
+
+      await choose(view, /^Transaction type, /, 'Derive from signed amount')
+      expect(view.queryByText(missing)).toBeNull()
+      expect(view.getByRole('button', { name: 'Transaction type, Derive from signed amount' })).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: saveName }))
+      expect(props.onSubmitColumns).toHaveBeenCalledWith({ ...initial, derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'EUR' } })
+    })
+
+    it('saves a file of only buys', async () => {
+      const { props, view } = await renderScreen({ ...columns, initial: { ...initial, fixedValues: { currency: 'USD' } } })
+      await choose(view, /^Transaction type, /, 'Use BUY for all rows')
+      await fireEvent.press(view.getByRole('button', { name: saveName }))
+      expect(props.onSubmitColumns).toHaveBeenCalledWith({ ...initial, fixedValues: { currency: 'USD', transactionType: 'BUY' } })
+    })
+
+    it('starts from a suggested rule, and a column picked instead replaces it', async () => {
+      const { props, view } = await renderScreen({ ...columns, initial: { ...initial, derivedValues: { transactionType: 'quantitySign' }, fixedValues: { currency: 'USD' } } })
+      expect(view.getByRole('button', { name: 'Currency, Use USD for all rows' })).toBeOnTheScreen()
+      await choose(view, /^Transaction type, Derive from signed quantity/, 'Note')
+      await fireEvent.press(view.getByRole('button', { name: saveName }))
+      expect(props.onSubmitColumns).toHaveBeenCalledWith({ columnMapping: { ...initial.columnMapping, transactionType: 'Note' }, fixedValues: { currency: 'USD' } })
+    })
+
+    it('clears the sign of a column that is unmapped and stops offering it', async () => {
+      const { view } = await renderScreen({ ...columns, initial: { ...initial, derivedValues: { transactionType: 'totalAmountSign' }, fixedValues: { currency: 'USD' } } })
+      await choose(view, /^Total amount, /, 'Not mapped')
+      await choose(view, /^Unit price, /, 'Amount')
+      expect(view.getByRole('button', { name: saveName })).toBeDisabled()
+      await fireEvent.press(view.getByRole('button', { name: 'Transaction type, Not mapped' }))
+      expect(view.queryByRole('radio', { name: 'Derive from signed amount' })).toBeNull()
+      expect(view.getByRole('radio', { name: 'Derive from signed quantity' })).toBeOnTheScreen()
+    })
+
+    it.each(['en', 'pt-PT', 'es', 'fr', 'it', 'de'])('names every choice and the missing direction in %s', async (locale) => {
+      const { i18n, view } = await renderScreen({ ...columns, initial: { ...initial, fixedValues: { currency: 'USD' } } }, {}, locale)
+      for (const key of ['direction-missing', 'directions.quantitySign', 'directions.totalAmountSign', 'directions.allBuys', 'directions.allSales', 'fixed-currency'])
+        expect(i18n.exists(`portfolioImport.${key}`, { fallbackLng: [], lng: locale })).toBe(true)
+      expect(view.getByText(i18n.t('portfolioImport.direction-missing'))).toBeOnTheScreen()
+    })
+  })
+
   it('shows a progress indicator for the confirming phase', async () => {
     const { view } = await renderScreen({ phase: 'confirming', preview: readyPreview })
     expect(view.getByRole('progressbar')).toHaveTextContent('Importing transactions…')

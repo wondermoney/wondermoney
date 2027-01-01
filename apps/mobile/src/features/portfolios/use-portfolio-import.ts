@@ -13,6 +13,7 @@ import { noteFailure } from '@/lib/rating/run-failures'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { decisionBatches, type PortfolioImportExistingAsset } from './portfolio-import-asset-review-view-model'
+import type { PortfolioImportColumnsWrite } from './portfolio-import-columns'
 import {
   columnMappingWriteFromSuggestion,
   createConfirmPortfolioImportAssetMappingsEndpoint,
@@ -44,8 +45,8 @@ export type PortfolioImportPhase =
       columns: string[]
       canAskAi: boolean
       initial?: PortfolioImportColumnMappingWrite
-      /** The columns as the file was matched; `initial` is the person's own once the API refused them. */
-      matched?: PortfolioImportColumnMappingWrite['columnMapping']
+      /** The mapping as the file was matched; `initial` is the person's own once the API refused it. */
+      matched?: PortfolioImportColumnMappingWrite
       matchProblem?: ColumnMatchProblem
       invalid?: boolean
       matchRetried?: boolean
@@ -250,7 +251,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     if (columns.length >= 2 || (initial && suggestion?.mappingSource === 'llm')) {
       // Never silently accept a model's trade direction or currency.
       setState({
-        phase: 'columns', initial, matched: initial?.columnMapping, canAskAi: canAskAi && !initial,
+        phase: 'columns', initial, matched: initial, canAskAi: canAskAi && !initial,
         columns: columns.length ? columns : Object.values(initial?.columnMapping ?? {}).filter((v): v is string => !!v),
         matchRetried: retry?.matchProblem !== undefined,
         matchProblem: suggestion?.aiNotUsedReason ?? (retry && !initial ? 'match_failed' : undefined),
@@ -369,17 +370,17 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [fail, match, state])
 
-  const submitColumns = useCallback(async (columnMapping: PortfolioImportColumnMappingWrite['columnMapping']) => {
+  const submitColumns = useCallback(async (columns: PortfolioImportColumnsWrite) => {
     const id = sessionIdRef.current
     const run = funnelRef.current
     if (!id || !run || pending.current || state.phase !== 'columns') return
     pending.current = run
     setState({ phase: 'mapping' })
-    // A fixed currency or direction would override a manually selected column.
-    // Keep only the layout and formatting rules for a manual match.
+    // What was chosen replaces the suggestion's columns, fixed values and directions. Only its layout
+    // and formatting rules stay: a sign rule in them is the model's guess, which nobody was shown.
     const { layout, transformations } = state.initial ?? {}
     const body = {
-      columnMapping,
+      ...columns,
       layout,
       transformations: transformations && {
         dateFormat: transformations.dateFormat,
