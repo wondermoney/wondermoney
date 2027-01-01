@@ -10,7 +10,20 @@ describe('the interface strings', () => {
 
   it('reach the interface in each language', () => {
     const search = (locale: string) => getI18nProvider(locale).translations?.[uiKeys.search];
-    expect([search('pt'), search('es'), search('it'), search('de')]).toEqual(['Pesquisar', 'Buscar', 'Cerca', 'Suchen']);
-    expect(getI18nProvider('it').locales?.map(({ name }) => name)).toEqual(['English', 'Português', 'Español', 'Italiano', 'Deutsch']);
+    expect([search('pt'), search('es'), search('it'), search('de'), search('fr')]).toEqual([
+      'Pesquisar',
+      'Buscar',
+      'Cerca',
+      'Suchen',
+      'Rechercher',
+    ]);
+    expect(getI18nProvider('it').locales?.map(({ name }) => name)).toEqual([
+      'English',
+      'Português',
+      'Español',
+      'Italiano',
+      'Deutsch',
+      'Français',
+    ]);
   });
 });

@@ -1582,7 +1582,7 @@
   "transaction-date": "Date de la transaction",
   "hide": "Masquer",
   "add-asset": "Ajouter un actif",
-  "help": "Aide (en anglais)",
+  "help": "Aide",
   "balance-chart-7d": "Évolution du solde (7 j)",
   "whats-new": "Nouveautés",
   "profile": "Profil",
@@ -2948,7 +2948,7 @@
     "body": "Enable Banking indique que votre application n’est pas active : aucune banque ne peut être connectée avec elle. Réactivez l’application dans le « Control Panel » d’Enable Banking, ou créez-en une nouvelle et ajoutez sa clé dans « Réglages > Fournisseur de connexion bancaire ».",
     "bodyKeyRefused": "Enable Banking a refusé votre clé : aucune banque ne peut être connectée avec elle. Vérifiez votre application dans le « Control Panel » d’Enable Banking, ou ajoutez une nouvelle clé dans « Réglages > Fournisseur de connexion bancaire ».",
     "settings": "Réglages du fournisseur de connexion bancaire",
-    "guide": "Guide de configuration (en anglais)"
+    "guide": "Guide de configuration"
   },
   "faq": {
     "title": "Ce qui a changé chez WonderMoney",
@@ -2958,7 +2958,7 @@
     "q2Title": "Allez-vous fermer ?",
     "q2Body": "Non. Nous croyons toujours en WonderMoney : c’est l’une des rares applications de finances personnelles vraiment complètes créées dans l’UE. Nous avons changé son financement, pas son existence.",
     "q3Title": "Qu’est-ce qui a changé ?",
-    "q3Body": "WonderMoney est maintenant gratuit et open source. Pour connecter une banque, vous ajoutez votre propre clé Enable Banking, gratuite, dans les réglages, et WonderMoney ne paie plus la connexion en coulisses. Notre documentation (en anglais) vous guide pas à pas. Chacun peut aussi installer WonderMoney sur son propre serveur.",
+    "q3Body": "WonderMoney est maintenant gratuit et open source. Pour connecter une banque, vous ajoutez votre propre clé Enable Banking, gratuite, dans les réglages, et WonderMoney ne paie plus la connexion en coulisses. Notre documentation vous guide pas à pas. Chacun peut aussi installer WonderMoney sur son propre serveur.",
     "q4Title": "Que devient mon compte ?",
     "q4Body": "Vos données sont en sécurité et n’ont pas changé. WonderMoney est gratuit pour tout le monde : il n’y a ni essai ni abonnement, et chaque compte a un accès complet.",
     "q5Title": "Pouvez-vous recommander une autre application ?",
@@ -3009,7 +3009,7 @@
       "titleAdd": "Ajoutez votre clé Enable Banking",
       "titleUpdate": "Mettez à jour votre clé Enable Banking",
       "intro": "Enable Banking est un service gratuit et indépendant qui associe en toute sécurité vos propres comptes bancaires à WonderMoney. Vous devez d’abord créer votre application dans sa console pour développeurs.",
-      "helpCta": "Voir comment faire (en anglais)",
+      "helpCta": "Voir comment faire",
       "applicationIdLabel": "ID de l’application",
       "applicationIdPlaceholder": "ex. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "privateKeyLabel": "Clé privée",
@@ -3060,7 +3060,7 @@
     "wizard": {
       "title": "Configurer la synchronisation bancaire",
       "progress": "Étape {current} sur {total}",
-      "guide": "Guide pas à pas (en anglais)",
+      "guide": "Guide pas à pas",
       "back": "Retour",
       "next": "Suivant",
       "signIn": {
@@ -3462,7 +3462,7 @@
       "institution-unavailable": "Votre banque n’est pas disponible pour le moment.",
       "internal": "Une erreur s’est produite de notre côté.",
       "invalid-requisition": "Cette connexion bancaire n’est plus valide.",
-      "provider-application-inactive": "Enable Banking indique que votre application n’est plus active : cette banque ne peut plus se synchroniser. Réactivez l’application dans le « Control Panel » d’Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé dans « Réglages > Fournisseur de connexion bancaire », puis reconnectez chaque banque. Le guide « Connect your first bank account » (en anglais) explique comment faire.",
+      "provider-application-inactive": "Enable Banking indique que votre application n’est plus active : cette banque ne peut plus se synchroniser. Réactivez l’application dans le « Control Panel » d’Enable Banking. Ou créez-en une nouvelle, ajoutez sa clé dans « Réglages > Fournisseur de connexion bancaire », puis reconnectez chaque banque. Le guide « Connecter votre premier compte bancaire » explique comment faire.",
       "provider-unavailable": "Votre banque n’a pas répondu.",
       "queue-unavailable": "La synchronisation n’a pas pu démarrer.",
       "rate-limited": "La banque a limité la fréquence de nos synchronisations.",

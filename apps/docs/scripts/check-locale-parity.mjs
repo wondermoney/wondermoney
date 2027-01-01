@@ -12,7 +12,7 @@
  * order. The failure names the locale, the file and the entry, so the fix is
  * adding the missing sibling rather than reading this script.
  *
- * Italian and German are partly translated, and a page they do not have yet shows
+ * Italian, German and French are partly translated, and a page they do not have yet shows
  * the English one with a notice, so nothing here asks for a missing one. A page that
  * does exist must keep up with the English one, section by section: the same
  * headings (each heading carries the English anchor, `## Titolo
@@ -33,7 +33,7 @@ const DEFAULT_CONTENT = join(dirname(fileURLToPath(import.meta.url)), '..', 'con
 /** Locales that have every page. */
 const COMPLETE_LOCALES = ['en', 'pt', 'es'];
 /** Locales that ship page by page. */
-const PARTIAL_LOCALES = ['it', 'de'];
+const PARTIAL_LOCALES = ['it', 'de', 'fr'];
 const DEFAULT_LOCALE = 'en';
 /**
  * Marketing-site pages whose address is translated, as `locale path: English path`. A docs page
