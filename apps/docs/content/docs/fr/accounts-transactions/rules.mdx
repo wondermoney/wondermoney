@@ -121,12 +121,12 @@ Un fichier qui n’est pas un export de règles de WonderMoney, qui dépasse 1 M
 
 ## Règles prédéfinies pour votre pays [#rule-presets-for-your-country]
 
-WonderMoney fournit de courtes listes de règles pour des enseignes et des fournisseurs connus au Portugal, en Espagne, en Italie, au Brésil, ainsi qu’au Royaume-Uni et aux États-Unis : les commerçants courants ont ainsi une catégorie dès le premier jour.
+WonderMoney fournit de courtes listes de règles pour des enseignes et des fournisseurs connus au Portugal, en Espagne, en Italie, en France, en Allemagne, au Brésil, ainsi qu’au Royaume-Uni et aux États-Unis : les commerçants courants ont ainsi une catégorie dès le premier jour.
 
 - **Où elles sont proposées.** À la fin de la prise en main et en haut de **Réglages → Règles**, WonderMoney propose la liste qui vous correspond. Il regarde d’abord les pays de vos connexions bancaires, puis votre langue et la région de votre navigateur ou de votre appareil, puis votre devise. Sur le web, **Règles prédéfinies** en haut de **Réglages → Règles** montre toutes les listes. L’application mobile propose la liste correspondante sur son écran des règles.
 - **Rien ne s’ajoute tout seul.** La proposition ouvre un aperçu de toutes les règles de la liste et de ce qu’elles attribuent. Les règles ne sont ajoutées que si vous choisissez **Ajouter N règles**, à la suite des vôtres. **Pas maintenant** masque la proposition.
 - **Ajouter deux fois n’ajoute rien.** Une règle prédéfinie est ignorée quand vous avez déjà une règle du même nom : ajouter à nouveau une liste, ou après avoir supprimé certaines de ses règles, n’ajoute que ce qui manque.
-- **Ce qu’une règle prédéfinie peut faire.** Elle attribue seulement une catégorie, un commerçant ou une description. Une règle qui attribue une catégorie de dépense ne reconnaît que les sorties d’argent, et une règle qui attribue une catégorie de revenu, comme celle du salaire dans la liste italienne, que les entrées. Aucune ne marque une transaction comme virement, n’en masque une, ne donne une catégorie de dépense à un revenu ni ne déduit une catégorie d’un moyen de paiement comme MB WAY, PIX, Bizum, SEPA ou un virement, car l’argent y circule dans les deux sens. Un test le vérifie pour chaque liste avant sa publication.
+- **Ce qu’une règle prédéfinie peut faire.** Elle attribue seulement une catégorie, un commerçant ou une description. Une règle qui attribue une catégorie de dépense ne reconnaît que les sorties d’argent, et une règle qui attribue une catégorie de revenu, comme celle du salaire dans les listes italienne, française et allemande, que les entrées. Aucune ne marque une transaction comme virement, n’en masque une, ne donne une catégorie de dépense à un revenu ni ne déduit une catégorie d’un moyen de paiement comme MB WAY, PIX, Bizum, SEPA ou un virement, car l’argent y circule dans les deux sens. Un test le vérifie pour chaque liste avant sa publication.
 - Après avoir ajouté une liste, vous pouvez appliquer ses règles aux transactions que vous avez déjà (voir ci-dessus), et les modifier ou les supprimer comme toute autre règle.
 
 Chaque règle compare la description d’origine de la banque, sans tenir compte des majuscules ni des accents. Les listes contiennent :
@@ -207,6 +207,66 @@ Chaque règle compare la description d’origine de la banque, sans tenir compte
 | Modello F24 | « F24 » | — | Modello F24 |
 | pagoPA | « pagoPA » | — | pagoPA |
 | Stipendio | « Stipendio » | Salaire | — |
+
+### France (`fr-FR`, 25 règles) [#france-fr-fr-25-rules]
+
+| Règle | La description contient | Catégorie | Commerçant |
+| --- | --- | --- | --- |
+| Carrefour | « Carrefour » mais pas « du Carrefour », « Carrefour Banque » | Courses | Carrefour |
+| E.Leclerc | « E.Leclerc » mais pas « Mme », « Mlle » | Courses | E.Leclerc |
+| Intermarché | « Intermarché » | Courses | Intermarché |
+| Auchan | « Auchan » | Courses | Auchan |
+| Lidl | « Lidl » | Courses | Lidl |
+| Monoprix | « Monoprix » | Courses | Monoprix |
+| Picard Surgelés | « Picard Surgelés » | Courses | Picard Surgelés |
+| TotalEnergies | « TotalEnergies » mais pas « TotalEnergies Elec » | Carburant | TotalEnergies |
+| SNCF | « SNCF » | Transports en commun | SNCF |
+| RATP | « RATP » mais pas « stratp », « bratp » | Transports en commun | RATP |
+| Free Mobile | « Free Mobile » | TV, téléphone et internet | Free Mobile |
+| SFR | « SFR » mais pas « transfr » | TV, téléphone et internet | SFR |
+| Bouygues Telecom | « Bouygues Telecom » | TV, téléphone et internet | Bouygues Telecom |
+| EDF | « EDF » mais pas « edfa », « edfe », « edfi », « edfo » | Électricité | EDF |
+| Engie | « Engie » | — | Engie |
+| Veolia | « Veolia » | Eau | Veolia |
+| Uber Eats | « Uber Eats » | Livraison de repas | Uber Eats |
+| Deliveroo | « Deliveroo » | Livraison de repas | Deliveroo |
+| Netflix | « Netflix » | Services de streaming | Netflix |
+| Spotify | « Spotify » | Services de streaming | Spotify |
+| Pharmacie | « Pharmacie » | Santé | — |
+| MAIF | « MAIF » | — | MAIF |
+| DGFiP | « DGFIP » | — | DGFiP |
+| France Travail | « France Travail » | — | France Travail |
+| Salaire | « Salaire » | Salaire | — |
+
+### Allemagne (`de-DE`, 25 règles) [#germany-de-de-25-rules]
+
+| Règle | La description contient | Catégorie | Commerçant |
+| --- | --- | --- | --- |
+| REWE | « REWE » mais pas « brewe », « crewe », « drewe », « grewe », « krewe », « prewe », « trewe » | Courses | REWE |
+| EDEKA | « EDEKA » | Courses | EDEKA |
+| Lidl | « Lidl » | Courses | Lidl |
+| Aldi Süd | « ALDI SUED » | Courses | Aldi Süd |
+| Kaufland | « Kaufland » | Courses | Kaufland |
+| Penny | « Penny Markt » | Courses | Penny |
+| Netto Marken-Discount | « Netto Marken » | Courses | Netto Marken-Discount |
+| dm | « dm-drogerie » | Santé | dm |
+| Rossmann | « Dirk Rossmann » | Santé | Rossmann |
+| Tankstelle | « Tankstelle » | Carburant | — |
+| Deutsche Bahn | « DB Vertrieb » | Transports en commun | Deutsche Bahn |
+| Telekom | « Telekom Deutschland » | TV, téléphone et internet | Telekom |
+| Vodafone | « Vodafone » | TV, téléphone et internet | Vodafone |
+| O2 | « Telefonica Germany » | TV, téléphone et internet | O2 |
+| E.ON | « E.ON Energie » | Électricité | E.ON |
+| Vattenfall | « Vattenfall » | Électricité | Vattenfall |
+| Rundfunkbeitrag | « Rundfunkbeitrag » | TV, téléphone et internet | Rundfunkbeitrag |
+| Lieferando | « Lieferando » | Livraison de repas | Lieferando |
+| Netflix | « Netflix » | Services de streaming | Netflix |
+| Spotify | « Spotify » | Services de streaming | Spotify |
+| Apotheke | « Apotheke » mais pas « Apotheker » | Santé | — |
+| HUK-COBURG | « HUK-COBURG » | — | HUK-COBURG |
+| Finanzamt | « Finanzamt » | — | Finanzamt |
+| Familienkasse | « Familienkasse » | — | Familienkasse |
+| Gehalt | « Gehalt » mais pas « gehalten » | Salaire | — |
 
 ### Brésil (`pt-BR`, 14 règles) [#brazil-pt-br-14-rules]
 

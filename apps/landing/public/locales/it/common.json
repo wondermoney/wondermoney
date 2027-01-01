@@ -12636,7 +12636,7 @@
           "rows": {
             "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Francia, più della metà banche regionali di Crédit Agricole, Banque Populaire e Caisse d'Epargne, e comprende Crédit Agricole, Banque Populaire, Caisse d'Epargne, Société Générale, LCL, Crédit Mutuel, La Banque Postale, BoursoBank; non BNP Paribas, Hello bank!, BforBank né Nickel",
             "language": "Francese, sul web e nelle app per telefono",
-            "local": "Ancora nulla: le sue regole di categoria già pronte non coprono i negozi francesi"
+            "local": "Regole per 25 negozi, servizi e pagamenti in Francia, come Carrefour, SNCF, EDF e il tuo stipendio"
           }
         }
       },
@@ -12769,7 +12769,7 @@
           "rows": {
             "banks": "Gratis, in sola lettura, tramite Enable Banking, con una chiave gratuita che registri una volta. Approvi di nuovo l'accesso presso la tua banca quando scade, almeno ogni 180 giorni. L'elenco ha {{count}} nomi per la Germania, per la maggior parte Sparkassen, Volksbanken e Raiffeisenbanken, e comprende Deutsche Bank, Commerzbank, ING, DKB, HypoVereinsbank, N26, C24; non comdirect, Postbank né Trade Republic",
             "language": "Tedesco, sul web e nelle app per telefono",
-            "local": "Ancora nulla: le sue regole di categoria già pronte non coprono i negozi tedeschi"
+            "local": "Regole per 25 negozi, servizi e pagamenti in Germania, come REWE, Deutsche Bahn, Vattenfall e il tuo stipendio"
           }
         }
       },
