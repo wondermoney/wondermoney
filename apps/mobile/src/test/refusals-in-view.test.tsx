@@ -349,7 +349,7 @@ describe('a goal', () => {
   const detail = (props: Partial<React.ComponentProps<typeof GoalDetailScreen>> = {}, type?: 'debt_paydown') => {
     const shownGoal = mapGoalDetail({ goal: type ? { ...goal, type, currentBalance: 1000, minimumPayment: 30, annualInterestRateBps: 525, extraPayment: 5 } : goal, summary: { ...summary, availableAmount: 100 } })
     const refuse = () => Promise.reject(new ApiError('http', 403))
-    return <GoalDetailScreen accountContext={{ status: 'loaded', accounts: [{ accountId: 55, name: 'Savings account' }] }} goalWriteUnknown={false} isGoalWriteBlocked={() => false} mutationPending={false} onArchive={refuse} onAssign={refuse} onBack={noop} onLinkAccount={refuse} onLoadMore={noop} onLogout={noop} onMoveOut={refuse} onRefresh={noop} onSaveMetadata={refuse} onUnlinkAccount={refuse} state={{ status: 'loaded', data: { goal: shownGoal, activities: [], totalActivities: 0 }, activityStatus: 'loaded', hasMore: false }} {...props} />
+    return <GoalDetailScreen accountContext={{ status: 'loaded', accounts: [{ accountId: 55, name: 'Savings account' }] }} goalWriteUnknown={false} isGoalWriteBlocked={() => false} mutationPending={false} onArchive={refuse} onAssign={refuse} onBack={noop} onLinkAccount={refuse} onLoadMore={noop} onLogout={noop} onMoveOut={refuse} onRefresh={noop} onSaveMetadata={refuse} onUndoFunding={refuse} onUnlinkAccount={refuse} state={{ status: 'loaded', data: { goal: shownGoal, activities: [], totalActivities: 0 }, activityStatus: 'loaded', hasMore: false }} {...props} />
   }
 
   it('brings a refused amount into view in its sheet, each time', async () => {

@@ -147,6 +147,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `goal-contribution`<br>Review a savings goal contribution | `goal-contribution` → `goal-assignment` | [Desktop + Phone web](modules/goals/flows/goal-contribution-web.flow.yaml) · [iOS + Android](modules/goals/flows/goal-contribution.flow.yaml) |
 | `allocations`<br>Review money assignments, shared expenses and loan matches | `goal-assignment-entry` → `goal-assignment` → `shared-expense-entry` → `shared-expense` → `loan-match-entry` → `loan-match` | [Desktop + Phone web](modules/goals/flows/allocations.flow.yaml) |
 | `goal-tools`<br>Check funds, edit a goal and plan a debt payoff on mobile | `goal-assignment-entry` → `goal-assignment` → `goal-edit` → `goal-debt` | [iOS + Android](modules/goals/flows/goal-tools.flow.yaml) |
+| `goal-payment`<br>Pay for an expense from a goal on mobile | `goal-payment` | [iOS + Android](modules/goals/flows/goal-payment.flow.yaml) |
 
 ## Loans
 

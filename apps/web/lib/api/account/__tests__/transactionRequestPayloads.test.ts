@@ -36,6 +36,44 @@ const buildRequest = (input: Record<string, unknown>, locale = "pt") => {
   return buildCreateTransactionPayload(request);
 };
 
+/** The message under each field, as the form shows it. */
+const fieldErrors = (input: Record<string, unknown>) =>
+  Object.fromEntries(
+    (
+      createTransactionFormSchema(t, "en").safeParse(input).error?.issues ?? []
+    ).map(({ message, path }) => [path.join("."), message]),
+  );
+
+test("a form nobody filled in asks for each field in the app's own words", () => {
+  assert.deepEqual(
+    fieldErrors({
+      description: "",
+      transactionDate: null,
+      transactionMerchantName: "",
+    }),
+    {
+      accountId: "invalid-account",
+      settlementAmount: "invalid-amount",
+      settlementCurrencyId: "invalid-value",
+      transactionDate: "invalid-date",
+      transactionMerchantId: "invalid-transaction-merchant-required",
+      transactionTypeId: "invalid-transaction-type",
+    },
+  );
+});
+
+test("a merchant that was taken out again is asked for under its field", () => {
+  assert.deepEqual(
+    fieldErrors({
+      ...formInput,
+      transactionMerchantId: "",
+      transactionMerchantName: "",
+      settlementAmount: "152.40",
+    }),
+    { transactionMerchantId: "invalid-transaction-merchant-required" },
+  );
+});
+
 test("sends an original-currency amount as strings when the switch is on", () => {
   const body = buildRequest({
     ...formInput,

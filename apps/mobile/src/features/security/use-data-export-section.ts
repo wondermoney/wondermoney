@@ -5,6 +5,7 @@ import { Alert } from 'react-native'
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { useHousehold } from '@/features/household/use-household'
 import { openExportDownloadOrAlert } from '@/features/more/open-external'
+import { untilUnlocked } from '@/lib/security/app-cover'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import type { DataExportFailure, DataExportSectionProps } from './data-export-section'
@@ -52,6 +53,7 @@ export function useDataExportSection(): DataExportSectionProps {
           Alert.alert(t('security.dataExport.openFailedTitle'))
           return
         }
+        if (!(await untilUnlocked())) return
         await openExportDownloadOrAlert(current.downloadUrl, server, t)
       } catch {
         Alert.alert(t('security.dataExport.openFailedTitle'))

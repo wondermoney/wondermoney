@@ -63,6 +63,8 @@ An estimated converted amount can be paid. When either stored amount changes, wh
 
 Undoing transaction funding sets `GoalTransactionFunding.reversedAt` and creates a `transaction_funding_reversed` activity. Do not delete ledger history to undo goal funding.
 
+Undoing takes the same access to the transaction's account as paying, except that it also works once that account is deleted. A `spent_from_goal` activity entry carries `goalTransactionFundingKey` while its funding stands, to a member who can undo it, which is how clients find what to undo. Nothing stores that link: `getStandingFundingKeys` pairs the entries and fundings of one transaction and amount in the order they were made.
+
 ### Account links are contextual only
 
 `GoalAccountLink` can record that a goal is usually associated with an account, such as “Emergency fund lives in savings.” This is display/context metadata only.
@@ -275,6 +277,5 @@ yarn migrate:dev:check
 - No debt payoff strategies.
 - No investment/retirement projections.
 - No funding of a transaction whose account and converted amount are both in other currencies than the goal's.
-- The mobile app can't fund a transaction from a goal.
 - No automatic transaction rules.
 - No reciprocal goal-to-goal/category movement accounting.

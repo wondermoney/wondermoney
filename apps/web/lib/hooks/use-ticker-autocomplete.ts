@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import {
   getTickerSearch,
   type TickerSearchResponse,
@@ -61,7 +62,12 @@ export function getTickerAutocompleteItemKey(
   return `${item.symbol}::${item.exchange}`;
 }
 
+/** Why a search found nothing: the server has no market data at all, or this lookup failed. */
+type TickerSearchProblem = "unavailable" | "failed";
+
 interface UseTickerAutocompleteOptions {
+  /** Without market data to search, what is typed is the ticker. */
+  acceptsTypedTicker?: boolean;
   selectedTicker?: string | null;
   onTickerSelected: (ticker: string) => void;
 }
@@ -73,6 +79,7 @@ interface UseTickerAutocompleteOptions {
  * rendering — only the search/open/close/touch plumbing is shared here.
  */
 export function useTickerAutocomplete({
+  acceptsTypedTicker = false,
   selectedTicker,
   onTickerSelected,
 }: UseTickerAutocompleteOptions) {
@@ -103,6 +110,8 @@ export function useTickerAutocomplete({
   // never matched on hydration. React's useId is the same on both sides.
   const autocompleteId = useId();
   const search = useMemo(() => createDebouncedTickerSearch(), []);
+  const [searchProblem, setSearchProblem] = useState<TickerSearchProblem>();
+  const unavailableRef = useRef(false);
 
   const autocomplete = useMemo(
     () =>
@@ -129,12 +138,25 @@ export function useTickerAutocomplete({
                 // API rejects an empty/whitespace-only searchTerm with a 400,
                 // so skip the request entirely in that case.
                 const trimmedQuery = query.trim();
-                if (!trimmedQuery) {
+                // Without market data every further search would be refused as well.
+                if (!trimmedQuery || unavailableRef.current) {
                   return Promise.resolve([]);
                 }
-                return search(trimmedQuery) as Promise<
-                  TickerAutocompleteHit[]
-                >;
+                return search(trimmedQuery).then(
+                  (results) => {
+                    setSearchProblem(undefined);
+                    return results as TickerAutocompleteHit[];
+                  },
+                  (error: unknown) => {
+                    unavailableRef.current =
+                      getApiErrorCode(error) ===
+                      API_ERROR_CODE.FEATURE_DISABLED;
+                    setSearchProblem(
+                      unavailableRef.current ? "unavailable" : "failed",
+                    );
+                    return [];
+                  },
+                );
               },
               // Selecting an option with the keyboard (ArrowDown + Enter) goes
               // through the source's onSelect. Without it, only mouse clicks
@@ -188,8 +210,20 @@ export function useTickerAutocomplete({
     };
   }, [getEnvironmentProps]);
 
+  const typedRef = useRef("");
+  const typedTicker =
+    acceptsTypedTicker && searchProblem === "unavailable"
+      ? (autocompleteState?.query ?? "").trim().toUpperCase()
+      : undefined;
   useEffect(() => {
-    if (selectedTicker) {
+    if (typedTicker === undefined) return;
+    typedRef.current = typedTicker;
+    onSelectedRef.current(typedTicker);
+  }, [typedTicker]);
+
+  useEffect(() => {
+    // A typed ticker is already in the field; writing it back would move the cursor.
+    if (selectedTicker && selectedTicker !== typedRef.current) {
       autocomplete.setQuery(selectedTicker);
     }
   }, [autocomplete, selectedTicker]);
@@ -202,5 +236,6 @@ export function useTickerAutocomplete({
     panelRef,
     environmentRef,
     onItemClick,
+    searchProblem,
   };
 }

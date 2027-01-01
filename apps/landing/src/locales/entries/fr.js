@@ -11558,7 +11558,7 @@ self.__WM_TRANSLATIONS__.fr = {
       "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
       "heroSubtitle": "Wallet est une appli de budget d'une entreprise de Prague fondée en 2014, avec la connexion bancaire intégrée et vendue dans une offre Premium. WonderMoney est gratuit et open source, et vous pouvez l'installer sur votre propre serveur. Ce que vous voulez payer, et la façon dont vous voulez relier votre banque, décident de l'essentiel de ce comparatif.",
       "rows": {
-        "price": "Gratuit pour une saisie manuelle. Premium, en formule mensuelle, annuelle ou à vie au prix affiché dans l'appli, ajoute la connexion bancaire, les comptes partagés, les investissements, l'export et l'API ; l'essai gratuit démarre quand vous ajoutez un quatrième compte ou connectez une banque. Lifetime Premium : 49,99 € sur l'App Store au Portugal",
+        "price": "Gratuit pour une saisie manuelle. Premium, en formule mensuelle, annuelle ou à vie au prix affiché dans l'appli, ajoute la connexion bancaire, les comptes partagés, les investissements, l'export et l'API ; l'essai gratuit démarre quand vous ajoutez un quatrième compte ou connectez une banque. Lifetime Premium : 29,99 € sur l'App Store au Portugal",
         "openSource": "Non",
         "since": "Par BudgetBakers s.r.o., une entreprise de Prague fondée en 2014",
         "hosting": "Uniquement sur le service de BudgetBakers, chez Amazon Web Services",
@@ -11841,6 +11841,143 @@ self.__WM_TRANSLATIONS__.fr = {
       "installLink": "Lire le guide d'auto-hébergement",
       "sourcesNote": "Tout ce que cette page dit des autres applications a été lu sur leurs propres pages, listées ici avec la date. Les fonctionnalités et les prix changent : vérifiez-les là-bas avant de décider."
     },
+    "ynabAlternatives": {
+      "metaTitle": "Alternatives gratuites à YNAB en Europe — WonderMoney",
+      "metaDescription": "Huit applis avec un budget gratuit en Europe, comparées sur la méthode YNAB, les banques et la reprise de vos données. Par WonderMoney, l'une d'elles.",
+      "heroTitle": "Alternatives gratuites à YNAB en Europe",
+      "heroSubtitle": "Huit applications qui permettent de faire un budget gratuitement et que vous pouvez utiliser en Europe : ce que chacune garde de la méthode YNAB, et ce qu'elle ne fait pas. Elles sont classées par ordre alphabétique, sans classement de qualité.",
+      "answerTitle": "En bref",
+      "answerBody": "YNAB est un abonnement payant. Si c'est sa méthode que vous voulez garder, Actual Budget en est la plus proche des huit : vous ne budgétez que l'argent que vous avez déjà, jusqu'à ce qu'il ne reste rien à répartir. Ses applications mobiles sont encore en test, et la connexion bancaire demande un serveur que vous gérez. Si un budget mensuel plus simple vous suffit, WonderMoney est gratuit, avec des applications mobiles et la synchronisation avec les banques européennes grâce à une clé gratuite que vous enregistrez une fois.",
+      "disclosure": "Cette page est rédigée par WonderMoney, qui fait partie des applications présentées. Chaque information sur les autres applications a été lue sur le site, la documentation, la fiche de boutique d'applications ou le dépôt de l'application concernée ; les liens et les dates figurent sous Sources.",
+      "methodTitle": "Ce que chaque application garde de YNAB",
+      "methodBody": "YNAB vous demande de donner un rôle à chaque euro que vous avez déjà : vous l'affectez à des catégories jusqu'à ce que Ready to Assign soit à zéro. Ce qui reste dans une catégorie y reste le mois suivant, et des objectifs vous aident à prévoir. Le tableau montre comment chaque application traite ces trois points, et ce qu'elle reprend d'un export YNAB.",
+      "tableSubtitle": "Chaque application telle que ses propres pages la décrivent, lues le {{date}}. Quand les pages d'une application ne tranchent pas une ligne, la case le dit.",
+      "rows": {
+        "free": "Ce qui est gratuit",
+        "everyEuro": "Chaque euro a un rôle",
+        "rollover": "Le reste est reporté",
+        "goals": "Objectifs",
+        "ynabData": "Vos données YNAB"
+      },
+      "leftOut": {
+        "compareFinary": "Finary n'est pas dans le tableau, car son budget fait partie des formules payantes, pas de l'offre gratuite :",
+        "compareWalletBudgetbakers": "Wallet, de BudgetBakers, a une version gratuite pour la saisie à la main, mais les pages que nous avons pu lire ne disent pas si les budgets en font partie ; il n'est donc pas non plus dans le tableau :"
+      },
+      "textsTitle": "À qui convient chaque application",
+      "chooseOther": "Mieux que WonderMoney si",
+      "chooseUs": "Un bon choix si",
+      "apps": {
+        "actualBudget": {
+          "answer": "La méthode YNAB, si vous gérez un serveur ou budgétez sur un seul ordinateur",
+          "chooseIf": "Vous voulez continuer à donner un rôle à chaque euro, ou reprendre votre budget YNAB entier et pas seulement ses transactions. Il fonctionne aussi hors ligne.",
+          "skipIf": "Vous voulez des applications mobiles abouties, plusieurs devises dans un même budget ou la connexion bancaire sans gérer de serveur.",
+          "rows": {
+            "free": "Tout. Vous gérez le serveur vous-même ou payez un hébergeur, ou vous utilisez un seul ordinateur, sans serveur",
+            "everyEuro": "Oui : vous ne budgétez que l'argent que vous avez déjà, jusqu'à ce que le montant à budgéter soit à zéro",
+            "rollover": "Oui : ce qui reste demeure dans la catégorie. Un dépassement est pris sur l'argent du mois suivant ou, si vous préférez, reste dans la catégorie",
+            "goals": "Des modèles d'objectifs, comme un montant pour une date, dans une fonction que sa documentation dit expérimentale",
+            "ynabData": "Importe des budgets entiers depuis YNAB 4 et le YNAB actuel. Pour ce dernier, vous téléchargez d'abord un fichier JSON, avec un outil de la communauté ou un jeton d'accès YNAB ; les catégories de paiement des cartes de crédit ne suivent pas"
+          }
+        },
+        "fireflyIii": {
+          "answer": "Des budgets sur n'importe quelle période, dans une application web en partie double sur votre serveur",
+          "chooseIf": "Vous voulez une comptabilité en partie double sur votre serveur, avec des budgets pour des périodes d'un jour à un an : ceux de WonderMoney sont mensuels.",
+          "skipIf": "Vous voulez donner un rôle à chaque euro, ce que sa documentation exclut, ou une application mobile de la même équipe : celles de Firefly III sont faites par d'autres.",
+          "rows": {
+            "free": "Tout, sur un serveur que vous gérez ou que vous payez à un hébergeur",
+            "everyEuro": "Non : sa documentation dit que ce n'est pas possible. Vous fixez ce que vous comptez dépenser, sans devoir budgéter jusqu'à zéro",
+            "rollover": "Facultatif : un budget automatique peut garder ce que vous ne dépensez pas et compenser un dépassement le mois suivant",
+            "goals": "Des tirelires : des parts d'un compte d'épargne que vous mettez de côté, avec un montant cible si vous le souhaitez",
+            "ynabData": "Importe des fichiers CSV de toute origine, YNAB compris, via le Data Importer, un outil séparé"
+          }
+        },
+        "gnucash": {
+          "answer": "Une comptabilité en partie double sur votre ordinateur, avec des enveloppes à la main seulement",
+          "chooseIf": "Vous voulez vos comptes dans un fichier sur votre ordinateur, sans serveur ni connexion, et la partie double vous convient.",
+          "skipIf": "Vous voulez des enveloppes sans comptabilité supplémentaire, ou une application web ou mobile.",
+          "rows": {
+            "free": "Tout",
+            "everyEuro": "Pas de série : les enveloppes demandent des comptes supplémentaires tenus à la main",
+            "ynabData": "Son wiki donne la marche à suivre pour YNAB 4 : vous modifiez l'export dans un tableur, puis l'importez en CSV"
+          }
+        },
+        "goodbudget": {
+          "answer": "Des enveloppes sur le web et le téléphone, pour un compte",
+          "chooseIf": "Vous voulez des enveloppes remplies uniquement avec l'argent que vous avez déjà, sans rien à gérer, et saisir vos transactions à la main ou depuis un fichier vous va.",
+          "skipIf": "Vous voulez la synchronisation avec une banque européenne, qu'il n'a pas, ou plus d'un compte ou d'un an d'historique sans payer.",
+          "rows": {
+            "free": "10 enveloppes ordinaires et 10 autres pour des objectifs ou des dépenses annuelles, 1 compte, 2 appareils et 1 an d'historique",
+            "platforms": "Web, iPhone et Android ; l'App Store indique l'application iPhone en anglais seulement",
+            "europeanBanks": "Aucune : la connexion bancaire fait partie de Premium et ne couvre que des banques américaines. Vous pouvez importer des fichiers de votre banque",
+            "everyEuro": "Presque : vous remplissez les enveloppes avec l'argent de vos comptes, mais son guide suggère d'en laisser une partie non affectée",
+            "rollover": "Facultatif : en remplissant une enveloppe, vous ajoutez à ce qui reste ou complétez jusqu'à son montant",
+            "goals": "Des enveloppes avec un montant cible et une échéance, parmi les 10 supplémentaires de l'offre gratuite",
+            "ynabData": "Importe des fichiers QFX, OFX et CSV ; aucun import YNAB mentionné"
+          }
+        },
+        "spendee": {
+          "answer": "Un budget, pour des dépenses en espèces saisies à la main",
+          "chooseIf": "Vous voulez surtout noter vos dépenses en espèces et voir ce que vous pouvez encore dépenser chaque jour.",
+          "skipIf": "Vous voulez un budget par catégorie, un deuxième portefeuille ou la connexion bancaire sans abonnement.",
+          "rows": {
+            "free": "Un portefeuille d'espèces et un budget",
+            "everyEuro": "Pas dans l'offre gratuite : elle a un budget, pour toutes vos dépenses ou pour les catégories de votre choix. Les budgets par catégorie demandent Plus ou Premium",
+            "ynabData": "Importe des fichiers CSV et Excel dans un portefeuille d'espèces, dans l'application web ; aucun import YNAB mentionné"
+          }
+        },
+        "sure": {
+          "answer": "Des budgets par catégorie à côté de courtiers synchronisés, sur votre serveur",
+          "chooseIf": "Vous gérez votre propre serveur et voulez synchroniser les positions de courtiers comme Trading 212 et Trade Republic, ce que WonderMoney ne fait pas.",
+          "skipIf": "Vous préférez ne pas gérer de serveur, ou vous voulez des applications mobiles de l'App Store et de Google Play : celles de Sure sont encore des versions de test.",
+          "rows": {
+            "free": "Tout, sur un serveur que vous gérez ou que vous payez à un hébergeur",
+            "everyEuro": "Pas obligatoire : vous répartissez entre les catégories le revenu que vous attendez, et ce que vous ne répartissez pas compte comme dépense sans catégorie",
+            "rollover": "Facultatif : ce qui reste est reporté, un dépassement jamais",
+            "goals": "Un montant cible, avec une date si vous le souhaitez, dans une fonction en aperçu à activer dans ses réglages",
+            "ynabData": "Importe le registre exporté par YNAB, avec ses comptes et ses catégories"
+          }
+        },
+        "toshl": {
+          "answer": "Deux budgets sur presque n'importe quelle période, remplis à la main ou depuis un fichier",
+          "chooseIf": "Vous voulez un budget pour un jour, une semaine, une année ou une période que vous fixez : ceux de WonderMoney sont mensuels.",
+          "skipIf": "Vous voulez plus de deux comptes ou deux budgets, ou la connexion bancaire, sans abonnement.",
+          "rows": {
+            "free": "Deux comptes et deux budgets, avec une saisie à la main ou depuis un fichier",
+            "everyEuro": "Pas dans l'offre gratuite : elle a deux budgets, pour toutes vos dépenses ou pour les catégories de votre choix. Le montant peut suivre vos revenus",
+            "rollover": "Facultatif, pour ce qui reste comme pour un dépassement",
+            "ynabData": "Importe des fichiers CSV, Excel, OFX, QFX et QIF dans l'application web ; aucun import YNAB mentionné"
+          }
+        },
+        "wonderMoney": {
+          "answer": "Un budget mensuel par catégorie, avec les banques européennes, les investissements et des applications mobiles",
+          "chooseIf": "Vous voulez un budget pour chaque catégorie, la synchronisation avec les banques européennes et des applications iOS et Android sans payer, avec vos investissements au même endroit.",
+          "skipIf": "Vous voulez la méthode stricte de YNAB, une application qui fonctionne hors ligne, ou une autre des limites indiquées plus bas compte pour vous.",
+          "rows": {
+            "everyEuro": "Pas strictement : Reste à prévoir montre la part de vos revenus que vous n'avez pas encore prévue, mais rien ne doit arriver à zéro. Il compte les revenus que vous indiquez, pas l'argent de vos comptes",
+            "rollover": "Facultatif pour chaque catégorie : ce qui reste est reporté, et un dépassement aussi, sauf si vous désactivez cette option",
+            "goals": "Un montant cible, avec une date ou un versement mensuel si vous le souhaitez, pour épargner ou rembourser une dette",
+            "ynabData": "Importe le registre exporté par le YNAB actuel et par YNAB 4, avec ses comptes et ses catégories ; pas les montants budgétés ni les objectifs"
+          }
+        }
+      },
+      "missingTitle": "Ce que WonderMoney ne fait pas",
+      "missing": {
+        "method": "Il ne vous oblige pas à donner un rôle à chaque euro. Si c'est cette discipline qui vous réussit avec YNAB, Actual Budget vous conviendra mieux.",
+        "plan": "Il ne reprend ni les montants budgétés ni les objectifs de YNAB : vous les définissez à nouveau.",
+        "offline": "Il ne fonctionne pas hors ligne, alors que les applications mobiles de YNAB peuvent ouvrir votre plan sans connexion."
+      },
+      "importTitle": "Reprendre votre historique YNAB dans WonderMoney",
+      "importSteps": {
+        "export": "Dans YNAB, exportez votre budget et décompressez le fichier. Gardez celui dont le nom se termine par Register.csv.",
+        "open": "Dans WonderMoney, sur le web, ouvrez n'importe quel compte et choisissez Importer des transactions, puis Importer depuis YNAB.",
+        "match": "Choisissez où va chaque compte YNAB, ou faites créer un nouveau compte pour lui, et une catégorie pour chaque catégorie YNAB.",
+        "check": "Vérifiez les lignes et importez-les. Celles qui sont déjà dans le compte sont ignorées."
+      },
+      "importNote": "Les montants budgétés et les objectifs ne sont pas importés, et l'import se fait sur le web, pas dans l'application mobile.",
+      "importLink": "Lire le guide d'import YNAB (en anglais)",
+      "sourcesNote": "Tout ce que cette page dit des autres applications a été lu sur leurs propres pages, listées ici avec la date. Les fonctionnalités et les prix changent : vérifiez-les là-bas avant de décider.",
+      "linkLine": "Vous voulez remplacer YNAB par une application gratuite ?"
+    },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney : lequel choisir — WonderMoney",
       "metaDescription": "Sure, le fork de Maybe Finance, et WonderMoney sont gratuits sous AGPL. Hébergement, applis mobiles, liens bancaires et investissements, selon la doc de Sure.",
@@ -11859,7 +11996,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "investments": "Positions, opérations et prix de revient, synchronisés depuis des courtiers comme Trading 212, Trade Republic et Questrade ou via SnapTrade, avec des cours de Yahoo Finance, Twelve Data ou un autre fournisseur de votre choix ; crypto-monnaies synchronisées depuis des plateformes comme Binance et Coinbase, via CoinStats, ou depuis des wallets en auto-conservation sur Bitcoin, Ethereum et Solana",
         "multiCurrency": "Des comptes dans n'importe quelle devise, avec des totaux convertis aux taux d'un fournisseur que vous configurez, Twelve Data par défaut ; un montant encore sans taux reste hors des soldes jusqu'à son arrivée",
         "household": "Une famille : chaque membre a son propre identifiant, et chaque compte est partagé avec chaque membre en lecture seule, annotation ou contrôle total",
-        "importExport": "Importe des fichiers CSV, y compris les exports d'Actual Budget et de Mint, des fichiers QIF et des relevés PDF ; exporte toutes vos données dans un fichier qu'un autre serveur Sure peut importer",
+        "importExport": "Importe des fichiers CSV, y compris les exports d'Actual Budget, de Mint et de YNAB, des fichiers QIF et des relevés PDF ; exporte toutes vos données dans un fichier qu'un autre serveur Sure peut importer",
         "api": "Une API REST avec des clés d'API ou OAuth2, et un serveur MCP qui lit vos données et peut créer et appliquer des règles après un aperçu"
       },
       "chooseThem1": "Votre argent est chez Wise, Trade Republic ou Trading 212, chez un courtier que SnapTrade couvre, ou sur une plateforme crypto comme Binance ou Coinbase, et vous voulez ces comptes synchronisés plutôt qu'importés",

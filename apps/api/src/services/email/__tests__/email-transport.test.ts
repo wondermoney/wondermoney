@@ -9,7 +9,7 @@ const mocked = vi.hoisted(() => ({
 vi.mock('nodemailer', () => ({ default: { createTransport: mocked.createTransport } }));
 vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: mocked.info, warn: vi.fn() } }));
 
-import { emailSender, resolveEmailDriver, sendWithTransport, supportInbox } from '../email-transport';
+import { emailSender, logEmailSettings, resolveEmailDriver, sendWithTransport, supportInbox } from '../email-transport';
 
 const message = {
   from: 'WonderMoney <hello@example.com>',
@@ -50,6 +50,31 @@ describe('emailSender and supportInbox', () => {
   it('has no team inbox unless one is configured', () => {
     expect(supportInbox({})).toBeNull();
     expect(supportInbox({ SUPPORT_EMAIL: 'help@example.com' })).toBe('help@example.com');
+  });
+});
+
+describe('email at start-up', () => {
+  const logged = (env: Record<string, string>) => {
+    const warn = vi.fn();
+    logEmailSettings(env, { warn });
+    return JSON.stringify(warn.mock.calls);
+  };
+
+  it('warns that the SMTP password is missing, without the value of any setting', () => {
+    const env = { EMAIL_FROM: 'money@home.example', SMTP_HOST: 'smtp.home.example', SMTP_PORT: '2587', SMTP_USER: 'mailer-login' };
+    for (const warning of [logged(env), logged({ ...env, SMTP_PASSWORD: '' })]) {
+      expect(warning).toContain('SMTP_PASSWORD is not');
+      for (const value of Object.values(env)) expect(warning).not.toContain(value);
+    }
+  });
+
+  it.each([
+    ['nothing is set', {}],
+    ['the password is there', { SMTP_HOST: 'smtp.example.com', SMTP_PASSWORD: 'pw', SMTP_USER: 'user' }],
+    ['the server needs no login', { SMTP_HOST: 'mailpit' }],
+    ['another driver sends the email', { RESEND_API_KEY: 're_123', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'user' }],
+  ])('says nothing when %s', (_case, env) => {
+    expect(logged(env)).toBe('[]');
   });
 });
 

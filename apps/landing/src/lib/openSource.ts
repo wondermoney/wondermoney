@@ -17,3 +17,9 @@ export function selfHostingDocsUrl(locale: Lang): string {
   const lang = DOCS_LANGS.includes(locale) ? locale : "en";
   return `https://docs.wonder.money/${lang}/docs/self-hosting`;
 }
+
+/** The guide to importing from YNAB, which the docs also have in Italian. */
+export function ynabImportDocsUrl(locale: Lang): string {
+  const lang = locale === "it" || DOCS_LANGS.includes(locale) ? locale : "en";
+  return `https://docs.wonder.money/${lang}/docs/accounts-transactions/import-from-ynab`;
+}

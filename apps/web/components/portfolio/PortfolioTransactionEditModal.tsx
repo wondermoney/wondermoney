@@ -83,7 +83,7 @@ interface PortfolioTransactionEditModalProps {
 const createFormSchema = (t: (key: string) => string, locale: string) =>
   z
     .object({
-      transactionDate: z.date(),
+      transactionDate: z.date(t("invalid-date")),
       financialTransactionTypeId: z.string(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),

@@ -10,7 +10,7 @@ const SEO_PAGE_ADJACENCY: Partial<Record<RouteId, ReadonlyArray<RouteId>>> = {
   pageEtfTracker: ["pagePortfolioTracker", "pageNetWorthTracker", "compareGhostfolio"],
   pagePersonalFinanceApp: ["pageBudgetApp", "pageOpenBankingApp", "pageNetWorthTracker"],
   pageOpenBankingApp: ["featureAccounts", "pagePersonalFinanceApp", "pageBudgetApp"],
-  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageOpenBankingApp", "compareToshl", "compareSpendee", "compareWalletBudgetbakers"],
+  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageYnabAlternatives", "pageOpenBankingApp", "compareToshl", "compareSpendee", "compareWalletBudgetbakers"],
 };
 
 const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
@@ -28,6 +28,7 @@ const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
   pagePersonalFinanceApp: "lp.personalFinanceApp.heroTitle",
   pageOpenBankingApp: "lp.openBankingApp.heroTitle",
   pageBudgetApp: "lp.budgetApp.heroTitle",
+  pageYnabAlternatives: "lp.ynabAlternatives.heroTitle",
 };
 
 type Props = { locale: Lang; routeId: RouteId };

@@ -249,6 +249,22 @@ describe('TransactionsScreen', () => {
       expect(onMarkReimbursement).toHaveBeenCalledWith(expect.objectContaining({ id: 90 }))
     })
 
+    it('offers "Fund from goal" on money out only', async () => {
+      const onFundFromGoal = jest.fn()
+      const { view } = await renderLoaded([refundRow, expenseRow], {}, { onFundFromGoal })
+      await fireEvent.press(view.getByRole('button', { name: row('Refund desk') }))
+      expect(view.queryByRole('button', { name: 'Fund from goal' })).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Fund from goal' }))
+      expect(onFundFromGoal).toHaveBeenCalledWith(expect.objectContaining({ direction: 'debit' }))
+    })
+
+    it('offers no "Fund from goal" on an account the caller can only view', async () => {
+      const { view } = await renderLoaded([expenseRow], {}, { onFundFromGoal: jest.fn(), readOnlyAccountIds: new Set([7]) })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      expect(view.queryByRole('button', { name: 'Fund from goal' })).not.toBeOnTheScreen()
+    })
+
     it('lists who reimbursed an expense, and opens the other side in place when it is loaded', async () => {
       const onOpenTransaction = jest.fn()
       const { view } = await renderLoaded([{ ...expenseRow, reimbursements: [link()] }, { ...refundRow, reimbursements: [link()] }], {}, { onOpenTransaction })

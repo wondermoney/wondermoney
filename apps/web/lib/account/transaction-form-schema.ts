@@ -38,11 +38,17 @@ export const createTransactionFormSchema = (
     originalCurrencyId: undefined,
     exchangeRate: undefined,
   };
+  // A field nobody touched is undefined, which `min` never sees: the type check has to carry the
+  // message as well, or the form shows Zod's own English text.
   const schema = z
     .object({
-      transactionDate: z.date().default(new Date()),
-      transactionTypeId: z.string().min(1, t("invalid-transaction-type")),
-      accountId: z.string().min(1, t("invalid-account")),
+      transactionDate: z.date(t("invalid-date")).default(new Date()),
+      transactionTypeId: z
+        .string(t("invalid-transaction-type"))
+        .min(1, t("invalid-transaction-type")),
+      accountId: z
+        .string(t("invalid-account"))
+        .min(1, t("invalid-account")),
       notes: z.string().optional(),
       description: z.string(),
       hasOriginalAmount: z.boolean().default(false),
@@ -63,12 +69,16 @@ export const createTransactionFormSchema = (
       settlementAmount: zLocaleNumber(locale, t("invalid-amount"))
         .transform((val) => Math.abs(val))
         .pipe(z.number().min(0, t("invalid-value"))),
-      settlementCurrencyId: z.string().min(1, t("invalid-value")),
+      settlementCurrencyId: z
+        .string(t("invalid-value"))
+        .min(1, t("invalid-value")),
       // What the account was charged, asked for when no exchange rate gives it.
       chargedAmount: zOptionalLocaleNumber(locale, t("invalid-amount"))
         .optional()
         .transform((val) => (val ? Math.abs(val) : undefined)),
-      transactionMerchantId: z.string(),
+      transactionMerchantId: z.string(
+        t("invalid-transaction-merchant-required"),
+      ),
       transactionMerchantName: z.string().trim(),
       categoryId: z.string().optional(),
       tagIds: z.array(z.number().int().positive()).max(50).optional(),
@@ -97,7 +107,7 @@ export const createTransactionFormSchema = (
       },
       {
         message: t("invalid-transaction-merchant-required"),
-        path: ["transactionMerchantId", "transactionMerchantName"],
+        path: ["transactionMerchantId"],
       },
     )
     .transform(({ hasOriginalAmount, ...data }) =>
