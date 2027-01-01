@@ -5,6 +5,7 @@ import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
@@ -48,6 +49,7 @@ export function useGoalMutations() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useGoalMutations requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const takesCurrency = useConfirmedFeature((features) => features.goalAmountCurrency)
   const takesNote = useConfirmedFeature((features) => features.goalMoneyNotes)
   const goalLocks = useRef(new Map<number, symbol>())
@@ -109,7 +111,11 @@ export function useGoalMutations() {
           ...(reserveMutation.note ? { note: reserveMutation.note } : {}),
         })
         const endpoint = reserveMutation.kind === 'assign' ? createGoalAssignEndpoint(reserveMutation.goalId) : createGoalMoveOutEndpoint(reserveMutation.goalId)
-        return await runtime.apiClient.write(endpoint, { body, commit })
+        return await keyedWrite(runtime.apiClient, endpoint, {
+          body,
+          commit,
+          lists: [goalActivityKey(runtime.epochId, reserveMutation.goalId), goalDetailKey(runtime.epochId, reserveMutation.goalId), goalsKey(runtime.epochId)],
+        })
       } catch (error) {
         const reserveWrite = mutation.kind === 'assign' || mutation.kind === 'move-out'
         if (error instanceof ApiError && !isUnsentWrite(error) && (error.code === 'network' || (reserveWrite && error.code === 'invalid-response'))) {

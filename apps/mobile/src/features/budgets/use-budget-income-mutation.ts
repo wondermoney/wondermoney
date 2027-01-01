@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { budgetIncomeWriteSchema, createAddBudgetIncomeEndpoint, createBudgetIncomeEndpoint, type BudgetIncomeWrite } from './budgets-contract'
 import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
@@ -28,6 +29,7 @@ export function useBudgetIncomeMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useBudgetIncomeMutation requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
 
   const refresh = () => {
     void queryClient.invalidateQueries({
@@ -43,7 +45,7 @@ export function useBudgetIncomeMutation() {
         return
       }
       const income = budgetIncomeWriteSchema.parse(change.income)
-      if (change.incomeId === null) await runtime.apiClient.write(createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit: refresh })
+      if (change.incomeId === null) await keyedWrite(runtime.apiClient, createAddBudgetIncomeEndpoint(change.budgetId), { body: { incomes: [income] }, commit: refresh, lists: [['budgets', 'month', runtime.epochId, change.budgetId]] })
       else await runtime.apiClient.write(createBudgetIncomeEndpoint('PATCH', change.budgetId, change.incomeId), { body: income, commit: refresh })
     },
     onError: (error) => {

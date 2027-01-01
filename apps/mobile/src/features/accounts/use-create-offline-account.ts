@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react'
 import { type AuthEpochId, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { createOfflineAccountEndpoint, offlineAccountPayloadSchema, type OfflineAccountPayload } from './offline-account-contract'
 import { accountFamilyKey, accountsKey, offlineAccountCreateGuardKey } from './query-keys'
@@ -37,6 +38,7 @@ const unauthenticatedEpochId = -1 as AuthEpochId
 export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
   const guardKey = offlineAccountCreateGuardKey(runtime?.epochId ?? unauthenticatedEpochId)
   const guardQuery = useQuery<OfflineAccountUnknownGuard | null>({
@@ -69,7 +71,8 @@ export function useCreateOfflineAccount({ returnAccountKey = false } = {}) {
       try {
         let created
         try {
-          created = await runtime.apiClient.write(createOfflineAccountEndpoint, {
+          created = await keyedWrite(runtime.apiClient, createOfflineAccountEndpoint, {
+            lists: [accountsKey(runtime.epochId)],
             body: returnAccountKey ? Object.freeze({ ...payload, returnAccountKey }) : payload,
             commit: () => { refresh = refreshAuthoritativeAccounts() },
           })

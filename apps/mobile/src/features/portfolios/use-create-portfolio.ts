@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { netWorthKey } from '@/features/net-worth/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { createPortfolioWriteEndpoint, portfolioCreateWriteSchema, type PortfolioCreateWrite } from './portfolios-contract'
 import { aggregatePortfolioDashboardPrefix, portfolioCreateUnknownKey, portfoliosKey } from './query-keys'
@@ -35,6 +36,7 @@ export function useCreatePortfolio() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreatePortfolio requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const unknownKey = portfolioCreateUnknownKey(runtime.epochId)
   const unknown = useQuery<PortfolioCreateUnknown | null>({ queryKey: unknownKey, queryFn: async () => null, enabled: false, gcTime: Infinity })
   useEffect(() => {
@@ -51,8 +53,9 @@ export function useCreatePortfolio() {
       locks.add(runtime.epochId)
       try {
         try {
-          return await runtime.apiClient.write(createPortfolioWriteEndpoint, {
+          return await keyedWrite(runtime.apiClient, createPortfolioWriteEndpoint, {
             body: payload,
+            lists: [portfoliosKey(runtime.epochId)],
             commit: () => { void Promise.all([
               queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: aggregatePortfolioDashboardPrefix(runtime.epochId) }),

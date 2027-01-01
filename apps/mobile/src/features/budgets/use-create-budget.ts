@@ -3,9 +3,10 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import { budgetCreateWriteSchema, createBudgetEndpoint, type BudgetCreateWrite } from './budgets-contract'
-import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
+import { budgetInventoryKey, budgetsKey, isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
 export type CreateBudgetFailure = 'unknown' | 'demo' | 'read-only' | 'access' | 'invalid' | 'general'
 
@@ -22,6 +23,7 @@ export function useCreateBudget() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCreateBudget requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const flight = useRef(false)
   return useMutation({
     retry: false,
@@ -32,8 +34,9 @@ export function useCreateBudget() {
       try {
         const parsed = budgetCreateWriteSchema.parse(input)
         const frozen = Object.freeze({ ...parsed, incomes: Object.freeze(parsed.incomes.map((income) => Object.freeze({ ...income }))) })
-        return await runtime.apiClient.write(createBudgetEndpoint, {
+        return await keyedWrite(runtime.apiClient, createBudgetEndpoint, {
           body: frozen,
+          lists: [budgetInventoryKey(runtime.epochId), budgetsKey(runtime.epochId)],
           commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId) }) },
         })
       } finally { flight.current = false }

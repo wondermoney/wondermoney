@@ -6,6 +6,7 @@ import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { isAvailableToAssignQueryForEpoch } from '@/features/goals/query-keys'
 import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { ApiError, isPostDispatchCancellation, isUnsentWrite } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 
 import {
   categoryCreateWriteSchema,
@@ -86,6 +87,7 @@ export function useCategoryWrite() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useCategoryWrite requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const inFlight = useRef(false)
   const unknownGate = useCategoryWriteGate()
   const demoLocked = useCategoryWriteDemoLocked()
@@ -114,18 +116,19 @@ export function useCategoryWrite() {
       inFlight.current = true
       try {
         try {
-          return await runtime.apiClient.write(
-            frozen.type === 'create' ? createCategoryEndpoint : createCategoryEditEndpoint(frozen.categoryId),
-            {
-              body: frozen.payload,
-              commit: () => {
-                void queryClient.invalidateQueries({ queryKey: categoriesKey(runtime.epochId), exact: true })
-                if (frozen.type === 'edit' && frozen.payload.countsAsSpending !== undefined) {
-                  void queryClient.invalidateQueries({ predicate: (query) => isCountsAsSpendingAffectedQuery(query.queryKey, runtime.epochId) })
-                }
-              },
+          const refresh = () => { void queryClient.invalidateQueries({ queryKey: categoriesKey(runtime.epochId), exact: true }) }
+          if (frozen.type === 'create') {
+            return await keyedWrite(runtime.apiClient, createCategoryEndpoint, { body: frozen.payload, commit: refresh, lists: [categoriesKey(runtime.epochId)] })
+          }
+          return await runtime.apiClient.write(createCategoryEditEndpoint(frozen.categoryId), {
+            body: frozen.payload,
+            commit: () => {
+              refresh()
+              if (frozen.payload.countsAsSpending !== undefined) {
+                void queryClient.invalidateQueries({ predicate: (query) => isCountsAsSpendingAffectedQuery(query.queryKey, runtime.epochId) })
+              }
             },
-          )
+          })
         } catch (error) {
           const failure = classifyCategoryWriteFailure(error)
           if (failure === 'unknown') queryClient.setQueryData(categoryWriteUnknownKey(runtime.epochId), frozen)

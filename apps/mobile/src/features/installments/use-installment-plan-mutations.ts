@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, mayHaveBeenSaved } from '@/lib/api/errors'
+import { useKeyedWrite } from '@/lib/api/keyed-write'
 import { creditCardSummariesRootKey } from '@/features/accounts/query-keys'
 import { isBudgetWriteAffectedQueryForEpoch } from '@/features/budgets/query-keys'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
@@ -102,14 +103,16 @@ export function useCreateInstallmentPlan() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useCreateInstallmentPlan requires an authenticated runtime')
   const queryClient = useQueryClient()
+  const keyedWrite = useKeyedWrite()
   const blockOnMfa = useBlockOnMfa()
   const mutation = useMutation({
     retry: false,
     networkMode: 'always',
     mutationFn: (value: InstallmentPlanCreate) => {
       const body = installmentPlanCreateSchema.parse(value)
-      return runtime.apiClient.write(createInstallmentPlanEndpoint, {
+      return keyedWrite(runtime.apiClient, createInstallmentPlanEndpoint, {
         body,
+        lists: [installmentPlansRootKey(runtime.epochId)],
         commit: () => refreshAfterWrite(queryClient, runtime.epochId, body.accountKey),
       })
     },

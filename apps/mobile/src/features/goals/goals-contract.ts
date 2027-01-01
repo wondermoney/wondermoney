@@ -1,7 +1,7 @@
 import { currencyDecimals, roundToCurrency } from '@wondermoney/shared/budget-recurrence'
 import { z } from 'zod'
 
-import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { keyedWriteEndpoint, readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { parseExactNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 
@@ -193,7 +193,7 @@ const goalCreateResponseSchema = z.object({
   goal: z.object({ goalKey: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) }).passthrough(),
 }).transform(({ goal }) => ({ goalId: goal.goalKey }))
 
-export const createGoalEndpoint = writeEndpoint({
+export const createGoalEndpoint = keyedWriteEndpoint({
   method: 'POST',
   path: '/v1/goals',
   schema: goalCreateResponseSchema,
@@ -301,7 +301,7 @@ export function createGoalAccountUnlinkEndpoint(goalId: number, accountId: numbe
 
 export function createGoalAssignEndpoint(goalId: number) {
   if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
-  return writeEndpoint({
+  return keyedWriteEndpoint({
     method: 'POST',
     path: `/v1/goals/${goalId}/assign`,
     schema: rawGoalReserveResponseSchema.refine(({ goal }) => goal.goalKey === goalId),
@@ -310,7 +310,7 @@ export function createGoalAssignEndpoint(goalId: number) {
 
 export function createGoalMoveOutEndpoint(goalId: number) {
   if (!isValidGoalId(goalId)) throw new Error('A positive safe goal id is required.')
-  return writeEndpoint({
+  return keyedWriteEndpoint({
     method: 'POST',
     path: `/v1/goals/${goalId}/move-out`,
     schema: rawGoalReserveResponseSchema.refine(({ goal }) => goal.goalKey === goalId),

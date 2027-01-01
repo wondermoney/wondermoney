@@ -149,6 +149,14 @@ export const mayHaveBeenSaved = (error: unknown): boolean => error instanceof Ap
   || (error.code === 'http' && (error.status ?? 0) >= 500 && error.status !== 501)
 )
 
+/** 409: the first request with this `Idempotency-Key` is still being worked on. */
+export const REQUEST_KEY_IN_PROGRESS = 'request_key_in_progress'
+
+/** 422: this `Idempotency-Key` already saved something else, so the earlier save did arrive. */
+export const isRequestKeyReused = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 422 && error.serverCode === 'request_key_reused'
+)
+
 /**
  * A request the server's schema refused before anything ran (`bad_request`), as a server older
  * than the app answers a value it does not know. Nothing was written. A 400 with its own code is
