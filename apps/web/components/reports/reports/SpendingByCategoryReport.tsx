@@ -153,6 +153,7 @@ export function SpendingByCategoryReport() {
             {hydrated && transactionsHref ? (
               <Link
                 href={transactionsHref}
+                data-testid="spending-by-category-total"
                 className="underline-offset-4 hover:underline"
               >
                 <ReportAmount

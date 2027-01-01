@@ -14,7 +14,7 @@ steps:
 - on: app
   do:
   - tap:
-      id: atlas-actions
+      id: page-actions
   - wait:
       for:
         id: atlas-import
@@ -47,7 +47,7 @@ steps:
 - on: app
   do:
   - tap:
-      id: atlas-actions
+      id: page-actions
   - wait:
       for:
         id: atlas-import
