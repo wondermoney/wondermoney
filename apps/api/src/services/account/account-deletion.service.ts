@@ -7,6 +7,7 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { ImportReminder } from '@entity/ImportReminder';
+import { KeyedRequest } from '@entity/KeyedRequest';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
@@ -221,6 +222,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // They no longer count among who sees the private accounts they own or have a share in there:
     // each household's transfer pairs are matched again once this commits.
     for (const tenantKey of householdsLeft) await recordTransferMatchingAfterAudienceChange(txEm, { tenantKey });
+    // What their requests were answered, kept for a repeat, in every household. Last: a request of
+    // theirs that is saving its answer may hold rows the deletion needs (`request-key.service.ts`).
+    await txEm.nativeDelete(KeyedRequest, { appuserKey: appuser }, { filters: false });
     return { alreadyDeleted: false, externalUserId, ...(toConfirm ? { confirmation: toConfirm } : {}) };
   });
   if (outcome.alreadyDeleted) return;

@@ -19,7 +19,8 @@ function enrichmentRow(overrides: Record<string, unknown> = {}) {
 function makeEm(findOneResult: unknown) {
   const findOne = vi.fn().mockResolvedValue(findOneResult);
   const flush = vi.fn().mockResolvedValue(undefined);
-  return { em: { findOne, flush } as unknown as EntityManager, findOne, flush };
+  const em = { findOne, flush, isInTransaction: () => false, persist: () => em };
+  return { em: em as unknown as EntityManager, findOne, flush };
 }
 
 describe('stampTransactionEnrichmentOutcome', () => {
@@ -68,7 +69,7 @@ describe('stampTransactionEnrichmentOutcome', () => {
 
   it('swallows and logs when the lookup throws — never breaks the caller\'s category edit', async () => {
     const findOne = vi.fn().mockRejectedValue(new Error('db down'));
-    const em = { findOne } as unknown as EntityManager;
+    const em = { findOne, isInTransaction: () => false } as unknown as EntityManager;
     const logger = { warn: vi.fn() };
 
     await expect(stampTransactionEnrichmentOutcome(em, 900, 12, { logger: logger as unknown as OutcomeDeps['logger'] })).resolves.toBeUndefined();

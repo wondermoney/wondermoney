@@ -381,6 +381,11 @@ Every integration is optional and fails closed: unconfigured, its feature report
   through its foreign keys (`services/privacy/row-erasure.ts`), so a new table with a `tenant_key`
   is erased with it; the erasure refuses, and deletes nothing, when a row of another household
   would be touched. A new kind of personal data with a stated retention gets a step there.
+- **Request keys.** A client that may send an add twice sends an `Idempotency-Key`; the route has
+  `savedOnce(...)` in front of its handler (`middleware/request-key.ts`), which saves the key and the
+  answer in the handler's transaction. Every new `POST` under `/v1` gets it or a reason in
+  `WITHOUT_A_KEY` (`src/__tests__/request-key-routes.http.test.ts`), which fails until it has one.
+  Inside such a handler, work outside the database goes in `afterCommit` (`database/after-commit.ts`).
 
 ## Deploys
 

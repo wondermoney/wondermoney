@@ -31,6 +31,10 @@ describe('sanitizeErrorRequestBody', () => {
     expect(sanitizeRequestForLogging('/v1/payments', { body: { apiKey: 'key', nested: { secret: 'x' } }, headers: { cookie: 'a=b', 'x-request-id': 'req-1' }, query: { email: 'person@example.com', limit: 10, page: 2 } })).toEqual({ body: { redacted: true, type: 'object' }, cookies: '[REDACTED]', data: { redacted: true, type: 'object' }, headers: { cookie: '[REDACTED]', 'x-request-id': 'req-1' }, query: { email: '[REDACTED]', limit: 10, page: 2 } });
   });
 
+  it('redacts the key a request was sent with', () => {
+    expect(sanitizeRequestForLogging('/v1/goals', { headers: { 'idempotency-key': 'one-saved-form-key' } })).toMatchObject({ headers: { 'idempotency-key': '[REDACTED]' } });
+  });
+
   it('redacts body by default and only keeps safe scalar query values', () => {
     expect(sanitizeRequestForLogging('/v1/payments?email=test@example.com', { body: { amount: 10, nested: { secret: 'x' } }, query: { email: 'person@example.com', includeArchived: true, limit: 10, page: 2 } })).toEqual({ body: { redacted: true, type: 'object' }, cookies: '[REDACTED]', data: { redacted: true, type: 'object' }, headers: undefined, query: { email: '[REDACTED]', includeArchived: '[REDACTED]', limit: 10, page: 2 } });
   });

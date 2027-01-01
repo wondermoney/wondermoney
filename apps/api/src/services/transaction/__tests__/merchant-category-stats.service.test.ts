@@ -10,7 +10,7 @@ import { decrementMerchantCategoryStat, incrementMerchantCategoryStat, learnAppu
 
 function makeEm() {
   const execute = vi.fn().mockResolvedValue([]);
-  return { em: { execute } as unknown as EntityManager, execute };
+  return { em: { execute, isInTransaction: () => false } as unknown as EntityManager, execute };
 }
 
 const merchant = { transactionMerchantKey: 11000 } as unknown as TransactionMerchant;
@@ -95,7 +95,7 @@ describe('learnAppuserMerchantCategory — last-wins single active mapping', () 
 
   it('swallows and logs when execute throws — never breaks the caller', async () => {
     const execute = vi.fn().mockRejectedValue(new Error('db down'));
-    const em = { execute } as unknown as EntityManager;
+    const em = { execute, isInTransaction: () => false } as unknown as EntityManager;
     await expect(learnAppuserMerchantCategory(em, appuser, merchant, category)).resolves.toBeUndefined();
   });
 });
