@@ -94,8 +94,10 @@ export type GoalDetailScreenProps = Readonly<{
   /** What can be assigned in the goal's currency; `null` when the check could not say. */
   assignable?: { amount: number; exchangeRateMissing: boolean; heldInBudget?: HeldInBudgetDto | null } | null
   onCheckAvailable?: () => void
-  onAssign: (amount: number) => Promise<void>
-  onMoveOut: (amount: number) => Promise<void>
+  /** Whether the server takes a note with an amount. */
+  takesNote?: boolean
+  onAssign: (amount: number, note?: string) => Promise<void>
+  onMoveOut: (amount: number, note?: string) => Promise<void>
   onArchive: () => Promise<void>
 }>
 
@@ -125,7 +127,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, assignable, onCheckAvailable, takesNote, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -263,6 +265,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = 
                 assignable={assignable}
                 onCheckAvailable={onCheckAvailable}
                 goal={goal}
+                takesNote={takesNote}
                 locale={locale}
                 pending={mutationPending}
                 disabled={mutationDisabled}
@@ -349,7 +352,7 @@ function classifyReserveFailure(error: unknown, action: ReserveAction): ReserveF
   return classifyGoalWriteFailure(error)
 }
 
-export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review, heldInBudget }: {
+export function ReserveEditor({ action, goal, assignable, onCheckAvailable, locale, pending, disabled, isGoalWriteBlocked, onWrite, onCancel, onSuccess, review, heldInBudget, takesNote = false }: {
   action: ReserveAction
   goal: Pick<GoalDetailViewModel, 'name' | 'currencyCode'> & { availableAmount?: number }
   assignable?: GoalDetailScreenProps['assignable']
@@ -357,6 +360,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   review?: Contribution
   /** With `review`: what budget categories hold of its available amount. */
   heldInBudget?: HeldInBudgetDto | null
+  takesNote?: boolean
   locale: string
   pending: boolean
   disabled: boolean
@@ -372,6 +376,8 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   const checkFailed = action === 'assign' && !review && assignable === null
   const checking = action === 'assign' && !review && !!onCheckAvailable && assignable === undefined
   const [amountInput, setAmountInput] = useState(() => review ? formatNumberInput(review.amount, locale) : '')
+  // `null` until the field is opened, so that an amount alone stays as quick as it was.
+  const [note, setNote] = useState<string | null>(null)
   // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
   const smallestUnit = formatMoneyForDisplay(smallestAmount(goal.currencyCode), { locale, currency: goal.currencyCode }, false)
   // What a conversion leaves can be too little to show or type, yet a goal is archived only when empty.
@@ -405,7 +411,7 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
   }
 
   const confirmWrite = (amount: number, message: string, announcement: string) => {
-    const frozen = { action, amount }
+    const frozen = { action, amount, note: note?.trim() || undefined }
     alertOpen.current = true
     const cancel = () => { alertOpen.current = false; setConfirming(false) }
     setFailure(null)
@@ -420,8 +426,9 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
           alertOpen.current = false
           if (isGoalWriteBlocked()) { setConfirming(false); return }
           setWriting(true)
-          void onWrite(frozen.amount).then(() => {
+          void onWrite(frozen.amount, frozen.note).then(() => {
             setAmountInput('')
+            setNote(null)
             setFailure(null)
             onSuccess(announcement)
           }).catch((error) => setFailure(classifyReserveFailure(error, frozen.action))).finally(() => { setConfirming(false); setWriting(false) })
@@ -450,6 +457,9 @@ export function ReserveEditor({ action, goal, assignable, onCheckAvailable, loca
         ? t('goals.contribution.limit', { amount: formatMoney(review.amount, { locale, currency: goal.currencyCode }) })
         : t(`goalDetail.reserve.failures.${failure}`, { amount: smallestUnit, currency: goal.currencyCode })} /> : null}
       {rest !== null ? <Text>{t('goalDetail.reserve.rest.left', { amount: restBelow })}</Text> : <Field label={t('goalDetail.reserve.amount')} hint={t('goalDetail.reserve.amountHint', { currency: goal.currencyCode, amount: smallestUnit })} value={amountInput} onChange={(value) => { setAmountInput(value); setFailure(null) }} editable={!disabled && !confirming} money invalid={failure === 'validation' || failure === 'insufficient-reserve' || failure === 'limit' || failure === 'not-available'} />}
+      {!takesNote || rest !== null ? null : note === null
+        ? <Button label={t('goalDetail.reserve.note.add')} variant="link" disabled={disabled || confirming} onPress={() => setNote('')} />
+        : <Field autoFocus label={t('goalDetail.reserve.note.label')} hint={t('goalDetail.reserve.note.hint')} value={note} onChange={setNote} editable={!disabled && !confirming} maxLength={200} />}
       <View style={styles.formActions}>
         <Button
           block
@@ -644,7 +654,7 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   )
 }
 
-function Field({ label, hint, value, onChange, editable, money = false, maxLength, error, invalid = Boolean(error) }: { label: string; hint?: string; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; invalid?: boolean }) {
+function Field({ label, hint, value, onChange, editable, autoFocus = false, money = false, maxLength, error, invalid = Boolean(error) }: { label: string; hint?: string; autoFocus?: boolean; value: string; onChange: (value: string) => void; editable: boolean; money?: boolean; maxLength?: number; error?: string; invalid?: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   const readingNote = useReadingNote({ value, keyboardType: money ? 'decimal-pad' : 'default' })
@@ -654,6 +664,7 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
       <BoxedInput
         accessibilityHint={error ?? hint}
         accessibilityLabel={label}
+        autoFocus={autoFocus}
         editable={editable}
         keyboardType={money ? 'decimal-pad' : 'default'}
         maxLength={maxLength}

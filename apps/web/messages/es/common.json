@@ -2630,6 +2630,8 @@
     "available-to-assign": "Disponible para asignar",
     "assign-money-insufficient": "Introduce un importe que no supere {amount} disponible para asignar.",
     "assign-money-no-rate": "Todavía no puedes asignar todo tu dinero a este objetivo, porque falta un tipo de cambio desde o hacia {currency}.",
+    "add-note": "Añadir una nota",
+    "note-readers": "Todos los miembros de tu hogar que ven este objetivo pueden leer la nota.",
     "move-money-insufficient": "Introduce un importe que no supere {amount}.",
     "move-money-error": "No se pudo retirar dinero de este objetivo. Inténtalo de nuevo.",
     "confirm-archive-with-balance": "Mueve los {amount} restantes antes de archivar este objetivo.",

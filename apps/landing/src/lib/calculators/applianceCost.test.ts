@@ -18,7 +18,7 @@ import {
 import { ERSE_TARIFFS } from "./data/erseTariffs";
 import { regulatedElectricityPrice } from "./electricityTaxes";
 
-const PRICE = 0.2117;
+const PRICE = 0.2153;
 const cents = (value: number) => Math.round(value * 100) / 100;
 
 function run(input: ApplianceCostInput): ApplianceCostResult {
@@ -35,9 +35,9 @@ describe("appliance cost, power mode", () => {
     expect(result.perUse.kwh).toBeCloseTo(6, 10);
     expect(result.year.kwh).toBeCloseTo(2190, 10);
     expect(result.month.kwh).toBeCloseTo(182.5, 10);
-    expect(cents(result.perUse.cost)).toBe(1.27);
-    expect(cents(result.month.cost)).toBe(38.64);
-    expect(cents(result.year.cost)).toBe(463.62);
+    expect(cents(result.perUse.cost)).toBe(1.29);
+    expect(cents(result.month.cost)).toBe(39.29);
+    expect(cents(result.year.cost)).toBe(471.51);
   });
 
   it("counts only the days a week the appliance runs", () => {
@@ -68,9 +68,9 @@ describe("appliance cost, label mode", () => {
     expect(result.year.kwh).toBe(250);
     expect(result.month.kwh).toBeCloseTo(250 / 12, 10);
     expect(result.perUse.kwh).toBeCloseTo(250 / 365, 10);
-    expect(cents(result.month.cost)).toBe(4.41);
-    expect(cents(result.year.cost)).toBe(52.93);
-    expect(cents(result.perUse.cost)).toBe(0.14);
+    expect(cents(result.month.cost)).toBe(4.49);
+    expect(cents(result.year.cost)).toBe(53.83);
+    expect(cents(result.perUse.cost)).toBe(0.15);
   });
 
   it("ignores the use field for a fridge, even when it is empty", () => {
@@ -85,8 +85,8 @@ describe("appliance cost, label mode", () => {
     expect(result.year.kwh).toBeCloseTo((0.5 * 4 * 365) / 7, 10);
     expect(result.month.kwh).toBeCloseTo((0.5 * 4 * 365) / 7 / 12, 10);
     expect(cents(result.perUse.cost)).toBe(0.11);
-    expect(cents(result.month.cost)).toBe(1.84);
-    expect(cents(result.year.cost)).toBe(22.08);
+    expect(cents(result.month.cost)).toBe(1.87);
+    expect(cents(result.year.cost)).toBe(22.45);
   });
 
   it.each(["dishwasher", "tumbleDryer"] as const)("reads a %s's label per 100 cycles too", (category) => {
@@ -103,8 +103,8 @@ describe("appliance cost, label mode", () => {
     expect(result.year.kwh).toBeCloseTo(116.8, 10);
     expect(result.month.kwh).toBeCloseTo(116.8 / 12, 10);
     expect(cents(result.perUse.cost)).toBe(0.07);
-    expect(cents(result.month.cost)).toBe(2.06);
-    expect(cents(result.year.cost)).toBe(24.73);
+    expect(cents(result.month.cost)).toBe(2.1);
+    expect(cents(result.year.cost)).toBe(25.15);
   });
 
   it("checks the label figure against its unit's limit and the use against its own", () => {
@@ -149,7 +149,7 @@ describe("label units and presets", () => {
       expect(input.figure).toBe(LABEL_CATEGORY_DATA[category].typical);
       expect(computeApplianceCost(input).ok).toBe(true);
     }
-    expect(powerPresetInput("heater")).toEqual({ mode: "power", watts: 2000, hoursPerDay: 3, daysPerWeek: 7, price: 0.2117 });
+    expect(powerPresetInput("heater")).toEqual({ mode: "power", watts: 2000, hoursPerDay: 3, daysPerWeek: 7, price: 0.2153 });
   });
 
   it("prices a kWh at ERSE's simple energy price plus IEC with 23% VAT", () => {

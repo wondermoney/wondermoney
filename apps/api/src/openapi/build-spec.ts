@@ -172,6 +172,32 @@ function operationResponses(definition: OperationDefinition): RouteConfig['respo
 }
 
 /** Sort paths and methods so regenerating the same routes produces the same bytes. */
+/**
+ * The generator writes a regular expression with its flags (`^[a-z]{2}$/i`), which as a JSON Schema
+ * pattern matches nothing. Without them: `i` becomes both cases of each range, and a pattern with
+ * other letters it would have to widen is left out. `u` is how JSON Schema reads every pattern.
+ */
+function publishedPattern(pattern: string): string | undefined {
+  const flags = /(?<!\\)\/([a-z]+)$/.exec(pattern)?.[1];
+  if (flags === undefined) return pattern;
+  const source = pattern.slice(0, -flags.length - 1);
+  if (!flags.includes('i')) return source;
+  const letters = source.replace(/\\./g, '').replace(/[a-z]-[a-z]/gi, '');
+  if (/\p{L}/u.test(letters)) return undefined;
+  return source.replace(/(?<!\\)[a-z]-[a-z]/gi, (range) => range.toUpperCase() + range.toLowerCase());
+}
+
+function publishPatterns(value: unknown): void {
+  if (typeof value !== 'object' || value === null) return;
+  const record = value as Record<string, unknown>;
+  for (const [key, entry] of Object.entries(record)) {
+    if (key !== 'pattern' || typeof entry !== 'string') { publishPatterns(entry); continue; }
+    const pattern = publishedPattern(entry);
+    if (pattern === undefined) Reflect.deleteProperty(record, key);
+    else record[key] = pattern;
+  }
+}
+
 function sortDocument(document: Record<string, unknown>): Record<string, unknown> {
   const paths = document['paths'] as Record<string, Record<string, unknown>>;
   const sortedPaths: Record<string, Record<string, unknown>> = {};
@@ -277,6 +303,7 @@ export async function buildPublicSpec(): Promise<PublicSpecResult> {
     ],
     tags,
   }) as unknown as Record<string, unknown>;
+  publishPatterns(document);
 
   // A path parameter the validator does not declare (rare, but possible) still has to appear:
   // an OpenAPI path template without a matching parameter is invalid.

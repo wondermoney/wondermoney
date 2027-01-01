@@ -4367,13 +4367,14 @@
       "nextStepCta": "Usa la estimación neta en un plan mensual"
     },
     "unemploymentBenefit": {
-      "title": "Calculadora del subsidio de desempleo en Portugal 2026",
+      "title": "Calculadora del subsidio de desempleo en Portugal 2027",
       "shortName": "Subsidio de desempleo",
-      "subtitle": "Estima el subsidio de desempleo mensual, cuánto dura y el total, con los límites de 2026.",
+      "subtitle": "Estima el subsidio de desempleo mensual, cuánto dura y el total, con los límites de 2026 y 2027.",
       "description": "Estima tu subsidio de desempleo en Portugal: importe mensual, duración y total.",
-      "pageTitle": "Subsidio de desempleo en Portugal 2026: importe y duración",
-      "pageDescription": "Estima el subsidio de desempleo en Portugal: 65% de la remuneración de referencia, los límites del IAS de 2026 y la duración según edad y cotización.",
+      "pageTitle": "Subsidio de desempleo en Portugal 2027: importe y duración",
+      "pageDescription": "Estima el subsidio de desempleo en Portugal: 65% de la remuneración de referencia, los límites del IAS de 2026 y 2027 y la duración según edad y cotización.",
       "fields": {
+        "year": "Año en que cobras el subsidio",
         "grossMonthly": "Salario bruto mensual",
         "allowances": "Pagas extra",
         "age": "Edad al quedarte en paro",
@@ -4393,6 +4394,7 @@
         "singleParent": "Soy el único progenitor del hogar"
       },
       "help": {
+        "year": "Los límites siguen el IAS del año en que se paga cada mes, aunque el subsidio haya empezado el año anterior.",
         "gross": "El salario base de los últimos meses, antes de la Seguridad Social y el IRS. Los 12 meses contados incluyen las pagas de vacaciones y Navidad.",
         "allowances": "Con 14 pagos la calculadora cuenta 14 veces el salario; prorrateadas cuenta 12, porque las pagas ya están dentro.",
         "age": "Tu edad el día en que te quedaste en paro.",
@@ -4422,10 +4424,10 @@
         "estimate": "Una estimación para planificar, no una decisión. La Seguridad Social calcula el importe real a partir de tus remuneraciones registradas.",
         "limit": {
           "none": "El importe es el 65% de la remuneración de referencia; no se aplicó ningún límite.",
-          "max": "El importe alcanzó el máximo de 2,5 veces el IAS ({{max}} al mes).",
+          "max": "El importe alcanzó el máximo de 2,5 veces el IAS de {{year}} ({{max}} al mes).",
           "netCap": "El importe quedó limitado al 75% de la remuneración de referencia neta estimada.",
-          "minimum": "El importe se elevó al mínimo, 1 IAS ({{ias}} al mes).",
-          "minimumWage": "El importe se elevó a 1,15 veces el IAS, el mínimo cuando las remuneraciones usadas alcanzan el salario mínimo."
+          "minimum": "El importe se elevó al mínimo, 1 IAS ({{ias}} al mes en {{year}}).",
+          "minimumWage": "El importe se elevó a 1,15 veces el IAS de {{year}}, el mínimo cuando las remuneraciones usadas alcanzan el salario mínimo."
         }
       },
       "checklist": {
@@ -4439,15 +4441,15 @@
       },
       "guide": {
         "exampleTitle": "Ejemplo",
-        "example": "Una persona de {{age}} años, con {{gross}} al mes en 14 pagos, con {{months}} meses y {{years}} años de remuneración registrada en los últimos 20, que vive sola. La remuneración de referencia es de {{reference}} al día, así que el 65% durante 30 días da {{monthly}} al mes ({{daily}} al día). El periodo es de {{base}} días más {{extra}} días adicionales, {{days}} días en total, es decir, unos {{total}} en todo el periodo. Frente a una remuneración neta estimada de {{net}} al mes, la caída de ingresos es de {{drop}} al mes.",
+        "example": "Una persona de {{age}} años, con {{gross}} al mes en 14 pagos, con {{months}} meses y {{years}} años de remuneración registrada en los últimos 20, que vive sola. La remuneración de referencia es de {{reference}} al día, así que el 65% durante 30 días da {{calculated}}. Supera el límite del 75% de la remuneración de referencia neta, por lo que el subsidio queda en {{monthly}} al mes ({{daily}} al día). El periodo es de {{base}} días más {{extra}} días adicionales, {{days}} días en total, es decir, unos {{total}} en todo el periodo. Frente a una remuneración neta estimada de {{net}} al mes, la caída de ingresos es de {{drop}} al mes.",
         "methodTitle": "Cómo funciona la estimación",
         "methodReference": "La remuneración de referencia (RR) es el total de las remuneraciones registradas en los 12 meses más antiguos de los 14 anteriores al mes del desempleo, incluidas las pagas de vacaciones y Navidad, dividido entre 360. La calculadora usa 14 o 12 veces tu salario mensual.",
         "methodAmount": "El subsidio diario es el 65% de la RR. La cifra mensual son 30 días.",
-        "methodLimits": "El subsidio mensual no puede superar 2,5 veces el IAS ({{max}} en 2026) ni el 75% de la RR neta, ni ser inferior a 1 IAS ({{ias}}), salvo que la RR neta sea inferior al IAS. El mínimo de 1 IAS prevalece sobre el límite del 75%, pero el subsidio nunca supera la propia RR neta (art. 29 del Decreto-Lei n.º 220/2006). Cuando las remuneraciones usadas son al menos iguales al salario mínimo ({{rmmg}}), el mínimo es 1,15 IAS.",
-        "methodNet": "La RR neta es la RR menos el 11% de Seguridad Social y el tipo de retención de IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). El tipo sale de las tablas de retención de tu hogar, según la RR neta. La calculadora busca en las tablas de 2026 del continente el valor de la RR menos el 11% y aplica ese tipo a toda la RR, como soltero/a, o como casado/a con dos perceptores si tu pareja está en el hogar.",
+        "methodLimits": "El subsidio mensual no puede superar 2,5 veces el IAS ({{max}} en 2027, {{max2026}} en 2026) ni el 75% de la RR neta, ni ser inferior a 1 IAS ({{ias}} en 2027, {{ias2026}} en 2026), salvo que la RR neta sea inferior al IAS. El mínimo de 1 IAS prevalece sobre el límite del 75%, pero el subsidio nunca supera la propia RR neta (art. 29 del Decreto-Lei n.º 220/2006). Cuando las remuneraciones usadas son al menos iguales al salario mínimo ({{rmmg}} en 2027, {{rmmg2026}} en 2026), el mínimo es 1,15 IAS. Un IAS nuevo cuenta desde el día en que surte efecto (art. 35), así que un subsidio que empezó en 2026 tiene los límites de 2027 desde enero de 2027. El total mantiene hasta el final los límites del año que elijas.",
+        "methodNet": "La RR neta es la RR menos el 11% de Seguridad Social y el tipo de retención de IRS (art. 29, n.º 4, del Decreto-Lei n.º 220/2006). El tipo sale de las tablas de retención de tu hogar, según la RR neta. La calculadora busca en las tablas de 2026 del continente el valor de la RR menos el 11% y aplica ese tipo a toda la RR, como soltero/a, o como casado/a con dos perceptores si tu pareja está en el hogar. Las tablas de 2027 no estaban publicadas el 1 de enero de 2027, así que las de 2026 sirven para los dos años.",
         "methodIncrease": "El subsidio sube un 10% cuando ambos miembros de la pareja están en paro e inscritos, o eres el único progenitor, y hay hijos o personas a cargo. Hay que solicitarlo. La calculadora lo aplica al importe ya limitado y nunca por encima de 2,5 IAS.",
         "methodDuration": "La duración depende de tu edad y de los meses con remuneración registrada, más días extra por cada 5 años completos con registro en los últimos 20: 30 días hasta los 39 años, 45 días de 40 a 49 y 60 días desde los 50.",
-        "methodNoReduction": "No se aplica el antiguo recorte del 10% tras 180 días de cobro: la guía de la Seguridad Social de 2026 no lo recoge.",
+        "methodNoReduction": "No se aplica el antiguo recorte del 10% tras 180 días de cobro: el art. 28 del Decreto-Lei n.º 220/2006, en su texto consolidado, ya no lo prevé.",
         "methodTax": "La guía de la Seguridad Social indica que el subsidio no hay que declararlo en el IRS. Confirma tu caso con la Autoridad Tributaria.",
         "methodBudget": "El subsidio mensual es el ingreso con el que debes planificar. Compáralo con tu salario neto para ver la caída y después mira cuánto tiempo tus ahorros cubren la diferencia.",
         "methodFormulasLabel": "Fórmulas",
@@ -4466,14 +4468,16 @@
         "methodBudgetTerm": "Presupuesto",
         "unsupportedTitle": "No admitido",
         "unsupportedTransitional": "La tabla transitoria para quien ya cumplía el requisito de cotización el 31 de marzo de 2012 y no ha estado en paro desde entonces. La calculadora usa solo la tabla general.",
-        "unsupportedSocial": "El subsidio social de desempleo, que según la guía solo puede solicitarse hasta el 30 de diciembre de 2026.",
+        "unsupportedSocial": "El subsidio social de desempleo (subsídio social de desemprego): el Decreto-Lei n.º 166/2026 derogó sus importes con efectos del 31 de diciembre de 2026 y creó la prestação social única.",
         "unsupportedSelfEmployed": "Autónomos, gerentes y administradores, subsidio de desempleo parcial, docentes con reglas propias y antiguos pensionistas de invalidez.",
         "unsupportedOther": "Salarios que variaron mucho en los 12 meses contados, periodos sin remuneración registrada dentro de ellos, otros ingresos y el pago único para crear tu propio empleo.",
         "sourcesTitle": "Fuentes",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 de octubre de 2026), que recoge también el IAS de 2026 de 537,13 euros (Portaria n.º 480-A/2025/1) y el salario mínimo de 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, en su redacción actual: régimen de protección por desempleo",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, texto consolidado: régimen de protección por desempleo",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: aumento del 10% para hogares con hijos y mínimo de 1,15 IAS",
-        "reviewed": "Reglas y valores de 2026 revisados el 19 de noviembre de 2026 frente a la guía de la Seguridad Social (versión de octubre de 2026), la página del servicio en gov.pt (actualizada el 19 de octubre de 2026) y el texto del art. 29 del Decreto-Lei n.º 220/2006 (leído en una copia secundaria, no en la versión consolidada oficial). El orden de los límites sigue ese artículo; el orden del aumento del 10% respecto a los límites no figura en las fuentes que leímos, así que es una simplificación nuestra. La página de gov.pt resuelve un ejemplo con un tipo de IRS del 9,4% que no logramos reproducir con las tablas de 2026, por lo que el límite real puede ser menor que el mostrado. El fin del recorte del 10% tras 180 días procede de la guía y de la prensa, no de la ley consolidada."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de diciembre (Diário da República): salario mínimo de 970 euros desde el 1 de enero de 2027",
+        "reviewed": "Reglas y valores revisados el 1 de enero de 2027 con el texto consolidado del Decreto-Lei n.º 220/2006 (arts. 28, 28-A, 29, 35 y 37) en el Diário da República, y el 19 de noviembre de 2026 con la guía de la Seguridad Social (versión de octubre de 2026) y la página del servicio en gov.pt (actualizada el 19 de octubre de 2026). No consultamos la guía de la Seguridad Social para 2027. El orden de los límites sigue el art. 29. El art. 28-A aplica el 10% al importe del art. 28 y no dice cómo actúan después los límites, así que aplicarlo al final es una simplificación nuestra. La página de gov.pt resuelve un ejemplo con un tipo de IRS del 9,4% que no logramos reproducir con las tablas de 2026, por lo que el límite real puede ser menor que el mostrado."
       },
       "nextStepHeadline": "Antes de que bajen los ingresos, planifica el colchón",
       "nextStepDescription": "WonderMoney te muestra tu efectivo, tu gasto mensual y cuánto duran tus ahorros con unos ingresos menores.",
@@ -5838,7 +5842,7 @@
           "title": "Datos y fuentes",
           "tariffs": "Tarifas reguladas: ERSE (Entidade Reguladora dos Serviços Energéticos), tarifas transitorias de venta a clientes finales en baja tensión hasta 20,7 kVA en Portugal continental, en vigor desde {{from}}, y la contribución audiovisual, el impuesto de la electricidad y las reglas del IVA, de los documentos de la propia ERSE. Leídas el {{checked}}. La ERSE puede cambiar el precio de la energía cada trimestre.",
           "eurostat": "Índice de precios: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), banda DC (2500 a 4999 kWh al año), con todos los impuestos y tasas, en euros por kWh, de {{firstPeriod}} a {{lastPeriod}}. Eurostat actualizó el conjunto de datos el {{updated}} y la copia de esta página se generó el {{fetched}}.",
-          "tariffsLink": "ERSE, tarifas y precios para 2026 (Directiva 4/2026)",
+          "tariffsLink": "ERSE, tarifas y precios para 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manual del simulador de precios (cargos de la factura)",
           "vatLink": "ERSE, IVA en la factura de electricidad",
           "eurostatLink": "Eurostat, tabla nrg_pc_204",
@@ -6209,6 +6213,7 @@
         },
         "breakdownCaption": "Desglose de {{offer}}",
         "socialNotApplied": "La tarifa social solo se aplica hasta {{kva}} kVA, así que no se cuenta con esta potencia.",
+        "fewerSuppliers": "La lista de la ERSE del {{date}} tiene menos comercializadoras de lo habitual. Puede que la tuya no esté.",
         "countPerSupplier": "{{count}} comercializadoras · {{kwh}} al año",
         "detailsClose": "Ocultar detalles"
       },
@@ -6266,6 +6271,7 @@
       },
       "source": {
         "asOf": "Ofertas: ERSE, exportación del {{date}} ({{offers}} ofertas de {{suppliers}} comercializadoras y la tarifa regulada).",
+        "withheld": "Fuera de la comparación: {{offers}}. El precio de la potencia en la lista de la ERSE no es el de la ficha de la comercializadora.",
         "negotiation": "Los precios son los publicados, antes de cualquier negociación personal. Confirma la oferta con la comercializadora antes de firmar.",
         "indexed": "Los precios indexados son estimaciones de ERSE para los próximos meses, no un precio fijo.",
         "indexedMarket": "Ofertas indexadas con fórmula publicada: coste real con los precios OMIE de Portugal de {{period}}, ponderados por el perfil de consumo BTN C de E-REDES, con las pérdidas de E-REDES y REN y los peajes de acceso de hoy. Es lo que habrían costado, no una previsión. Las demás siguen con la estimación de la ERSE.",
@@ -6764,7 +6770,7 @@
         "scopeBody": "Desgaste y mantenimiento, aparcamiento, ferris, tarifas por sesión de carga o de tarjeta de carga, y los peajes que no introduzcas: la calculadora no calcula los peajes de un recorrido. El precio es el mismo durante todo el viaje.",
         "sourcesTitle": "Fuentes",
         "sourceDgeg": "DGEG: precio medio diario de los combustibles de automoción (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: precios regulados de la electricidad desde el {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: precios regulados de la electricidad desde el {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual del simulador de precios, con el IEC y los demás conceptos de la factura",
         "sourceErseVat": "ERSE: cómo se aplica el IVA en la factura de la electricidad",
         "sourceTolls": {
@@ -6898,7 +6904,7 @@
         },
         "tariffLink": "Compara tarifas de electricidad para todo tu consumo",
         "sourcesTitle": "Fuentes",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: precios regulados de la electricidad desde el {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: precios regulados de la electricidad desde el {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual del simulador de precios, con el IEC",
         "sourceErseVat": "ERSE: cómo se aplica el IVA en la factura de la luz",
         "sourceLabel": "{{appliance}}:",

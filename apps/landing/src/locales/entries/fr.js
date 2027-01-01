@@ -4369,13 +4369,14 @@ self.__WM_TRANSLATIONS__.fr = {
       "nextStepCta": "Utiliser l'estimation nette dans un plan mensuel"
     },
     "unemploymentBenefit": {
-      "title": "Calculateur de l'allocation chômage au Portugal 2026",
+      "title": "Calculateur de l'allocation chômage au Portugal 2027",
       "shortName": "Allocation chômage",
-      "subtitle": "Estimez l'allocation chômage mensuelle (subsídio de desemprego), sa durée et le total, avec les plafonds de 2026.",
+      "subtitle": "Estimez l'allocation chômage mensuelle (subsídio de desemprego), sa durée et le total, avec les plafonds de 2026 et 2027.",
       "description": "Estimez votre allocation chômage au Portugal : montant mensuel, durée et total.",
-      "pageTitle": "Allocation chômage au Portugal 2026 : montant et durée",
-      "pageDescription": "Estimez l'allocation chômage au Portugal : 65 % de la rémunération de référence, les limites de l'IAS 2026 et la durée selon l'âge et les cotisations.",
+      "pageTitle": "Allocation chômage au Portugal 2027 : montant et durée",
+      "pageDescription": "Estimez l'allocation chômage au Portugal : 65 % de la rémunération de référence, les limites de l'IAS 2026 et 2027 et la durée selon l'âge et les cotisations.",
       "fields": {
+        "year": "Année de versement de l'allocation",
         "grossMonthly": "Salaire brut mensuel",
         "allowances": "Primes de vacances et de Noël",
         "age": "Âge au moment du chômage",
@@ -4395,6 +4396,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "singleParent": "Je suis le seul parent du foyer"
       },
       "help": {
+        "year": "Les limites suivent l'IAS de l'année où chaque mois est versé, même si l'allocation a commencé l'année précédente.",
         "gross": "Le salaire de base des derniers mois, avant sécurité sociale et IRS. Les 12 mois pris en compte incluent les primes de vacances et de Noël.",
         "allowances": "Avec 14 versements, le calculateur compte 14 fois le salaire ; lissées, il en compte 12, car les primes sont déjà incluses.",
         "age": "Votre âge le jour où vous êtes devenu chômeur.",
@@ -4424,10 +4426,10 @@ self.__WM_TRANSLATIONS__.fr = {
         "estimate": "Une estimation pour planifier, pas une décision. La Segurança Social calcule le montant réel à partir de vos rémunérations déclarées.",
         "limit": {
           "none": "Le montant correspond à 65 % de la rémunération de référence ; aucune limite n'est appliquée.",
-          "max": "Le montant a atteint le maximum de 2,5 fois l'IAS ({{max}} par mois).",
+          "max": "Le montant a atteint le maximum de 2,5 fois l'IAS {{year}} ({{max}} par mois).",
           "netCap": "Le montant a été limité à 75 % de la rémunération de référence nette estimée.",
-          "minimum": "Le montant a été relevé au minimum, 1 IAS ({{ias}} par mois).",
-          "minimumWage": "Le montant a été relevé à 1,15 fois l'IAS, le minimum lorsque les rémunérations retenues atteignent le salaire minimum."
+          "minimum": "Le montant a été relevé au minimum, 1 IAS ({{ias}} par mois en {{year}}).",
+          "minimumWage": "Le montant a été relevé à 1,15 fois l'IAS {{year}}, le minimum lorsque les rémunérations retenues atteignent le salaire minimum."
         }
       },
       "checklist": {
@@ -4441,15 +4443,15 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "guide": {
         "exampleTitle": "Exemple chiffré",
-        "example": "Une personne de {{age}} ans, à {{gross}} par mois en 14 versements, avec {{months}} mois et {{years}} ans de rémunération déclarée sur les 20 dernières années, vivant seule. La rémunération de référence est de {{reference}} par jour : 65 % sur 30 jours donnent {{monthly}} par mois ({{daily}} par jour). La période est de {{base}} jours plus {{extra}} jours supplémentaires, soit {{days}} jours au total, donc environ {{total}} sur toute la période. Face à une rémunération nette estimée de {{net}} par mois, la baisse de revenu est de {{drop}} par mois.",
+        "example": "Une personne de {{age}} ans, à {{gross}} par mois en 14 versements, avec {{months}} mois et {{years}} ans de rémunération déclarée sur les 20 dernières années, vivant seule. La rémunération de référence est de {{reference}} par jour : 65 % sur 30 jours donnent {{calculated}}. C'est plus que le plafond de 75 % de la rémunération de référence nette ; l'allocation est donc de {{monthly}} par mois ({{daily}} par jour). La période est de {{base}} jours plus {{extra}} jours supplémentaires, soit {{days}} jours au total, donc environ {{total}} sur toute la période. Face à une rémunération nette estimée de {{net}} par mois, la baisse de revenu est de {{drop}} par mois.",
         "methodTitle": "Comment fonctionne l'estimation",
         "methodReference": "La rémunération de référence (RR) est le total des rémunérations déclarées sur les 12 plus anciens des 14 mois précédant le mois du chômage, primes de vacances et de Noël comprises, divisé par 360. Le calculateur prend 14 ou 12 fois votre salaire mensuel.",
         "methodAmount": "L'allocation journalière est égale à 65 % de la RR. Le montant mensuel correspond à 30 jours.",
-        "methodLimits": "L'allocation mensuelle ne peut dépasser 2,5 fois l'IAS ({{max}} en 2026) ni 75 % de la RR nette, ni être inférieure à 1 IAS ({{ias}}), sauf si la RR nette est inférieure à l'IAS. Le minimum de 1 IAS l'emporte sur le plafond de 75 %, mais l'allocation ne dépasse jamais la RR nette elle-même (art. 29 du Decreto-Lei n.º 220/2006). Quand les rémunérations retenues atteignent au moins le salaire minimum ({{rmmg}}), le minimum est de 1,15 IAS.",
-        "methodNet": "La RR nette est la RR moins 11 % de sécurité sociale et le taux de retenue d'IRS (art. 29, n.º 4, du Decreto-Lei n.º 220/2006). Le taux vient des barèmes de retenue de votre foyer, selon la RR nette. Le calculateur cherche dans les barèmes 2026 du continent la valeur de la RR moins 11 % et applique ce taux à toute la RR, en célibataire, ou en marié à deux revenus si votre conjoint est dans le foyer.",
+        "methodLimits": "L'allocation mensuelle ne peut dépasser 2,5 fois l'IAS ({{max}} en 2027, {{max2026}} en 2026) ni 75 % de la RR nette, ni être inférieure à 1 IAS ({{ias}} en 2027, {{ias2026}} en 2026), sauf si la RR nette est inférieure à l'IAS. Le minimum de 1 IAS l'emporte sur le plafond de 75 %, mais l'allocation ne dépasse jamais la RR nette elle-même (art. 29 du Decreto-Lei n.º 220/2006). Quand les rémunérations retenues atteignent au moins le salaire minimum ({{rmmg}} en 2027, {{rmmg2026}} en 2026), le minimum est de 1,15 IAS. Un nouvel IAS compte dès le jour où il prend effet (art. 35) : une allocation commencée en 2026 a donc les limites de 2027 dès janvier 2027. Le total garde jusqu'au bout les limites de l'année choisie.",
+        "methodNet": "La RR nette est la RR moins 11 % de sécurité sociale et le taux de retenue d'IRS (art. 29, n.º 4, du Decreto-Lei n.º 220/2006). Le taux vient des barèmes de retenue de votre foyer, selon la RR nette. Le calculateur cherche dans les barèmes 2026 du continent la valeur de la RR moins 11 % et applique ce taux à toute la RR, en célibataire, ou en marié à deux revenus si votre conjoint est dans le foyer. Les barèmes 2027 n'étaient pas publiés le 1er janvier 2027 ; ceux de 2026 servent donc pour les deux années.",
         "methodIncrease": "L'allocation augmente de 10 % lorsque les deux conjoints sont au chômage et inscrits, ou que vous êtes le seul parent, et qu'il y a des enfants ou personnes à charge. Elle doit être demandée. Le calculateur l'applique au montant déjà plafonné, sans jamais dépasser 2,5 IAS.",
         "methodDuration": "La durée dépend de votre âge et des mois avec rémunération déclarée, plus des jours supplémentaires pour chaque tranche complète de 5 ans avec rémunération sur les 20 dernières années : 30 jours jusqu'à 39 ans, 45 jours de 40 à 49 ans et 60 jours à partir de 50 ans.",
-        "methodNoReduction": "L'ancienne réduction de 10 % après 180 jours de versement n'est pas appliquée : le guide 2026 de la Segurança Social ne la mentionne pas.",
+        "methodNoReduction": "L'ancienne réduction de 10 % après 180 jours de versement n'est pas appliquée : l'art. 28 du Decreto-Lei n.º 220/2006, dans son texte consolidé, ne la prévoit plus.",
         "methodTax": "Le guide de la Segurança Social indique que l'allocation n'a pas à être déclarée à l'IRS. Vérifiez votre cas auprès de l'administration fiscale.",
         "methodBudget": "C'est sur l'allocation mensuelle qu'il faut baser votre budget. Comparez-la à votre salaire net pour voir la baisse, puis voyez combien de temps vos économies couvrent l'écart.",
         "methodFormulasLabel": "Formules",
@@ -4468,14 +4470,16 @@ self.__WM_TRANSLATIONS__.fr = {
         "methodBudgetTerm": "Budget",
         "unsupportedTitle": "Non pris en charge",
         "unsupportedTransitional": "Le tableau transitoire pour les personnes qui remplissaient déjà la condition de cotisation au 31 mars 2012 et n'ont pas été au chômage depuis. Le calculateur n'utilise que le tableau général.",
-        "unsupportedSocial": "L'allocation sociale de chômage (subsídio social de desemprego), qui selon le guide ne peut être demandée que jusqu'au 30 décembre 2026.",
+        "unsupportedSocial": "L'allocation sociale de chômage (subsídio social de desemprego) : le Decreto-Lei n.º 166/2026 en a abrogé les montants avec effet au 31 décembre 2026 et a créé la prestação social única.",
         "unsupportedSelfEmployed": "Indépendants, gérants et administrateurs, allocation de chômage partiel, enseignants relevant de règles de cotisation propres et anciens bénéficiaires d'une pension d'invalidité.",
         "unsupportedOther": "Salaires très variables sur les 12 mois pris en compte, périodes sans rémunération déclarée dans cet intervalle, autres revenus et versement unique pour créer son emploi.",
         "sourcesTitle": "Sources",
         "sourceGuide": "Segurança Social : Guia Prático Subsídio de Desemprego (v4.79, 16 octobre 2026), qui indique aussi l'IAS 2026 de 537,13 euros (Portaria n.º 480-A/2025/1) et le salaire minimum de 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, dans sa rédaction actuelle : régime de protection du chômage",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, texte consolidé : régime de protection du chômage",
         "sourceIncrease": "Decreto-Lei n.º 119/2021 : majoration de 10 % pour les foyers avec enfants et minimum de 1,15 IAS",
-        "reviewed": "Règles et valeurs 2026 vérifiées le 19 novembre 2026 d'après le guide de la Segurança Social (version d'octobre 2026), la page du service sur gov.pt (mise à jour le 19 octobre 2026) et le texte de l'art. 29 du Decreto-Lei n.º 220/2006 (lu dans une copie secondaire, pas dans la version consolidée officielle). L'ordre des plafonds suit cet article ; l'ordre de la majoration de 10 % par rapport aux plafonds ne figure pas dans les sources lues, c'est donc une simplification de notre part. La page gov.pt traite un exemple avec un taux d'IRS de 9,4 % que nous ne parvenons pas à reproduire avec les barèmes 2026 : le plafond réel peut donc être plus bas que celui affiché. La fin de la réduction de 10 % après 180 jours provient du guide et de la presse, pas de la loi consolidée."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República) : IAS 2027 de 555,39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, du 31 décembre (Diário da República) : salaire minimum de 970 euros depuis le 1er janvier 2027",
+        "reviewed": "Règles et valeurs vérifiées le 1er janvier 2027 d'après le texte consolidé du Decreto-Lei n.º 220/2006 (art. 28, 28-A, 29, 35 et 37) au Diário da República, et le 19 novembre 2026 d'après le guide de la Segurança Social (version d'octobre 2026) et la page du service sur gov.pt (mise à jour le 19 octobre 2026). Le guide 2027 de la Segurança Social n'a pas été consulté. L'ordre des plafonds suit l'art. 29. L'art. 28-A applique les 10 % au montant de l'art. 28 sans dire comment les plafonds jouent ensuite ; les appliquer à la fin est donc une simplification de notre part. La page gov.pt traite un exemple avec un taux d'IRS de 9,4 % que nous ne parvenons pas à reproduire avec les barèmes 2026 : le plafond réel peut donc être plus bas que celui affiché."
       },
       "nextStepHeadline": "Avant la baisse de revenu, constituez votre matelas de sécurité",
       "nextStepDescription": "WonderMoney montre votre trésorerie, vos dépenses mensuelles et combien de temps vos économies tiennent avec un revenu plus bas.",
@@ -5840,7 +5844,7 @@ self.__WM_TRANSLATIONS__.fr = {
           "title": "Données et sources",
           "tariffs": "Tarifs réglementés : ERSE (Entidade Reguladora dos Serviços Energéticos), tarifs transitoires de vente aux clients finals en basse tension jusqu'à 20,7 kVA au Portugal continental, en vigueur depuis le {{from}}, ainsi que la contribution audiovisuelle, la taxe sur l'électricité et les règles de TVA tirées des documents de l'ERSE. Relevés le {{checked}}. L'ERSE peut modifier le prix de l'énergie chaque trimestre.",
           "eurostat": "Indice de prix : Eurostat, « Electricity prices for household consumers - bi-annual data » (nrg_pc_204), tranche DC (2 500 à 4 999 kWh par an), toutes taxes et prélèvements compris, en euros par kWh, de {{firstPeriod}} à {{lastPeriod}}. Eurostat a mis à jour le jeu de données le {{updated}} et la copie de cette page a été générée le {{fetched}}.",
-          "tariffsLink": "ERSE, tarifs et prix pour 2026 (directive 4/2026)",
+          "tariffsLink": "ERSE, tarifs et prix pour 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manuel du simulateur de prix (charges de la facture)",
           "vatLink": "ERSE, TVA sur la facture d'électricité",
           "eurostatLink": "Eurostat, tableau nrg_pc_204",
@@ -6211,6 +6215,7 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "breakdownCaption": "Détail de {{offer}}",
         "socialNotApplied": "Le tarif social ne s'applique que jusqu'à {{kva}} kVA, il n'est donc pas compté à cette puissance.",
+        "fewerSuppliers": "La liste de l'ERSE du {{date}} compte moins de fournisseurs que d'habitude. Le vôtre n'y figure peut-être pas.",
         "countPerSupplier": "{{count}} fournisseurs · {{kwh}} par an",
         "detailsClose": "Masquer les détails"
       },
@@ -6268,6 +6273,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "source": {
         "asOf": "Offres : ERSE, export du {{date}} ({{offers}} offres de {{suppliers}} fournisseurs et le tarif réglementé).",
+        "withheld": "Hors comparaison : {{offers}}. Le prix de la puissance dans la liste de l'ERSE n'est pas celui de la fiche du fournisseur.",
         "negotiation": "Les prix sont ceux publiés, avant toute négociation personnelle. Confirmez l'offre auprès du fournisseur avant de signer.",
         "indexed": "Les prix indexés sont des estimations de l'ERSE pour les prochains mois, pas un prix fixe.",
         "indexedMarket": "Offres indexées à formule publiée : coût réel avec les prix OMIE du Portugal de {{period}}, pondérés par le profil de consommation BTN C d'E-REDES, avec les pertes d'E-REDES et de REN et les tarifs d'accès d'aujourd'hui. C'est ce qu'elles auraient coûté, pas une prévision. Les autres restent sur l'estimation de l'ERSE.",
@@ -6766,7 +6772,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "scopeBody": "Usure et entretien, stationnement, traversées en bac, frais de session de recharge ou de carte de recharge, et les péages que vous ne saisissez pas : le calculateur ne calcule pas les péages d'un itinéraire. Le prix reste le même pendant tout le trajet.",
         "sourcesTitle": "Sources",
         "sourceDgeg": "DGEG : prix moyen quotidien des carburants routiers (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
         "sourceErseCharges": "ERSE : manuel du simulateur de prix, avec l'IEC et les autres postes de la facture",
         "sourceErseVat": "ERSE : application de la TVA sur la facture d'électricité",
         "sourceTolls": {
@@ -6900,7 +6906,7 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "tariffLink": "Comparez les offres d'électricité pour toute votre consommation",
         "sourcesTitle": "Sources",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026 : prix réglementés de l'électricité depuis le {{erseFrom}}",
         "sourceErseCharges": "ERSE : manuel du simulateur de prix, avec l'IEC",
         "sourceErseVat": "ERSE : application de la TVA sur la facture d'électricité",
         "sourceLabel": "{{appliance}} :",

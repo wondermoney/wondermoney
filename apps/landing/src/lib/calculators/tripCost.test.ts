@@ -147,9 +147,9 @@ describe("energy units and prices", () => {
   it("pre-fills electric with ERSE's regulated simple energy price plus IEC and 23% VAT", () => {
     const { energyPerKwh, iecPerKwh, vat } = ERSE_TARIFFS;
     expect(regulatedElectricityPrice()).toBe(Math.round((energyPerKwh.simple + iecPerKwh) * (1 + vat.standard) * 10_000) / 10_000);
-    // (0.1711 + 0.001) x 1.23 = 0.211683 EUR/kWh.
-    expect(regulatedElectricityPrice()).toBe(0.2117);
-    expect(tripDefaultPrice("electric")).toEqual({ price: 0.2117, date: ERSE_TARIFFS.effectiveFrom, source: "erse" });
+    // (0.174 + 0.001) x 1.23 = 0.21525 EUR/kWh.
+    expect(regulatedElectricityPrice()).toBe(0.2153);
+    expect(tripDefaultPrice("electric")).toEqual({ price: 0.2153, date: ERSE_TARIFFS.effectiveFrom, source: "erse" });
   });
 
   it("starts the example at one traveller with the latest diesel average", () => {

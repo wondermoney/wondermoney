@@ -4371,13 +4371,14 @@ self.__WM_TRANSLATIONS__.pt = {
       "nextStepCta": "Usa a estimativa líquida num plano mensal"
     },
     "unemploymentBenefit": {
-      "title": "Simulador de subsídio de desemprego 2026",
+      "title": "Simulador de subsídio de desemprego 2027",
       "shortName": "Subsídio de desemprego",
-      "subtitle": "Estima o subsídio de desemprego mensal, durante quanto tempo o recebes e o total, com os limites de 2026.",
+      "subtitle": "Estima o subsídio de desemprego mensal, durante quanto tempo o recebes e o total, com os limites de 2026 e 2027.",
       "description": "Estima o teu subsídio de desemprego em Portugal: valor mensal, duração e total.",
-      "pageTitle": "Simulador de Subsídio de Desemprego 2026: Valor e Duração",
-      "pageDescription": "Estima o subsídio de desemprego em Portugal: 65% da remuneração de referência, limites do IAS de 2026, duração por idade e descontos e o rendimento reduzido.",
+      "pageTitle": "Simulador de Subsídio de Desemprego 2027: Valor e Duração",
+      "pageDescription": "Estima o subsídio de desemprego em Portugal: 65% da remuneração de referência, limites do IAS de 2026 e 2027, duração por idade e descontos e a quebra mensal.",
       "fields": {
+        "year": "Ano em que recebes o subsídio",
         "grossMonthly": "Salário bruto mensal",
         "allowances": "Subsídios de férias e de Natal",
         "age": "Idade quando ficaste desempregado/a",
@@ -4397,6 +4398,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "singleParent": "Sou o único responsável do agregado"
       },
       "help": {
+        "year": "Os limites seguem o IAS do ano em que cada mês é pago, mesmo que o subsídio tenha começado no ano anterior.",
         "gross": "O salário base dos últimos meses, antes de Segurança Social e IRS. Os 12 meses contados incluem os subsídios de férias e de Natal.",
         "allowances": "Com 14 pagamentos o simulador conta 14 vezes o salário; em duodécimos conta 12 vezes, porque os subsídios já estão incluídos.",
         "age": "A tua idade no dia em que ficaste desempregado/a.",
@@ -4426,10 +4428,10 @@ self.__WM_TRANSLATIONS__.pt = {
         "estimate": "Uma estimativa para planear, não uma decisão. A Segurança Social calcula o valor real a partir das remunerações registadas.",
         "limit": {
           "none": "O valor é 65% da remuneração de referência; nenhum limite se aplicou.",
-          "max": "O valor atingiu o máximo de 2,5 vezes o IAS ({{max}} por mês).",
+          "max": "O valor atingiu o máximo de 2,5 vezes o IAS de {{year}} ({{max}} por mês).",
           "netCap": "O valor ficou limitado a 75% da remuneração de referência líquida estimada.",
-          "minimum": "O valor foi elevado ao mínimo, 1 IAS ({{ias}} por mês).",
-          "minimumWage": "O valor foi elevado a 1,15 vezes o IAS, o mínimo quando as remunerações usadas atingem o salário mínimo."
+          "minimum": "O valor foi elevado ao mínimo, 1 IAS ({{ias}} por mês em {{year}}).",
+          "minimumWage": "O valor foi elevado a 1,15 vezes o IAS de {{year}}, o mínimo quando as remunerações usadas atingem o salário mínimo."
         }
       },
       "checklist": {
@@ -4443,15 +4445,15 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "guide": {
         "exampleTitle": "Exemplo",
-        "example": "Uma pessoa de {{age}} anos, com {{gross}} por mês em 14 pagamentos, com {{months}} meses e {{years}} anos de registo de remunerações nos últimos 20 e que vive sozinha. A remuneração de referência é {{reference}} por dia, pelo que 65% durante 30 dias dá {{monthly}} por mês ({{daily}} por dia). O período é de {{base}} dias mais {{extra}} dias de acréscimo, {{days}} dias no total, ou seja, cerca de {{total}} em todo o período. Face a uma remuneração líquida estimada de {{net}} por mês, a quebra de rendimento é de {{drop}} por mês.",
+        "example": "Uma pessoa de {{age}} anos, com {{gross}} por mês em 14 pagamentos, com {{months}} meses e {{years}} anos de registo de remunerações nos últimos 20 e que vive sozinha. A remuneração de referência é {{reference}} por dia, pelo que 65% durante 30 dias dá {{calculated}}. Passa o limite de 75% da remuneração de referência líquida, por isso o subsídio fica em {{monthly}} por mês ({{daily}} por dia). O período é de {{base}} dias mais {{extra}} dias de acréscimo, {{days}} dias no total, ou seja, cerca de {{total}} em todo o período. Face a uma remuneração líquida estimada de {{net}} por mês, a quebra de rendimento é de {{drop}} por mês.",
         "methodTitle": "Como funciona a estimativa",
         "methodReference": "A remuneração de referência (RR) é o total das remunerações registadas nos 12 meses mais antigos dos 14 meses anteriores ao mês do desemprego, incluindo os subsídios de férias e de Natal, a dividir por 360. O simulador usa 14 ou 12 vezes o salário mensal.",
         "methodAmount": "O subsídio diário é 65% da RR. O valor mensal corresponde a 30 dias.",
-        "methodLimits": "O subsídio mensal não pode ultrapassar 2,5 vezes o IAS ({{max}} em 2026) nem 75% da RR líquida, nem ser inferior a 1 IAS ({{ias}}), exceto se a RR líquida for inferior ao IAS. O mínimo de 1 IAS prevalece sobre o limite de 75%, mas o subsídio nunca excede a própria RR líquida (art. 29.º do Decreto-Lei n.º 220/2006). Quando as remunerações usadas são pelo menos iguais ao salário mínimo ({{rmmg}}), o mínimo é 1,15 IAS.",
-        "methodNet": "A RR líquida é a RR menos 11% de Segurança Social e a taxa de retenção de IRS (art. 29.º, n.º 4, do Decreto-Lei n.º 220/2006). A taxa vem das tabelas de retenção para o teu agregado, de acordo com a RR líquida. O simulador procura nas tabelas de 2026 do continente o valor da RR menos 11% e aplica essa taxa a toda a RR, como solteiro/a, ou como casado/a com dois titulares se o/a parceiro/a estiver no agregado.",
+        "methodLimits": "O subsídio mensal não pode ultrapassar 2,5 vezes o IAS ({{max}} em 2027, {{max2026}} em 2026) nem 75% da RR líquida, nem ser inferior a 1 IAS ({{ias}} em 2027, {{ias2026}} em 2026), exceto se a RR líquida for inferior ao IAS. O mínimo de 1 IAS prevalece sobre o limite de 75%, mas o subsídio nunca excede a própria RR líquida (art. 29.º do Decreto-Lei n.º 220/2006). Quando as remunerações usadas são pelo menos iguais ao salário mínimo ({{rmmg}} em 2027, {{rmmg2026}} em 2026), o mínimo é 1,15 IAS. Um novo IAS conta desde o dia em que produz efeitos (art. 35.º), por isso um subsídio que começou em 2026 tem os limites de 2027 desde janeiro de 2027. O total mantém até ao fim os limites do ano que escolheres.",
+        "methodNet": "A RR líquida é a RR menos 11% de Segurança Social e a taxa de retenção de IRS (art. 29.º, n.º 4, do Decreto-Lei n.º 220/2006). A taxa vem das tabelas de retenção para o teu agregado, de acordo com a RR líquida. O simulador procura nas tabelas de 2026 do continente o valor da RR menos 11% e aplica essa taxa a toda a RR, como solteiro/a, ou como casado/a com dois titulares se o/a parceiro/a estiver no agregado. As tabelas de 2027 não estavam publicadas a 1 de janeiro de 2027, por isso as de 2026 servem para os dois anos.",
         "methodIncrease": "O subsídio aumenta 10% quando ambos os elementos do casal estão desempregados e inscritos, ou é o único responsável, e há filhos ou dependentes. Tem de ser pedido. O simulador aplica-o ao valor já limitado e nunca acima de 2,5 IAS.",
         "methodDuration": "A duração depende da idade e dos meses com registo de remunerações, com dias a mais por cada 5 anos completos com registo nos últimos 20: 30 dias até aos 39 anos, 45 dias dos 40 aos 49 e 60 dias a partir dos 50.",
-        "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o guia prático da Segurança Social de 2026 não a refere.",
+        "methodNoReduction": "A antiga redução de 10% ao fim de 180 dias não é aplicada: o art. 28.º do Decreto-Lei n.º 220/2006, no texto consolidado, já não a prevê.",
         "methodTax": "O guia da Segurança Social diz que o subsídio não tem de ser declarado em IRS. Confirma o teu caso junto da Autoridade Tributária.",
         "methodBudget": "O subsídio mensal é o rendimento com que deves planear. Compara-o com o salário líquido para veres a quebra e depois vê durante quanto tempo as poupanças cobrem a diferença.",
         "methodFormulasLabel": "Fórmulas",
@@ -4470,14 +4472,16 @@ self.__WM_TRANSLATIONS__.pt = {
         "methodBudgetTerm": "Orçamento",
         "unsupportedTitle": "Não suportado",
         "unsupportedTransitional": "A tabela transitória para quem já cumpria o prazo de garantia a 31 de março de 2012 e não esteve desempregado desde então. O simulador usa só a tabela geral.",
-        "unsupportedSocial": "O subsídio social de desemprego, que segundo o guia só pode ser pedido até 30 de dezembro de 2026.",
+        "unsupportedSocial": "O subsídio social de desemprego: o Decreto-Lei n.º 166/2026 revogou os seus montantes com efeitos a 31 de dezembro de 2026 e criou a prestação social única.",
         "unsupportedSelfEmployed": "Trabalhadores independentes, gerentes e administradores, subsídio de desemprego parcial, professores com regras próprias e ex-pensionistas de invalidez.",
         "unsupportedOther": "Salários que variaram muito nos 12 meses contados, períodos sem remunerações registadas nesse intervalo, outros rendimentos e o pagamento único para criar o próprio emprego.",
         "sourcesTitle": "Fontes",
         "sourceGuide": "Segurança Social: Guia Prático Subsídio de Desemprego (v4.79, 16 de outubro de 2026), que refere também o IAS de 2026 de 537,13 euros (Portaria n.º 480-A/2025/1) e o salário mínimo de 920 euros (Decreto-Lei n.º 139/2025)",
-        "sourceLaw": "Decreto-Lei n.º 220/2006, na redação atual: regime de proteção no desemprego",
+        "sourceLaw": "Decreto-Lei n.º 220/2006, texto consolidado: regime de proteção no desemprego",
         "sourceIncrease": "Decreto-Lei n.º 119/2021: majoração de 10% para agregados com filhos e mínimo de 1,15 IAS",
-        "reviewed": "Regras e valores de 2026 revistos a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026), à página do serviço no gov.pt (atualizada a 19 de outubro de 2026) e ao texto do art. 29.º do Decreto-Lei n.º 220/2006 (lido numa cópia secundária, não na versão consolidada oficial). A ordem dos limites segue esse artigo; a ordem da majoração de 10% em relação aos limites não vem nas fontes que lemos, por isso é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado. O fim da redução de 10% ao fim de 180 dias vem do guia e da imprensa, não da lei consolidada."
+        "sourceIas": "Portaria n.º 620-E/2026/1 (Diário da República): IAS de 2027, 555,39 euros",
+        "sourceMinimumWage": "Decreto-Lei n.º 236-B/2026, de 31 de dezembro (Diário da República): salário mínimo de 970 euros desde 1 de janeiro de 2027",
+        "reviewed": "Regras e valores revistos a 1 de janeiro de 2027 face ao texto consolidado do Decreto-Lei n.º 220/2006 (arts. 28.º, 28.º-A, 29.º, 35.º e 37.º) no Diário da República, e a 19 de novembro de 2026 face ao guia da Segurança Social (versão de outubro de 2026) e à página do serviço no gov.pt (atualizada a 19 de outubro de 2026). Não consultámos o guia da Segurança Social para 2027. A ordem dos limites segue o art. 29.º. O art. 28.º-A aplica os 10% ao montante do art. 28.º e não diz como atuam depois os limites, por isso aplicá-los no fim é uma simplificação nossa. A página do gov.pt resolve um exemplo com uma taxa de IRS de 9,4% que não conseguimos reproduzir com as tabelas de 2026, pelo que o limite real pode ser inferior ao mostrado."
       },
       "nextStepHeadline": "Antes de o rendimento baixar, planeia a almofada",
       "nextStepDescription": "O WonderMoney mostra o teu dinheiro, a despesa mensal e quanto tempo duram as poupanças com um rendimento mais baixo.",
@@ -5842,7 +5846,7 @@ self.__WM_TRANSLATIONS__.pt = {
           "title": "Dados e fontes",
           "tariffs": "Tarifas reguladas: ERSE (Entidade Reguladora dos Serviços Energéticos), tarifas transitórias de venda a clientes finais em baixa tensão até 20,7 kVA no continente, em vigor desde {{from}}, e a contribuição para o audiovisual, o imposto da eletricidade e as regras do IVA, dos documentos da própria ERSE. Lidas a {{checked}}. A ERSE pode alterar o preço da energia todos os trimestres.",
           "eurostat": "Índice de preços: Eurostat, \"Electricity prices for household consumers - bi-annual data\" (nrg_pc_204), escalão DC (2500 a 4999 kWh por ano), com todos os impostos e taxas, em euros por kWh, de {{firstPeriod}} a {{lastPeriod}}. O Eurostat atualizou o conjunto de dados a {{updated}} e a cópia desta página foi gerada a {{fetched}}.",
-          "tariffsLink": "ERSE, tarifas e preços para 2026 (Diretiva 4/2026)",
+          "tariffsLink": "ERSE, tarifas e preços para 2027 (Diretiva n.º 8/2026)",
           "chargesLink": "ERSE, manual do simulador de preços (encargos da fatura)",
           "vatLink": "ERSE, IVA na fatura de eletricidade",
           "eurostatLink": "Eurostat, tabela nrg_pc_204",
@@ -6213,6 +6217,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "breakdownCaption": "Detalhe de {{offer}}",
         "socialNotApplied": "A tarifa social só se aplica até {{kva}} kVA, por isso não é contada nesta potência.",
+        "fewerSuppliers": "A lista da ERSE de {{date}} tem menos comercializadores do que o habitual. O teu pode não estar nela.",
         "countPerSupplier": "{{count}} comercializadores · {{kwh}} por ano",
         "detailsClose": "Fechar detalhes"
       },
@@ -6270,6 +6275,7 @@ self.__WM_TRANSLATIONS__.pt = {
       },
       "source": {
         "asOf": "Ofertas: ERSE, exportação de {{date}} ({{offers}} ofertas de {{suppliers}} comercializadores e a tarifa regulada).",
+        "withheld": "Fora da comparação: {{offers}}. O preço da potência na lista da ERSE não é o da ficha do comercializador.",
         "negotiation": "Os preços são os publicados, antes de qualquer negociação pessoal. Confirma a oferta com o comercializador antes de assinares.",
         "indexed": "Os preços indexados são estimativas da ERSE para os próximos meses, não um preço fixo.",
         "indexedMarket": "Ofertas indexadas com fórmula publicada: custo real com os preços OMIE de Portugal de {{period}}, ponderados pelo perfil de consumo BTN C da E-REDES, com as perdas da E-REDES e da REN e as tarifas de acesso de hoje. É o que teriam custado, não uma previsão. As restantes ficam na estimativa da ERSE.",
@@ -6768,7 +6774,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "scopeBody": "Desgaste e manutenção, estacionamento, travessias de barco, taxas de carregamento ou de cartão de carregamento, e portagens que não indiques: a calculadora não calcula as portagens de um percurso. O preço fica igual durante a viagem toda.",
         "sourcesTitle": "Fontes",
         "sourceDgeg": "DGEG: preço médio diário dos combustíveis rodoviários (Portugal continental)",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC e as outras parcelas da fatura",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceTolls": {
@@ -6902,7 +6908,7 @@ self.__WM_TRANSLATIONS__.pt = {
         },
         "tariffLink": "Compara tarifários de eletricidade para todo o teu consumo",
         "sourcesTitle": "Fontes",
-        "sourceErse": "ERSE, Diretiva n.º 4/2026: preços regulados da eletricidade desde {{erseFrom}}",
+        "sourceErse": "ERSE, Diretiva n.º 8/2026: preços regulados da eletricidade desde {{erseFrom}}",
         "sourceErseCharges": "ERSE: manual do simulador de preços, com o IEC",
         "sourceErseVat": "ERSE: aplicação do IVA na fatura de eletricidade",
         "sourceLabel": "{{appliance}}:",

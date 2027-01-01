@@ -13,9 +13,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: mockEpochId, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
-let mockFeatures: { goalAmountCurrency?: boolean } = {}
+let mockFeatures: { goalAmountCurrency?: boolean; goalMoneyNotes?: boolean } = {}
 jest.mock('@/lib/server/use-instance', () => ({
-  useConfirmedFeature: (select: (features: { goalAmountCurrency?: boolean }) => boolean | undefined) => select(mockFeatures) === true,
+  useConfirmedFeature: (select: (features: { goalAmountCurrency?: boolean; goalMoneyNotes?: boolean }) => boolean | undefined) => select(mockFeatures) === true,
 }))
 
 const setup = () => {
@@ -49,6 +49,19 @@ describe('goal guarded writes', () => {
     await hook.rerender(undefined)
     await write()
     expect(mockWrite.mock.calls.map(([, options]) => options.body)).toEqual([{ amount: 10 }, { amount: 10, currency: 'KWD' }])
+    await hook.unmount(); client.clear()
+  })
+
+  it.each(['assign', 'move-out'] as const)('sends the note of an amount (%s), and says whether the server takes one', async (kind) => {
+    const { client, wrapper } = setup()
+    mockWrite.mockResolvedValue({ raw: 'entity' })
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+    expect(hook.result.current.takesNote).toBe(false)
+    mockFeatures = { goalMoneyNotes: true }
+    await hook.rerender(undefined)
+    expect(hook.result.current.takesNote).toBe(true)
+    await act(async () => { await hook.result.current.mutateAsync({ kind, goalId: 3, amount: 10, note: 'Holiday pay' }) })
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ amount: 10, note: 'Holiday pay' })
     await hook.unmount(); client.clear()
   })
 

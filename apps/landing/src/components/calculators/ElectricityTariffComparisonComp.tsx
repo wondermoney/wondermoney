@@ -80,6 +80,8 @@ export interface OffersSource {
   exportedOn: string;
   offerCount: number;
   supplierCount: number;
+  /** ERSE listings the snapshot leaves out, because the supplier's contract sheet has another price. */
+  withheld?: readonly { supplier: string; name: string }[];
 }
 
 /** Loads ERSE's offers. A prop so tests can pass fixtures; the page uses the dynamic import. */

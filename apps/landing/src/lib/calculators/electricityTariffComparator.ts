@@ -217,6 +217,28 @@ export function supplierChoices(offers: readonly ElectricityOffer[], regulatedNa
 // ---------------------------------------------------------------------------------------------
 // The visitor's own tariff
 
+/**
+ * ERSE's exports of November and December 2026 had offers from 21 or 22 suppliers (the regulated
+ * tariff included). Below this many, the page says the list is short: some suppliers' offers are
+ * not in it, as after a yearly tariff change.
+ */
+export const SHORT_LIST_BELOW_SUPPLIERS = 18;
+
+/** Whether ERSE's export has clearly fewer suppliers than usual. */
+export function isShortSupplierList(supplierCount: number): boolean {
+  return supplierCount < SHORT_LIST_BELOW_SUPPLIERS;
+}
+
+/** The listings left out of the snapshot, as "Supplier (offer)", or null when there are none. */
+export function withheldOffersLabel(
+  locale: Lang,
+  withheld: readonly { supplier: string; name: string }[] | undefined,
+): string | null {
+  if (!withheld?.length) return null;
+  const names = withheld.map((offer) => `${supplierName(offer.supplier)} (${offer.name})`);
+  return new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+}
+
 export const MY_TARIFF_ID = "MY_TARIFF";
 
 /** Prices from the visitor's invoice, before VAT: power per day and energy per kWh per period. */

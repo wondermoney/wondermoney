@@ -85,11 +85,11 @@ it("switches to kWh and ERSE's regulated price for an electric car, and back", (
   expect(field("Price per kWh").value).toBe(String(regulatedElectricityPrice()));
   expect(field("Consumption").value).toBe("17");
   expect(field("Consumption").closest("div")?.textContent).toContain("kWh/100 km");
-  expect(screen.getByText(/Price: ERSE's regulated tariff from 1 October 2026, with IEC and VAT\./)).toBeTruthy();
-  expect(ERSE_TARIFFS.effectiveFrom).toBe("2026-10-01");
-  // 300 km x 17 kWh/100 km = 51 kWh x 0.2117 EUR = 10.80 EUR.
+  expect(screen.getByText(/Price: ERSE's regulated tariff from 1 January 2027, with IEC and VAT\./)).toBeTruthy();
+  expect(ERSE_TARIFFS.effectiveFrom).toBe("2027-01-01");
+  // 300 km x 17 kWh/100 km = 51 kWh x 0.2153 EUR = 10.98 EUR.
   expect(text("trip-energy-used")).toBe("51.0 kWh");
-  expect(text("trip-energy-cost")).toBe(eur(10.8));
+  expect(text("trip-energy-cost")).toBe(eur(10.98));
   expect(screen.getByText("Electricity used")).toBeTruthy();
 
   fireEvent.click(within(screen.getByRole("group", { name: "Consumption presets" })).getByRole("button", { name: "21" }));
