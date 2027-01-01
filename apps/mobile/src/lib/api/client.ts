@@ -189,10 +189,10 @@ const throwTrustedAuthError = async (
 }
 
 /**
- * A request for which there was no token to send it with. An ended session and a missing second factor
- * say so; anything else is a check that got no answer, usually because the server can't be reached.
- * That is no loss of access, which is how `auth-session` reads. A write is marked as never having left
- * the phone (`pre-dispatch`).
+ * A request for which there was no token to send it with, or no new one after the server refused the
+ * old one. An ended session and a missing second factor say so; anything else is a check that got no
+ * answer, usually because the server can't be reached. That is no loss of access, which is how
+ * `auth-session` reads. A write is marked as one that can't have been saved (`pre-dispatch`).
  */
 const throwNoTokenError = async (authRecovery: AuthRecoveryCoordinatorPort, options?: ApiErrorOptions): Promise<never> => {
   const result = await authRecovery.recoverTrustedUnauthorized().catch(() => null)
@@ -478,13 +478,15 @@ export const createApiClient = ({
           if (signal.aborted) throw new SessionOperationCancelledError()
 
           if (response.status === 401) {
-            try {
-              await authRecovery.refreshAfterUnauthorized(initial.snapshot)
-            } catch {
-              // Trusted recovery below remains the sole classifier for this 401.
-            }
+            // Refused before it ran, so nothing was saved, however long finding out why takes.
+            dispatchState = 'pre-dispatch'
+            const refreshed = await authRecovery.refreshAfterUnauthorized(initial.snapshot)
+              .catch((): TokenSnapshotResult => ({ status: 'unavailable' }))
             if (signal.aborted) throw new SessionOperationCancelledError()
-            return throwTrustedAuthError(authRecovery)
+            // Trusted recovery remains the sole classifier for this 401.
+            return refreshed.status === 'unavailable'
+              ? throwNoTokenError(authRecovery, { writeDispatchState: dispatchState })
+              : throwTrustedAuthError(authRecovery)
           }
           const accepted = endpoint.successStatuses
             ? endpoint.successStatuses.includes(response.status)
@@ -499,7 +501,7 @@ export const createApiClient = ({
         throw new ApiError('cancelled', undefined, { writeDispatchState: dispatchState })
       }
       // Out of time: an ambiguous failure like a lost connection. A write that never left the
-      // phone says so, since nothing can have been saved.
+      // phone, or was refused, says so, since nothing can have been saved.
       if (error instanceof DeadlineExceededError) {
         throw new ApiError('network', undefined, dispatchState === 'pre-dispatch' ? { writeDispatchState: dispatchState } : undefined)
       }

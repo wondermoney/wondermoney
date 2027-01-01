@@ -664,6 +664,22 @@ describe('GoalDetailScreen', () => {
   })
 
   it.each([
+    [400, 'The reserve change could not be completed. Your amount has been kept'],
+    [500, "It isn't known whether the amount was saved. Refresh before you change this goal again"],
+  ])('says whether money assigned was saved after a %s', async (status, message) => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+    const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+    handlers.assign.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('http', status))
+    await openSheet(view, 'Assign money')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '12')
+    await fireEvent.press(view.getByRole('button', { name: 'Assign to goal' }))
+    await act(async () => { alert.mock.calls[0][2]![1]?.onPress?.(); await Promise.resolve() })
+    await waitFor(() => expect(view.getByText(message)).toBeOnTheScreen())
+    expect(view.getByLabelText('Amount').props.value).toBe('12')
+    alert.mockRestore()
+  })
+
+  it.each([
     ['en', 'Assign money', 'Assign to goal', 'goal_amount_not_available', 'This is more than you have available to assign'],
     ['en', 'Assign money', 'Assign to goal', 'goal_exchange_rate_missing', /exchange rate from or to KWD is missing/],
     ['pt-PT', 'Atribuir dinheiro', 'Atribuir ao objetivo', 'goal_exchange_rate_missing', /falta uma taxa de câmbio de ou para KWD/],
@@ -841,16 +857,20 @@ describe('GoalDetailScreen', () => {
       alert.mockRestore()
     })
 
-    it('says that an archive which never left the phone was not saved', async () => {
+    it.each([
+      ['never left the phone', ['network', undefined, { writeDispatchState: 'pre-dispatch' }], "Your change wasn't saved. You can try again"],
+      ['the server refused', ['http', 400], "Your change wasn't saved. Check the goal and try again"],
+      ['failed on the server', ['http', 500], 'The change could not be confirmed. Refresh before trying again'],
+    ] as const)('says whether an archive which %s was saved', async (_what, error, message) => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
       const zeroBalanceGoal = mapGoalDetail({ goal, summary: { ...summary, availableAmount: 0 } })
       const { view, handlers } = await renderScreen({ status: 'loaded', data: { ...data, goal: zeroBalanceGoal }, activityStatus: 'loaded', hasMore: false })
-      handlers.archive.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)('network', undefined, { writeDispatchState: 'pre-dispatch' }))
+      handlers.archive.mockRejectedValueOnce(new (jest.requireActual('@/lib/api/errors').ApiError)(...error))
       await openSheet(view, 'Manage goal')
       await fireEvent.press(view.getByRole('button', { name: 'Archive goal' }))
       const buttons = alert.mock.calls[0][2]!
       await act(async () => { buttons[1]?.onPress?.(); await Promise.resolve() })
-      await waitFor(() => expect(view.getByText("Your change wasn't saved. You can try again")).toBeOnTheScreen())
+      await waitFor(() => expect(view.getByText(message)).toBeOnTheScreen())
       alert.mockRestore()
     })
 

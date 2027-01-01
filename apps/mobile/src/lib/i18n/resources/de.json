@@ -4017,7 +4017,8 @@
         "network-ambiguous": "Es ist nicht bekannt, ob der Betrag gespeichert wurde. Aktualisieren Sie, bevor Sie dieses Ziel wieder ändern",
         "unsent": "Die Änderung wurde nicht gespeichert. Sie können es erneut versuchen",
         "invalid-response": "Die Antwort zur Rücklage konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie etwas anderes ändern",
-        "general": "Die Änderung der Rücklage konnte nicht abgeschlossen werden. Ihr Betrag ist noch da"
+        "refused": "Die Änderung der Rücklage konnte nicht abgeschlossen werden. Ihr Betrag ist noch da",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "In diesem Ziel ist weniger als {{amount}} übrig",
@@ -4037,6 +4038,7 @@
       "network-ambiguous": "Die Verbindung ist abgebrochen, bevor das Ergebnis bestätigt werden konnte. Ihre Eingaben sind noch da. Aktualisieren Sie, bevor Sie es erneut versuchen",
       "unsent": "Die Änderung wurde nicht gespeichert. Sie können es erneut versuchen",
       "invalid-response": "Die Antwort des Servers konnte nicht geprüft werden. Aktualisieren Sie, bevor Sie es erneut versuchen",
+      "refused": "Die Änderung wurde nicht gespeichert. Prüfen Sie das Ziel und versuchen Sie es erneut",
       "general": "Die Änderung ließ sich nicht bestätigen. Aktualisieren Sie, bevor Sie es erneut versuchen"
     },
     "activity": "Aktivität",

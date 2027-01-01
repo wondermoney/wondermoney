@@ -4017,7 +4017,8 @@
         "network-ambiguous": "Non si sa se l'importo è stato salvato. Aggiorna prima di modificare di nuovo questo obiettivo",
         "unsent": "La modifica non è stata salvata. Puoi riprovare",
         "invalid-response": "Non è stato possibile verificare la risposta sulla riserva. Aggiorna prima di fare un'altra modifica",
-        "general": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto"
+        "refused": "Impossibile completare la modifica della riserva. L'importo è stato mantenuto",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "In questo obiettivo resta meno di {{amount}}",
@@ -4037,6 +4038,7 @@
       "network-ambiguous": "La connessione si è interrotta prima che potessimo confermare il risultato. I dati inseriti sono ancora qui; aggiorna prima di riprovare",
       "unsent": "La modifica non è stata salvata. Puoi riprovare",
       "invalid-response": "Non è stato possibile verificare la risposta del server. Aggiorna prima di riprovare",
+      "refused": "La modifica non è stata salvata. Controlla l'obiettivo e riprova",
       "general": "Non è stato possibile confermare la modifica. Aggiorna prima di riprovare"
     },
     "activity": "Attività",

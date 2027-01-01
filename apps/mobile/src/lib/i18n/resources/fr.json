@@ -4017,7 +4017,8 @@
         "network-ambiguous": "On ne sait pas si le montant a été enregistré. Actualisez avant de modifier à nouveau cet objectif",
         "unsent": "La modification n’a pas été enregistrée. Vous pouvez réessayer",
         "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Actualisez avant tout autre changement",
-        "general": "Le changement de réserve n’a pas pu aboutir. Votre montant a été conservé"
+        "refused": "Le changement de réserve n’a pas pu aboutir. Votre montant a été conservé",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Il reste moins de {{amount}} dans cet objectif",
@@ -4037,6 +4038,7 @@
       "network-ambiguous": "La connexion a été coupée avant la confirmation du résultat. Votre saisie est toujours là ; actualisez avant de réessayer",
       "unsent": "La modification n’a pas été enregistrée. Vous pouvez réessayer",
       "invalid-response": "La réponse du serveur n’a pas pu être vérifiée. Actualisez avant de réessayer",
+      "refused": "La modification n’a pas été enregistrée. Vérifiez l’objectif et réessayez",
       "general": "La modification n’a pas pu être confirmée. Actualisez avant de réessayer"
     },
     "activity": "Activité",

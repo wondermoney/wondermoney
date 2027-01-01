@@ -4017,7 +4017,8 @@
         "network-ambiguous": "No se sabe si se guardó el importe. Actualiza antes de volver a cambiar este objetivo",
         "unsent": "No se guardó el cambio. Puedes volver a intentarlo",
         "invalid-response": "No se pudo verificar la respuesta de la reserva. Actualiza antes de hacer otro cambio",
-        "general": "No se pudo completar el cambio de reserva. Se ha conservado el importe"
+        "refused": "No se pudo completar el cambio de reserva. Se ha conservado el importe",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Queda menos de {{amount}} en este objetivo",
@@ -4037,6 +4038,7 @@
       "network-ambiguous": "La conexión terminó antes de poder confirmar el resultado. Tus datos siguen aquí; actualiza antes de intentarlo de nuevo",
       "unsent": "No se guardó el cambio. Puedes volver a intentarlo",
       "invalid-response": "No se pudo verificar la respuesta del servidor. Actualiza antes de intentarlo de nuevo",
+      "refused": "No se guardó el cambio. Revisa el objetivo y vuelve a intentarlo",
       "general": "No se pudo confirmar el cambio. Actualiza antes de intentarlo de nuevo"
     },
     "activity": "Actividad",

@@ -4017,7 +4017,8 @@
         "network-ambiguous": "It isn't known whether the amount was saved. Refresh before you change this goal again",
         "unsent": "Your change wasn't saved. You can try again",
         "invalid-response": "The reserve response could not be verified. Refresh before making another change",
-        "general": "The reserve change could not be completed. Your amount has been kept"
+        "refused": "The reserve change could not be completed. Your amount has been kept",
+        "general": "$t(goalDetail.reserve.failures.network-ambiguous)"
       },
       "rest": {
         "left": "Less than {{amount}} is left in this goal",
@@ -4037,6 +4038,7 @@
       "network-ambiguous": "The connection ended before we could confirm the result. Your input is still here; refresh before trying again",
       "unsent": "Your change wasn't saved. You can try again",
       "invalid-response": "The server response could not be verified. Refresh before trying again",
+      "refused": "Your change wasn't saved. Check the goal and try again",
       "general": "The change could not be confirmed. Refresh before trying again"
     },
     "activity": "Activity",

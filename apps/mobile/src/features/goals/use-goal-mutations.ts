@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
-import { ApiError, isUnsentWrite } from '@/lib/api/errors'
+import { ApiError, isUnsentWrite, mayHaveBeenSaved } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import {
@@ -21,7 +21,7 @@ import {
 } from './goals-contract'
 import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
-export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unsent' | 'network-ambiguous' | 'invalid-response' | 'general'
+export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unsent' | 'network-ambiguous' | 'invalid-response' | 'refused' | 'general'
 
 export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (!(error instanceof ApiError)) return 'general'
@@ -34,7 +34,7 @@ export function classifyGoalWriteFailure(error: unknown): GoalWriteFailure {
   if (isUnsentWrite(error)) return 'unsent'
   if (error.code === 'network') return 'network-ambiguous'
   if (error.code === 'invalid-response') return 'invalid-response'
-  return 'general'
+  return mayHaveBeenSaved(error) ? 'general' : 'refused'
 }
 
 type GoalMutation =
