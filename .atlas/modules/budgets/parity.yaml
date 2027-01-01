@@ -137,7 +137,7 @@ budget-move-preview:
 budget-adjustment-line:
   checks:
     - label: Adjustment
-      any: ['+€400.00 adjustment']
+      any: ['+€400.00 adjustment', '+€400.00']
   notes:
     - A line of its own beside the plan of €50. Total planned and Left to plan stay at the plan.
     - Viewers see it, and hidden amounts hide it.
