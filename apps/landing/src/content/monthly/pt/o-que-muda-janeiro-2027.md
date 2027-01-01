@@ -90,6 +90,7 @@ items:
     source:
       title: "Portaria n.º 620-E/2026/1"
       url: https://diariodarepublica.pt/dr/detalhe/portaria/620-e-2026-1208661864
+    relatedCalculator: toolUnemploymentBenefit
   - id: licenca-parental
     section: pay
     title: "A licença parental paga a 100 % passa para 150 dias"
@@ -123,6 +124,7 @@ items:
     source:
       title: "Aviso n.º 24199/2026/2"
       url: https://diariodarepublica.pt/dr/detalhe/aviso/24199-2026-1175645456
+    relatedCalculator: toolRentUpdate
   - id: imt
     section: housing
     title: "Sobe o valor da casa isento de IMT"
@@ -134,6 +136,7 @@ items:
     source:
       title: "Lei n.º 71-D/2026 (Orçamento do Estado para 2027), art. 110.º"
       url: https://diariodarepublica.pt/dr/detalhe/lei/71-d-2026-1208661855
+    relatedCalculator: toolPurchaseTaxes
   - id: garantia-jovem
     section: housing
     title: "A garantia do Estado para jovens continua mais um ano"
@@ -145,6 +148,7 @@ items:
     source:
       title: "Portaria n.º 564/2026/1"
       url: https://files.diariodarepublica.pt/1s/2026/12/24000/0000700008.pdf
+    relatedCalculator: toolYouthMortgage
   - id: deducao-rendas
     section: housing
     title: "Podes deduzir mais renda no IRS"
@@ -177,6 +181,7 @@ items:
     source:
       title: "Diretiva n.º 8/2026 da ERSE"
       url: https://files.diariodarepublica.pt/2s/2026/12/252000000/0023400330.pdf
+    relatedCalculator: toolElectricityTariffComparison
   - id: gas
     section: energy
     title: "O gás regulado também sobe"
