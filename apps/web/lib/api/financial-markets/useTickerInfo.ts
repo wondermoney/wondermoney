@@ -12,7 +12,6 @@ export interface CompanyInformation {
   currency?: SupportedCurrencyCodes;
   industry: string;
   image: string;
-  beta: number | null;
   /** Null without a provider for it, like the two after it. */
   employees: number | null;
   sector: string | null;
@@ -35,7 +34,6 @@ interface CompanyInfoDto {
   currency: string | null;
   industry: string | null;
   image: string | null;
-  beta: number | null;
   employees: number | null;
   sector: string | null;
   website: string | null;
@@ -71,7 +69,6 @@ async function getCompanyInfo(
             | undefined,
           industry: info.industry ?? "",
           image: info.image ?? FALLBACK_LOGO,
-          beta: info.beta,
           employees: info.employees,
           sector: info.sector,
           website: info.website,

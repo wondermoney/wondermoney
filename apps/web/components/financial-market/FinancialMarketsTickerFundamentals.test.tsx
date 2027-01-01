@@ -9,13 +9,13 @@ import frMessages from "../../messages/fr/common.json";
 import FinancialMarketsTickerFundamentals from "./FinancialMarketsTickerFundamentals";
 
 vi.mock("@/lib/api/financial-markets/useTickerInfo", () => ({
-  default: () => ({ data: { companyInformation: { beta: 1.085, currency: "JPY" } } }),
+  default: () => ({ data: { companyInformation: { currency: "JPY" } } }),
 }));
 vi.mock("@/lib/api/financial-markets/useTickerFundamentals", () => ({
   default: () => ({
     data: {
       fundamentals: {
-        metrics: { peTtm: 28.5 },
+        metrics: { beta: 1.085, peTtm: 28.5 },
         quote: {
           marketCap: 4_869_931_925_504,
           yearLow: 2150.5,

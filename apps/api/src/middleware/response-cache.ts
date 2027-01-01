@@ -127,10 +127,17 @@ export function responseCaches(): readonly ResponseCache[] {
  */
 export type CacheKeyFn = (req: Request) => null | Promise<null | string> | string;
 
+const shorterTtls = new WeakMap<Response, number>();
+
+/** For a handler whose answer lacks something for now: `cacheJson` keeps it no longer than `ms`. */
+export function cacheAtMost(res: Response, ms: number): void {
+  shorterTtls.set(res, ms);
+}
+
 /**
  * Serves a 2xx JSON response from `cache` under `keyOf(req)` for `ttlMs`, and stores the
- * handler's 2xx `res.json` body on a miss. Error responses are never stored, nor is an answer the
- * handler itself marked `no-store` because part of it is missing for now.
+ * handler's 2xx `res.json` body on a miss. Error responses are never stored, and a
+ * handler can have its answer kept for less time with `cacheAtMost`.
  */
 export function cacheJson(cache: ResponseCache, ttlMs: number, keyOf: CacheKeyFn): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -150,15 +157,16 @@ export function cacheJson(cache: ResponseCache, ttlMs: number, keyOf: CacheKeyFn
 
     const sendJson = res.json.bind(res);
     res.json = (payload: unknown) => {
-      if (res.statusCode < 200 || res.statusCode >= 300 || res.get('Cache-Control') === 'no-store') {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
         res.set('Cache-Control', 'no-store');
         return sendJson(payload);
       }
       const body = JSON.stringify(payload);
       // JSON.stringify(undefined) is undefined: nothing to store, let Express answer as usual.
       if (typeof body !== 'string') return sendJson(payload);
-      cache.set(key, body, ttlMs);
-      res.set('Cache-Control', `private, max-age=${Math.floor(ttlMs / 1000)}`);
+      const keepMs = Math.min(ttlMs, shorterTtls.get(res) ?? ttlMs);
+      cache.set(key, body, keepMs);
+      res.set('Cache-Control', `private, max-age=${Math.floor(keepMs / 1000)}`);
       return res.type('json').send(body);
     };
     next();

@@ -10,8 +10,9 @@ import { CompanyReport } from '@entity/CompanyReport';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { Watchlist } from '@entity/Watchlist';
 
-import { loadCompanyReport, queueTrackedReports, refreshPendingReports } from '../company-reports';
+import { loadCompanyReport, partFetchedAt, queueTrackedReports, refreshPendingReports } from '../company-reports';
 import { MarketDataProviderError } from '../errors';
+import type { CompanyReports } from '../providers/types';
 import { marketData } from '../registry';
 
 const answer = (revenue: number) => ({
@@ -92,11 +93,50 @@ describe('shared company reports', () => {
   const figures = { avgVolume: 5, beta: null, dividendYield: 0.0042, earningsPerShare: null, fiftyTwoWeekHigh: 9, fiftyTwoWeekLow: 7, marketCap: null, nextEarningsDate: null, peRatio: null };
   const nothing = { currency: null, earnings: [], financials: [] };
 
-  it('keeps the statements through a reply that only has the key figures', async () => {
-    vi.spyOn(marketData(), 'reports').mockResolvedValueOnce(answer(10)).mockResolvedValueOnce({ provider: 'yahoo', value: { ...nothing, figures } });
-    await loadCompanyReport('ACME');
-    await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: new Date(0) });
-    expect(await loadCompanyReport('ACME')).toMatchObject(answer(10));
+  describe('takes the parts a reply has and keeps the saved ones it lacks', () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+    const profile = { employees: 5, industry: null, sector: 'Technology', website: null };
+    const quarters = (eps: number) => [{ date: null, eps, epsEstimated: null, periodEnd: '2026-09-30' }];
+    /** Saves `first` as fetched on `day(1)` and renews it with the rest, each on its own day. */
+    const renew = async (...replies: CompanyReports[]) => {
+      const reports = vi.spyOn(marketData(), 'reports');
+      for (const value of replies) reports.mockResolvedValueOnce({ provider: 'yahoo', value });
+      let report = await loadCompanyReport('ACME');
+      for (let n = 1; n < replies.length; n++) {
+        await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: day(n) });
+        report = await loadCompanyReport('ACME');
+      }
+      expect(reports).toHaveBeenCalledTimes(replies.length);
+      return report;
+    };
+
+    it('figures without statements', async () => {
+      const report = await renew({ ...answer(10).value }, { ...nothing, figures });
+      expect(report.value).toMatchObject({ currency: 'USD', figures, financials: answer(10).value.financials });
+      expect(partFetchedAt(report, 'financials')).toBe(day(1).toISOString());
+      expect(partFetchedAt(report, 'figures')).toBe(report.fetchedAt.toISOString());
+    });
+
+    it('statements without figures or profile, and the kept ones keep their first date', async () => {
+      const report = await renew({ ...answer(10).value, figures, profile }, { ...answer(20).value, figures: null, profile: null }, answer(30).value);
+      expect(report.value).toMatchObject({ figures, financials: answer(30).value.financials, profile });
+      expect(partFetchedAt(report, 'figures')).toBe(day(1).toISOString());
+      expect(partFetchedAt(report, 'profile')).toBe(day(1).toISOString());
+      expect(partFetchedAt(report, 'financials')).toBe(report.fetchedAt.toISOString());
+    });
+
+    it('and dates a part by its own reply again once one brings it', async () => {
+      const report = await renew({ ...answer(10).value, figures }, answer(20).value, { ...answer(30).value, figures: { ...figures, avgVolume: 6 } });
+      expect(report.value).toEqual({ ...answer(30).value, figures: { ...figures, avgVolume: 6 } });
+    });
+
+    it.each([
+      ['one statement beside the other in the same currency', 'USD', quarters(1)],
+      ['but never under another currency', 'EUR', []],
+    ])('%s', async (_name, currency, earnings) => {
+      const report = await renew({ ...answer(10).value, earnings: quarters(1) }, { ...answer(20).value, currency });
+      expect(report.value).toMatchObject({ currency, earnings, financials: answer(20).value.financials });
+    });
   });
 
   it('keeps the key figures of a fund, which has no statements, through an empty reply', async () => {

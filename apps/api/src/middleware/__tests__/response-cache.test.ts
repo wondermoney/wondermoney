@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
-import { cacheJson, createResponseCache } from '../response-cache';
+import { cacheAtMost, cacheJson, createResponseCache } from '../response-cache';
 
 const MINUTE = 60_000;
 
@@ -98,17 +98,18 @@ describe('cacheJson', () => {
     expect(cache.stats().entries).toBe(0);
   });
 
-  it('does not store an answer its handler marked as incomplete', async () => {
+  it.each([['less', 1000, 1], ['no longer than the route allows', 2 * MINUTE, 60]])('keeps an answer for %s when its handler says so', async (_name, ms, seconds) => {
     const cache = createResponseCache('http', { maxBytes: 1024 * 1024, maxEntries: 100 });
     const app = express();
     app.get('/thing', cacheJson(cache, MINUTE, () => 'thing'), (_req, res) => {
-      res.set('Cache-Control', 'no-store').json({ part: null });
+      cacheAtMost(res, ms);
+      res.json({ part: null });
     });
 
-    const { body, headers } = await request(app).get('/thing');
+    const { headers } = await request(app).get('/thing');
 
-    expect({ body, cacheControl: headers['cache-control'] }).toEqual({ body: { part: null }, cacheControl: 'no-store' });
-    expect(cache.stats().entries).toBe(0);
+    expect(headers['cache-control']).toBe(`private, max-age=${seconds}`);
+    expect(cache.get('thing', Date.now() + seconds * 1000)).toBeUndefined();
   });
 
   it('passes the request through uncached when no key can be built', async () => {

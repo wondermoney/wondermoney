@@ -265,8 +265,8 @@ const FinancialMarketsTickerFundamentals: React.FC<
         <MetricRow
           label={t("beta-5y-monthly")}
           value={
-            infoData.companyInformation?.beta != null
-              ? formatNumber(infoData.companyInformation.beta, {
+            metrics?.beta != null
+              ? formatNumber(metrics.beta, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })

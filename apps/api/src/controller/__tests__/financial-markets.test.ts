@@ -1,8 +1,10 @@
-import type { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
+import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { CompanyReport } from '@entity/CompanyReport';
+import { cacheJson, createResponseCache } from '@middleware/response-cache';
 import { clearMarketDataMemos, EMPTY_LISTING_TTL_MS, LISTING_TTL_MS, QUOTE_TTL_MS } from '@service/market-data/market-data-memo';
 import { BadGatewayError, BadRequestError, GatewayTimeoutError, NotFoundError } from '@utils/errors';
 
@@ -36,8 +38,7 @@ vi.mock('@service/market-data/eodhd.service', () => ({
 
 function fakeRes() {
   const json = vi.fn();
-  const set = vi.fn();
-  return { json, res: { json, set } as unknown as Response, set };
+  return { json, res: { json } as unknown as Response };
 }
 
 describe('financial-markets controller (stable DTOs)', () => {
@@ -285,7 +286,6 @@ describe('financial-markets controller (stable DTOs)', () => {
           beta: 2.413, ceo: null, description: null, employees: 21_000, image: null,
           industry: 'Grocery Stores', name: 'Acme Inc', sector: 'Consumer Defensive', website: 'https://example.test',
         }) });
-        expect(info.set).not.toHaveBeenCalled();
       });
 
       it('give earnings per share in pence where the price is', async () => {
@@ -334,14 +334,55 @@ describe('financial-markets controller (stable DTOs)', () => {
         expect(quoteSummary).toHaveBeenCalledTimes(1);
       });
 
-      it('never hold back the name and price: an answer without them is sent, and not kept', async () => {
+      /** /info behind the route's cache of an hour. */
+      const infoApp = async () => {
         const { getCompanyInformation } = await import('../financial-markets');
+        const app = express();
+        app.get('/:ticker', cacheJson(createResponseCache('info-test', { maxBytes: 1024 * 1024, maxEntries: 10 }), 3600_000, (req) => String(req.params['ticker'])), getCompanyInformation);
+        return () => request(app).get('/ACME');
+      };
+      const keptFor = ({ headers }: { headers: Record<string, string> }) => Number(/max-age=(\d+)/.exec(headers['cache-control'] ?? '')?.[1]);
+
+      it('never hold back the name and price, and an answer without them is asked for again minutes later', async () => {
+        const info = await infoApp();
         eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        eodhdMocks.getQuote.mockResolvedValue({ change_p: 1, close: 10 });
         quoteSummary.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
-        const { json, res, set } = fakeRes();
-        await getCompanyInformation(at('ACME'), res);
-        expect(json).toHaveBeenCalledWith({ companyInformation: expect.objectContaining({ employees: null, name: 'Acme Inc' }) });
-        expect(set).toHaveBeenCalledWith('Cache-Control', 'no-store');
+        const first = await info();
+        expect(first.body).toEqual({ companyInformation: expect.objectContaining({ employees: null, name: 'Acme Inc', price: 10 }) });
+        expect(keptFor(first)).toBe(300);
+        await info();
+        expect(eodhdMocks.getQuote).toHaveBeenCalledTimes(1);
+      });
+
+      it('come from the saved report while its renewal is slow', async () => {
+        const info = await infoApp();
+        eodhdMocks.search.mockResolvedValue([{ Code: 'ACME', Currency: 'USD', Exchange: 'US', Name: 'Acme Inc' }]);
+        quoteSummary.mockResolvedValueOnce(summary());
+        await figuresOf('ACME');
+        await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: new Date(Date.now() - 13 * 3600_000) });
+        const renewal = Promise.withResolvers<unknown>();
+        quoteSummary.mockReturnValueOnce(renewal.promise);
+        const late = await info();
+        expect(late.body).toEqual({ companyInformation: expect.objectContaining({ beta: 2.413, sector: 'Consumer Defensive' }) });
+        expect(keptFor(late)).toBe(300);
+        renewal.resolve(summary({ summaryDetail: { beta: 3 } }));
+        await vi.waitFor(async () => { expect(await figuresOf('ACME')).toMatchObject({ beta: 3 }); });
+      }, 15_000);
+
+      it('say when they were fetched, not when a later reply without them was', async () => {
+        const { getFinancials } = await import('../financial-markets');
+        const earnings = { financialCurrency: 'EUR', financialsChart: { yearly: [{ date: 2025, revenue: 10 }] } };
+        quoteSummary.mockResolvedValueOnce(summary({ earnings })).mockResolvedValueOnce({ earnings });
+        await figuresOf('ACME');
+        const old = new Date(Date.now() - 13 * 3600_000);
+        await db.em().nativeUpdate(CompanyReport, { symbol: 'ACME' }, { fetchedAt: old });
+        expect(await figuresOf('ACME')).toMatchObject({ beta: 2.413, source: { asOf: old.toISOString() } });
+        const financials = fakeRes();
+        await getFinancials(at('ACME'), financials.res);
+        const { source } = financials.json.mock.calls[0]?.[0] as { source: { asOf: string } };
+        expect(Date.parse(source.asOf)).toBeGreaterThan(Date.now() - 60_000);
+        expect(quoteSummary).toHaveBeenCalledTimes(2);
       });
 
       it('rejects a malformed ticker before contacting Yahoo', async () => {

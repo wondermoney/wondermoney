@@ -30,6 +30,8 @@ import {
 } from '@app/validators/financial-markets-dtos';
 import { zParse } from '@app/validators/parser';
 import type { MarketDataProviderId } from '@config/market-data-providers';
+import { cacheAtMost } from '@middleware/response-cache';
+import { partFetchedAt, savedCompanyReport } from '@service/market-data/company-reports';
 import { handleMarketDataError } from '@service/market-data/errors';
 import { findListing, listingSymbol, matchingListings } from '@service/market-data/listing';
 import { companyReports, latestQuote, symbolListings } from '@service/market-data/market-data-memo';
@@ -60,9 +62,8 @@ export async function getCompanyInformation(req: Request, res: Response) {
     // live and one derived from EOD history (which can disagree, sometimes by a
     // lot, mid-session). The facts about the company come from the saved report
     // the other panels read. Its description, CEO and logo stay null.
-    const [{ changePercentage, price }, report] = await Promise.all([fetchQuoteSnapshot(ticker), companyReportSoon(ticker)])
-    // Without the report the answer is incomplete: don't keep it for the next hour.
-    if (report === undefined) res.set('Cache-Control', 'no-store')
+    const [{ changePercentage, price }, { complete, report }] = await Promise.all([fetchQuoteSnapshot(ticker), companyReportSoon(ticker)])
+    if (!complete) cacheAtMost(res, INCOMPLETE_TTL_MS)
     const dto: CompanyInformationResponseDto = {
       beta: report?.figures?.beta ?? null,
       ceo: null,
@@ -88,33 +89,36 @@ export async function getCompanyInformation(req: Request, res: Response) {
 
 export async function getEarnings(req: Request, res: Response) {
   const { params: { ticker } } = await zParse(getEarningsRequestSchema, req)
-  const { fetchedAt, provider, value } = await readReports(ticker)
+  const report = await readReports(ticker)
+  const { provider, value } = report
   return res.json(earningsResponseSchema.parse({
     currency: value.currency,
     earnings: value.earnings.map(({ date, eps, epsEstimated, periodEnd }) => ({
       date, eps, epsEstimated, periodEnd, revenue: null, revenueEstimated: null,
     })),
-    source: { asOf: fetchedAt.toISOString(), provider },
+    source: { asOf: partFetchedAt(report, 'earnings'), provider },
     symbol: readSymbol(ticker),
   }))
 }
 
 export async function getFinancials(req: Request, res: Response) {
   const { params: { ticker } } = await zParse(getFinancialsRequestSchema, req)
-  const { fetchedAt, provider, value } = await readReports(ticker)
+  const report = await readReports(ticker)
+  const { provider, value } = report
   return res.json(financialsResponseSchema.parse({
     currency: value.currency,
     financials: value.financials.map(({ netIncome, period, revenue }) => ({
       grossProfit: null, netIncome, operatingIncome: null, period, revenue,
     })),
-    source: { asOf: fetchedAt.toISOString(), provider },
+    source: { asOf: partFetchedAt(report, 'financials'), provider },
     symbol: readSymbol(ticker),
   }))
 }
 
 export async function getFundamentals(req: Request, res: Response) {
   const { params: { ticker } } = await zParse(getFundamentalsRequestSchema, req)
-  const { fetchedAt, provider, value } = await readReports(ticker)
+  const report = await readReports(ticker)
+  const { provider, value } = report
   if (!value.figures) throw new NotFoundError('No key figures for this symbol')
   const { nextEarningsDate, ...figures } = value.figures
   return res.json(fundamentalsResponseSchema.parse({
@@ -125,7 +129,7 @@ export async function getFundamentals(req: Request, res: Response) {
     priceToBook: null,
     priceToSales: null,
     roe: null,
-    source: { asOf: fetchedAt.toISOString(), provider },
+    source: { asOf: partFetchedAt(report, 'figures'), provider },
     symbol: readSymbol(ticker),
   }))
 }
@@ -288,25 +292,29 @@ async function readReports(ticker: string) {
   }
 }
 
-/** How long a company's name and price wait for its first report. */
+/** How long a company's name and price wait for its report. */
 const REPORT_PATIENCE_MS = 3000
+/** How long an answer without the newest report is kept: long enough to spare the quote provider, short enough to pick the report up soon. */
+const INCOMPLETE_TTL_MS = 5 * 60 * 1000
 
 /**
- * The company's report for an answer that doesn't need it: `null` without a provider for reports
- * here, `undefined` when it failed or takes too long. A lookup that is still going on carries on,
- * and the next request finds its result.
+ * The company's report for an answer that doesn't need it, and whether that is all there is to have
+ * for now. While a lookup takes too long the saved report stands in; the lookup carries on, and a
+ * later request finds its result.
  */
-async function companyReportSoon(ticker: string): Promise<CompanyReports | null | undefined> {
-  if (!marketData().has('reports')) return null
+async function companyReportSoon(ticker: string): Promise<{ complete: boolean; report: CompanyReports | null }> {
+  if (!marketData().has('reports')) return { complete: true, report: null }
   const giveUp = new AbortController()
   try {
-    return await Promise.race([
-      companyReports(ticker).then(({ value }) => value),
+    const answer = await Promise.race([
+      companyReports(ticker),
       sleep(REPORT_PATIENCE_MS, undefined, { signal: giveUp.signal }),
     ])
+    if (answer) return { complete: true, report: answer.value }
+    return { complete: false, report: (await savedCompanyReport(ticker))?.value ?? null }
   } catch (error) {
     logger.warn({ error, ticker }, 'Failed to load the company report for company information')
-    return undefined
+    return { complete: false, report: null }
   } finally {
     giveUp.abort()
   }

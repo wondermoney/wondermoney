@@ -1445,7 +1445,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/financial-markets/ticker/:ticker/fundamentals': {
     tag: 'Financial markets',
     summary: 'Get fundamentals',
-    description: 'Key figures from the provider of company reports. Amounts per share are in the unit the listing is quoted in, such as pence in London. Answers 404 with code `not_found` when this server has no such provider, or when it has no figures for the symbol.',
+    description: 'Key figures from the provider of company reports. Amounts per share are in the unit the listing is quoted in, such as pence in London, while the market cap is in the currency itself, such as pounds. `source.asOf` is when the figures were fetched. Answers 404 with code `not_found` when this server has no such provider, or when it has no figures for the symbol.',
     request: getFundamentalsRequestSchema,
     response: marketSchemas.fundamentals,
   },
