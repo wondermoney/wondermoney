@@ -16,6 +16,7 @@ import { Notice } from '@/components/ui/notice'
 import { ListGroupHeading, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
@@ -173,7 +174,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [failure, setFailure] = useState<DeletePortfolioTransactionFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<DeletePortfolioTransactionFailure>()
   const [editing, setEditing] = useState(false)
   const timestamp = formatPortfolioActivityTimestamp(row.timestamp, locale, t('portfolioActivity.unavailable'))
   const type = row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.stockSplit') : (row.type ? t(`portfolioActivity.types.${row.type}`, { defaultValue: row.typeLabel ?? row.type }) : t('portfolioActivity.unknownType'))
@@ -240,7 +241,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
       >
         {row.itemType === 'STOCK_SPLIT' ? <UiText tone="muted" variant="metaStrong">{ratioDetails} · {t('portfolioActivity.splitReadOnly')}</UiText> : null}
       </ListRow>
-      {failure ? <Notice message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
+      {failure ? <Notice key={turn} scrollIntoView message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
       {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(trade!, draft)} row={row} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
       <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={menuTitle} visible={menuOpen} />
@@ -255,7 +256,7 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
   const storedQuantity = row.quantity === null ? null : Math.abs(row.quantity)
   const originalDate = row.timestamp !== null ? tradeCalendarDay(row.timestamp) : ''
   const [saving, setSaving] = useState(false)
-  const [failure, setFailure] = useState<EditPortfolioTransactionFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<EditPortfolioTransactionFailure>()
   const [quantityDraft, setQuantityDraft] = useState(() => (storedQuantity !== null ? formatNumberInput(storedQuantity, locale) : ''))
   const [unitPriceDraft, setUnitPriceDraft] = useState(() => (row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : ''))
   const [dateDraft, setDateDraft] = useState(originalDate)
@@ -330,7 +331,7 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
         <DateField key="date" appearance="row" disabled={saving} label={t('portfolioActivity.editDate')} onChange={(value) => setDateDraft(value ?? '')} value={dateDraft || null} />
         <FormTextRow key="notes" editable={!saving} label={t('portfolioActivity.editNotes')} multiline onChangeText={setNotesDraft} value={notesDraft} />
       </FormGroup>
-      {failure ? <Notice message={t(`portfolioActivity.editFailures.${failure}`)} tone="destructive" /> : null}
+      {failure ? <Notice key={turn} scrollIntoView message={t(`portfolioActivity.editFailures.${failure}`)} tone="destructive" /> : null}
       <View style={styles.actions}>
         <Button label={t('common.cancel')} onPress={onClose} disabled={saving} size="sm" variant="secondary" />
         <Button label={saving ? t('portfolioActivity.savingEdit') : t('portfolioActivity.saveEdit')} onPress={save} disabled={blocked} size="sm" variant="primary" />

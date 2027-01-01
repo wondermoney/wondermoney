@@ -12,6 +12,7 @@ import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { useRefusal } from '@/components/ui/scroll-into-view'
 import { SheetModal } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
@@ -80,7 +81,7 @@ export function OfflineAccountCreateScreen({
   const [reviewed, setReviewed] = useState<OfflineAccountPayload | null>(initial ?? null)
   const [phase, setPhase] = useState<'form' | 'review' | 'unknown'>(initial ? 'unknown' : 'form')
   const [addingTransaction, setAddingTransaction] = useState(false)
-  const [failure, setFailure] = useState<OfflineAccountCreateFailure | null>(null)
+  const [failure, setFailure, turn] = useRefusal<OfflineAccountCreateFailure>()
   const [institutionQuery, setInstitutionQuery] = useState('')
   const [institutionOpen, setInstitutionOpen] = useState(false)
   // The defaults can change under an open form (the account list refreshes), so what it opened with is kept.
@@ -248,7 +249,7 @@ export function OfflineAccountCreateScreen({
               <UiText tone="muted" variant="meta">{t('offlineAccount.manualContext')}</UiText>
               <UiText tone="muted" variant="meta">{t('offlineAccount.conversionContext')}</UiText>
             </View>
-            {failure ? <FormNotice tone="destructive">{t(`offlineAccount.errors.${failure}`)}</FormNotice> : null}
+            {failure ? <FormNotice key={turn} tone="destructive">{t(`offlineAccount.errors.${failure}`)}</FormNotice> : null}
             {phase === 'unknown' ? <>
               <View style={styles.context}>
                 <UiText variant="bodyStrong">{t('offlineAccount.unknownTitle')}</UiText>

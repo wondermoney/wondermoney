@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo, Alert, Dimensions, ScrollView, Text, View } from 'react-native'
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { longestWordWidth } from '@/components/ui/text-width'
+import { OfflineAccountCreateScreen } from '@/features/accounts/offline-account-create-screen'
 import { BudgetAccountsScreen } from '@/features/budgets/budget-accounts-screen'
 import { BudgetEditScreen } from '@/features/budgets/budget-edit-screen'
 import { BudgetIncomeScreen } from '@/features/budgets/budget-income-screen'
@@ -14,11 +17,51 @@ import { GoalCreateScreen, type GoalCreateScreenProps } from '@/features/goals/g
 import { GoalDetailScreen } from '@/features/goals/goal-detail-screen'
 import { mapGoalDetail } from '@/features/goals/goal-detail-view-model'
 import { goalFixture } from '@/features/goals/test-fixtures'
+import { HouseholdJoinScreen } from '@/features/household/household-join-screen'
+import { InstallmentPlanCreateScreen } from '@/features/installments/installment-plan-create-screen'
+import { InstallmentPlanDetailScreen } from '@/features/installments/installment-plan-detail-screen'
+import { InstallmentPlanEditor } from '@/features/installments/installment-plan-editor'
+import { planDetailFixture } from '@/features/installments/test-fixtures'
+import type { InstallmentLinking } from '@/features/installments/use-installment-linking'
+import { LoanCreateScreen } from '@/features/loans/loan-create-screen'
+import { LoanDetailScreen } from '@/features/loans/loan-detail-screen'
+import { LoanHistory } from '@/features/loans/loan-history'
+import { mapLoan, mapRepayments } from '@/features/loans/loans-view-model'
+import { loanFixture, repaymentCandidateFixture, repaymentFixture } from '@/features/loans/test-fixtures'
+import { AssetCreateScreen } from '@/features/manual-assets/asset-create-screen'
+import { AssetDetailScreen } from '@/features/manual-assets/asset-detail-screen'
+import { AssetEditScreen } from '@/features/manual-assets/asset-edit-screen'
+import { CryptoWalletCreateScreen } from '@/features/manual-assets/crypto-wallet-create-screen'
+import type { CryptoWalletActions } from '@/features/manual-assets/crypto-wallet-section'
+import { assetDetailFixture, assetFixture, BTC_ADDRESS, HEX_PRIVATE_KEY, walletDetailFixture } from '@/features/manual-assets/test-fixtures'
+import type { CryptoWalletWriteFailure } from '@/features/manual-assets/use-crypto-wallet-writes'
+import { ValuationScreen } from '@/features/manual-assets/valuation-screen'
+import { PortfolioLinkSuggestion } from '@/features/net-worth/portfolio-link-suggestion'
+import { PortfolioActivityScreen } from '@/features/portfolios/portfolio-activity-screen'
+import { PortfolioCreateScreen } from '@/features/portfolios/portfolio-create-screen'
+import { PortfolioSettingsScreen } from '@/features/portfolios/portfolio-settings-screen'
+import { PortfolioTransactionCreateScreen } from '@/features/portfolios/portfolio-transaction-create-screen'
+import { RuleEditorSheet } from '@/features/rules/rule-editor-sheet'
+import { ruleSchema } from '@/features/rules/rules-contract'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }))
+// The Skia canvas needs a native backend jest doesn't have.
+jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
+const mockWrite = jest.fn()
+const mockLists: Record<string, unknown> = {
+  adjustments: { adjustments: [] },
+  category: { categories: [{ categoryKey: 9, name: 'Groceries', isSystemCategory: false, bgColor: null, icon: null, excludeFromSpending: false, childCategory: [] }] },
+  account: { accounts: [] },
+  tag: { tags: [] },
+  'transaction-types': { transactionTypes: [] },
+  currencies: { currencies: [] },
+}
+const mockRuntime = { epochId: 4, apiClient: { read: async ({ path }: { path: string }) => mockLists[path.split('?')[0].split('/').at(-1)!], write: mockWrite } }
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: mockRuntime, blockAccess: jest.fn() }) }))
+jest.mock('@/features/markets/use-ticker-search', () => ({ useTickerSearch: () => ({ isFetching: false, data: undefined }) }))
 
 const MARGIN = themeTokens.spacing[4]
 const PAGE = { y: 100, height: 600 }
@@ -66,9 +109,12 @@ function keyboard(up: boolean) {
   jest.spyOn(KeyboardController, 'isVisible').mockReturnValue(up)
   jest.spyOn(KeyboardController, 'state').mockReturnValue({ height: up ? 300 : 0 } as never)
 }
+let client: QueryClient
+beforeEach(() => { client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: 0 } } }) })
+afterEach(() => client.clear())
 const open = async (node: React.ReactElement, locale = 'en') => {
   const i18n = await initMobileI18n(locale)
-  const wrapped = (child: React.ReactElement) => <I18nextProvider i18n={i18n}>{child}</I18nextProvider>
+  const wrapped = (child: React.ReactElement) => <QueryClientProvider client={client}><I18nextProvider i18n={i18n}>{child}</I18nextProvider></QueryClientProvider>
   const view = await render(wrapped(node))
   return { i18n, update: (next: React.ReactElement) => view.rerender(wrapped(next)) }
 }
@@ -89,6 +135,27 @@ const expectShown = (text: RegExp) => {
   expect(scrollTo.mock.calls).toEqual([[{ y: MESSAGE.y - MARGIN, animated: true }]])
 }
 
+/** Answers every question with its button that isn't Cancel. */
+const confirmQuestions = () => jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find(({ style }) => style !== 'cancel')?.onPress?.() })
+/** The same refusal twice in a row, each time from where `refuse` is pressed. */
+const expectShownEachTime = async (refuse: () => Promise<unknown>, text: RegExp) => {
+  for (let time = 0; time < 2; time++) {
+    await scrollDown()
+    await refuse()
+    expectShown(text)
+  }
+}
+/** For a form whose route holds the refusal: it is gone while the next save runs. */
+const expectAnswerShown = async <F,>(form: (failure: F | null) => React.ReactElement, failure: F, text: RegExp) => {
+  const { update } = await open(form(null))
+  await expectShownEachTime(async () => {
+    await update(form(null))
+    await update(form(failure))
+  }, text)
+}
+const forbidden = () => Promise.reject(new ApiError('http', 403))
+const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }]
+
 const rollover = mapBudget({ ...budgetFixture, categories: [parentRow, { ...rolloverChildRow(0), category_adjustment: -30 }] }, fixtureT)
 const month = (props: Partial<React.ComponentProps<typeof BudgetMonthScreen>>, budget = rollover) => (
   <BudgetMonthScreen onBack={noop} onNext={noop} onPrevious={noop} onRetry={noop} state={{ status: 'loaded', budget, hasPrevious: true, hasNext: true }} {...props} />
@@ -99,11 +166,12 @@ describe("a refused save in a budget's category editor", () => {
   const tooMuch = () => Promise.reject(new ApiError('http', 400, { serverCode: 'budget_adjustment_over_left' }))
   const edit = async (onSave = tooMuch) => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find(({ text }) => text?.startsWith('Edit'))?.onPress?.() })
-    await open(month({ onSaveCategory: onSave }))
+    const { update } = await open(month({ onSaveCategory: onSave }))
     await press(`Actions for ${category}`)
     alert.mockRestore()
     await fireEvent.changeText(screen.getByLabelText('Adjustment this month'), '500')
     await scrollDown()
+    return update
   }
 
   it('is brought into view in the page of the month, each time', async () => {
@@ -130,10 +198,10 @@ describe("a refused save in a budget's category editor", () => {
   })
 
   it('leaves the button its label, and says that it is busy', async () => {
-    await edit()
+    const update = await edit()
     const button = () => screen.getByRole('button', { name: 'Save category budget' })
     expect(button()).toHaveTextContent('Save')
-    await screen.rerender(<I18nextProvider i18n={await initMobileI18n('en')}>{month({ categoryPending: true, onSaveCategory: tooMuch })}</I18nextProvider>)
+    await update(month({ categoryPending: true, onSaveCategory: tooMuch }))
     expect(button()).toHaveTextContent('Save')
     expect(button().props.accessibilityState).toEqual({ busy: true, disabled: true })
   })
@@ -271,3 +339,329 @@ describe('a goal', () => {
     expectShown(/could not be created/)
   })
 })
+
+it('brings a refused manual account into view, each time', async () => {
+  await open(<OfflineAccountCreateScreen currencies={currencies} institutions={[]} onBack={noop} onCheckAccounts={async () => {}} onConfirm={async () => 'general'} onCreateAnother={noop} pending={false} unknownGuard={null} />)
+  await fireEvent.changeText(screen.getByLabelText('Account name'), 'Savings')
+  await fireEvent.changeText(screen.getByLabelText('Opening/current balance'), '10')
+  await fireEvent.press(screen.getByRole('button', { name: /^Currency/ }))
+  await fireEvent.press(screen.getByRole('radio', { name: 'EUR · Euro' }))
+  await press('Review account')
+  await expectShownEachTime(() => press('Create manual account'), /account could not be created/)
+})
+
+describe('a loan', () => {
+  const detail = (props: Partial<React.ComponentProps<typeof LoanDetailScreen>> = {}, status: 'ACTIVE' | 'CLOSED' = 'ACTIVE') => (
+    <LoanDetailScreen onBack={noop} onRefresh={noop} state={{ status: 'loaded', loan: mapLoan({ ...loanFixture, status }), history: { status: 'loaded', repayments: mapRepayments({ repayments: [repaymentFixture] }) } }} {...props} />
+  )
+  const history = (onWrite: () => Promise<void>, editable = true) => detail({
+    tools: <LoanHistory currency="EUR" editable={editable} loanId={7} onDirtyChange={noop} onRefresh={async () => {}} onWrite={onWrite} pending={false} refreshRequired={false} />,
+  })
+  const addAdjustment = async () => {
+    await press('Balance adjustments')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add adjustment' }))
+    await fireEvent.changeText(screen.getByLabelText('Balance on this date'), '100')
+  }
+
+  it('brings a refused new one into view, each time', () => expectAnswerShown(
+    (outcome: 'access' | null) => <LoanCreateScreen currencies={currencies} loading={false} metadataError={false} onBack={noop} onCreate={async () => {}} outcome={outcome} pending={false} />,
+    'access', /access/,
+  ))
+
+  it('brings a refused balance adjustment into view, each time', async () => {
+    await open(history(forbidden))
+    await addAdjustment()
+    await expectShownEachTime(() => press('Save adjustment'), /no longer have access to change this loan/)
+  })
+
+  it('brings into view that it was closed meanwhile, but not when another list is opened after', async () => {
+    const closed = () => Promise.reject(new ApiError('http', 409, { serverCode: 'loan_closed' }))
+    const { update } = await open(history(closed))
+    await addAdjustment()
+    await scrollDown()
+    await press('Save adjustment')
+    await update(history(closed, false))
+    expectShown(/closed or paid off/)
+
+    await scrollDown()
+    await press('Balance adjustments')
+    await press('Balance adjustments')
+    expect(screen.getByText(/closed or paid off/)).toBeOnTheScreen()
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('brings a refused reopening into view, each time', async () => {
+    confirmQuestions()
+    await open(detail({ onReopen: forbidden }, 'CLOSED'))
+    await expectShownEachTime(() => press('Reopen loan'), /no longer have access to change this loan/)
+  })
+
+  it('brings a refused change to a repayment into view, each time', async () => {
+    await open(detail({ repaymentWorkflow: { candidates: { status: 'loaded', candidates: [repaymentCandidateFixture] }, onRefreshCandidates: noop, onResolveUnknown: async () => true, onWrite: async () => 'invalid', pending: false, refreshing: false, refreshRequired: false } }))
+    await press('Review candidate')
+    await press('Review allocation')
+    await expectShownEachTime(() => press('Confirm change'), /server rejected this allocation/)
+  })
+})
+
+describe('an installment plan', () => {
+  const detail = (props: Partial<React.ComponentProps<typeof InstallmentPlanDetailScreen>>) => (
+    <InstallmentPlanDetailScreen backHref="/accounts/7" onDelete={noop} onLogout={noop} onRetry={noop} state={{ status: 'loaded', plan: planDetailFixture, stale: false }} {...props} />
+  )
+  const linking = (target: number | null, failure: string | null): InstallmentLinking => ({
+    target, failure, candidates: { status: 'loaded', rows: [] }, showAllAmounts: false, includePositivePayments: false, pending: false,
+    open: noop, close: noop, retryCandidates: noop, toggleShowAllAmounts: noop, toggleIncludePositivePayments: noop, link: async () => {}, unlink: async () => {},
+  })
+
+  it('brings a refused new one into view, each time', () => expectAnswerShown(
+    (failure: 'access' | null) => <InstallmentPlanCreateScreen accountId={7} currency="EUR" failure={failure} onClose={noop} onSubmit={noop} pending={false} />,
+    'access', /do not have access/,
+  ))
+
+  it('brings a refused delete into view, each time', () => expectAnswerShown((deleteFailure: 'access' | null) => detail({ deleteFailure }), 'access', /do not have access/))
+
+  it.each([['unlink on its page', null], ['link in its sheet', 3]])('brings a refused %s into view, each time', (_name, target) =>
+    expectAnswerShown((failure: string | null) => detail({ linking: linking(target, failure) }), 'installments.failures.access', /do not have access/))
+
+  it('brings a refused edit into view in its sheet, each time', async () => {
+    mockWrite.mockRejectedValue(new ApiError('http', 403))
+    await open(<InstallmentPlanEditor onClose={noop} plan={planDetailFixture} />)
+    await fireEvent.changeText(screen.getByDisplayValue('Laptop'), 'Desk')
+    await expectShownEachTime(() => press('Save'), /do not have access/)
+  })
+})
+
+describe('a portfolio', () => {
+  const create = (failure: 'general' | null, unknownPayload: React.ComponentProps<typeof PortfolioCreateScreen>['unknownPayload'] = null) => (
+    <PortfolioCreateScreen confirmedPortfolioId={null} currencies={currencies} defaultCurrencyId={1} detailState="idle" failure={failure} listRefreshFailed={false} onBack={noop} onRefreshList={noop} onRetryDetail={noop} onSubmit={async () => {}} pending={false} refreshingList={false} unknownPayload={unknownPayload} />
+  )
+  const settings = (props: Partial<React.ComponentProps<typeof PortfolioSettingsScreen>> = {}) => (
+    <PortfolioSettingsScreen failure={null} model={{ id: 7, name: 'Future', description: null, currency: 'EUR', benchmarkSymbol: null, excluded: false, targetAllocation: null, accountLink: null }} onAcknowledgeReconciliation={noop} onBack={noop} onDismissApplied={noop} onReconcile={async () => {}} onSave={async () => {}} pending={false} reconciling={false} reconciliation={null} unknownPayload={null} {...props} />
+  )
+  /** Refused, changed and reviewed again, then refused once more. */
+  const expectShownOnlyWhenRefused = async (update: (next: React.ReactElement) => Promise<void>, form: (failure: 'general' | null) => React.ReactElement, names: { review: string; confirm: string; edit: string }, text: RegExp) => {
+    await press(names.review)
+    await scrollDown()
+    await press(names.confirm)
+    await update(form('general'))
+    expectShown(text)
+
+    await scrollDown()
+    await press(names.edit)
+    await press(names.review)
+    expect(screen.getByRole('alert')).toBeOnTheScreen()
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    await press(names.confirm)
+    await update(form(null))
+    await scrollDown()
+    await update(form('general'))
+    expectShown(text)
+  }
+
+  it('brings a refused new one into view, but not when it is changed and reviewed again', async () => {
+    const { update } = await open(create(null))
+    await fireEvent.changeText(screen.getByLabelText('Portfolio name'), 'Future')
+    await expectShownOnlyWhenRefused(update, create, { review: 'Review portfolio', confirm: 'Create portfolio', edit: 'Edit' }, /Could not create the portfolio/)
+  })
+
+  it('brings into view that a new one may have been created', async () => {
+    const { update } = await open(create(null))
+    await fireEvent.changeText(screen.getByLabelText('Portfolio name'), 'Future')
+    await press('Review portfolio')
+    await scrollDown()
+    await update(create(null, { name: 'Future', currencyId: 1 }))
+    expectShown(/may have reached the server/)
+  })
+
+  it('brings refused settings into view, but not when they are changed and reviewed again', async () => {
+    const form = (failure: 'general' | null) => settings({ failure })
+    const { update } = await open(form(null))
+    await fireEvent.changeText(screen.getByLabelText('Portfolio name'), 'Renamed')
+    await expectShownOnlyWhenRefused(update, form, { review: 'Review changes', confirm: 'Confirm changes', edit: 'Edit changes' }, /Could not save portfolio settings/)
+  })
+
+  it('brings into view that its settings may have been saved', () => expectAnswerShown(
+    (unknownPayload: { name: string } | null) => settings({ unknownPayload }), { name: 'Renamed' }, /submitted values are retained/,
+  ))
+
+  it('brings a refused delete into view, but not when its settings are reviewed after', async () => {
+    confirmQuestions()
+    const form = (deleteFailed: boolean) => settings({ deleteFailed, onDelete: noop })
+    const { update } = await open(form(false))
+    await fireEvent.changeText(screen.getByLabelText('Portfolio name'), 'Renamed')
+    const refuse = async () => {
+      await press('Delete portfolio')
+      await update(form(false))
+      await update(form(true))
+    }
+    await expectShownEachTime(refuse, /Could not delete the portfolio/)
+
+    await scrollDown()
+    await press('Review changes')
+    await press('Edit changes')
+    expect(screen.getByText(/Could not delete the portfolio/)).toBeOnTheScreen()
+    expect(scrollTo).not.toHaveBeenCalled()
+    await update(form(false))
+    await expectShownEachTime(refuse, /Could not delete the portfolio/)
+  })
+
+  it('brings a refused new transaction into view, each time', () => expectAnswerShown(
+    (outcome: 'access' | null) => <PortfolioTransactionCreateScreen currencies={currencies} defaultCurrencyId={null} loading={false} metadataError={false} onBack={noop} onCreate={async () => {}} outcome={outcome} palette={themeTokens.colors.light} pending={false} portfolioId={7} transactionTypes={[{ financialTransactionTypeKey: 1, name: 'BUY' }]} />,
+    'access', /access/,
+  ))
+
+  describe('with activity', () => {
+    const row = { amount: 20.25, cashCurrency: null, currency: 'EUR', id: 'transaction:1', itemType: 'TRANSACTION' as const, name: 'Apple', notes: null, portfolioId: 3, portfolioName: 'Broker', quantity: 2.5, split: null, ticker: 'AAPL', timestamp: '2026-07-19T10:00:00.000Z', transactionKey: 41, type: 'BUY', typeLabel: 'Buy', unitPrice: 8.1 }
+    const activity = <PortfolioActivityScreen aggregate filters={{}} onApplyFilters={noop} onBack={noop} onDeleteTransaction={forbidden} onEditTransaction={forbidden} onLogout={noop} onRefresh={noop} state={{ status: 'loaded', rows: [row] }} />
+    const choose = async (name: string) => {
+      await press('Actions for AAPL')
+      await fireEvent.press(screen.getByRole('menuitem', { name }))
+    }
+
+    it('brings a refused delete into view, each time', async () => {
+      confirmQuestions()
+      await open(activity)
+      await expectShownEachTime(() => choose('Delete'), /no longer have access to change this portfolio/)
+    })
+
+    it('brings a refused edit into view, each time', async () => {
+      await open(activity)
+      await choose('Edit')
+      await fireEvent.changeText(screen.getByLabelText('Quantity'), '3')
+      await expectShownEachTime(() => press('Save changes'), /no longer have access to change this portfolio/)
+    })
+  })
+
+  it('brings a refused link to an account into view in its sheet, each time', async () => {
+    await open(<FormScrollView><PortfolioLinkSuggestion model={{ portfolios: [{ portfolioKey: 7, name: 'Future' }], accounts: [{ accountKey: 21, accountName: 'Brokerage cash', accountType: 'INVESTMENT', source: 'open_banking' }] }} onDismiss={noop} onSave={async () => ({ status: 'failed', failure: 'access', holder: null })} /></FormScrollView>)
+    await press('Link a portfolio')
+    await fireEvent.press(screen.getByRole('button', { name: /^Portfolio,/ }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Future' }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Account that holds this portfolio,/ }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Brokerage cash' }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Does this account/ }))
+    await fireEvent.press(screen.getByRole('radio', { name: /^Yes, it includes them/ }))
+    await expectShownEachTime(() => fireEvent.press(within(screen.getByTestId('home-portfolio-link-sheet')).getByRole('button', { name: 'Save' })), /access/)
+  })
+})
+
+describe('an asset', () => {
+  const detail = (props: Partial<React.ComponentProps<typeof AssetDetailScreen>>, data = assetDetailFixture()) => <AssetDetailScreen onBack={noop} onRefresh={noop} state={{ status: 'loaded', data }} {...props} />
+
+  it.each([
+    ['new one', (outcome: 'access' | null) => <AssetCreateScreen currencies={currencies} loading={false} metadataError={false} onBack={noop} onCreate={async () => {}} outcome={outcome} pending={false} userCurrency="EUR" />],
+    ['edit', (outcome: 'access' | null) => <AssetEditScreen onBack={noop} onRetry={noop} onSave={async () => {}} outcome={outcome} pending={false} state={{ status: 'loaded', asset: assetFixture }} />],
+    ['valuation', (outcome: 'access' | null) => <ValuationScreen assetName="Family home" currency="EUR" onBack={noop} onSave={async () => {}} outcome={outcome} pending={false} start={null} />],
+  ])('brings a refused %s into view, each time', (_name, form) => expectAnswerShown(form, 'access', /can no longer change this asset/))
+
+  it('brings a refused removal of a valuation into view, each time', async () => {
+    confirmQuestions()
+    await open(detail({ valuationActions: { pending: false, onEdit: noop, onRemove: async () => 'access' } }))
+    await expectShownEachTime(async () => {
+      await press('Actions for Jan 10, 2025')
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Remove' }))
+    }, /can no longer change this asset/)
+  })
+
+  it.each(['Archive', 'Delete asset'])('brings a refused %s into view, each time', async (name) => {
+    confirmQuestions()
+    await open(detail({ manage: { pending: false, onEdit: noop, onSetArchived: async () => 'access', onDelete: async () => 'access' } }))
+    await expectShownEachTime(() => press(name), /can no longer change this asset/)
+  })
+})
+
+describe('a crypto wallet', () => {
+  const refused = (kind: CryptoWalletWriteFailure['kind'], addressIndex: number | null = null) => async (): Promise<CryptoWalletWriteFailure> => ({ kind, addressIndex })
+  const page = (refuse = refused('access')) => {
+    const actions: CryptoWalletActions = { chains: ['bitcoin'], pending: false, onToggleToken: refuse, onAddAddress: refuse, onSetLabel: refuse, onRemoveAddress: refuse, onSyncNow: refuse, onUpdateWallet: refuse, onSetArchived: refuse, onDeleteWallet: refuse }
+    return <AssetDetailScreen onBack={noop} onRefresh={noop} state={{ status: 'loaded', data: walletDetailFixture() }} wallet={actions} />
+  }
+  const create = async (refuse: () => Promise<CryptoWalletWriteFailure>) => {
+    await open(<CryptoWalletCreateScreen chains={['bitcoin']} onBack={noop} onCreate={refuse} pending={false} />)
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Cold storage')
+    await fireEvent.changeText(screen.getByLabelText('Address, address 1'), BTC_ADDRESS)
+  }
+  const noAccess = /can no longer change this wallet/
+
+  it('brings a refused new one into view, each time', async () => {
+    await create(refused('access'))
+    await expectShownEachTime(() => press('Add wallet'), noAccess)
+  })
+
+  it('brings the address that was refused into view, which has the only message, each time', async () => {
+    await create(refused('address-invalid', 0))
+    await expectShownEachTime(() => press('Add wallet'), /Address/)
+    expect(screen.getByText(/not a valid address/)).toBeOnTheScreen()
+  })
+
+  it('leaves the page where it is for an address that is wrong while it is typed', async () => {
+    await create(refused('access'))
+    await scrollDown()
+    await fireEvent.changeText(screen.getByLabelText('Address, address 1'), 'bc1')
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it.each(['Sync now', 'Remove Hardware', 'Archive', 'Remove wallet'])('brings a refused %s into view, each time', async (name) => {
+    confirmQuestions()
+    await open(page())
+    await expectShownEachTime(() => press(name), noAccess)
+  })
+
+  const add = (address = BTC_ADDRESS) => async () => {
+    const sheet = within(screen.getByTestId('wallet-add-address'))
+    await fireEvent.changeText(sheet.getByLabelText('Address'), address)
+    await fireEvent.press(sheet.getByRole('button', { name: 'Add address' }))
+  }
+  it.each([
+    ['address', refused('access'), BTC_ADDRESS, noAccess],
+    ['address with its message under it', refused('address-exists', 0), BTC_ADDRESS, /Address/],
+    ['private key', refused('access'), HEX_PRIVATE_KEY, /Address/],
+  ])('brings a refused %s into view in its sheet, each time', async (_name, refuse, address, text) => {
+    await open(page(refuse))
+    await press('Add address')
+    await expectShownEachTime(add(address), text)
+  })
+
+  it('brings a refused label into view in its sheet, not behind it, each time', async () => {
+    await open(page())
+    await press('Edit label of Hardware')
+    await expectShownEachTime(() => press('Save label'), noAccess)
+    expect(screen.queryByTestId('wallet-failure')).toBeNull()
+  })
+
+  it('brings a refused edit into view in its sheet, each time', async () => {
+    await open(page())
+    await press('Edit wallet')
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await expectShownEachTime(() => press('Save'), noAccess)
+  })
+})
+
+describe('a rule', () => {
+  const rule = ruleSchema.parse({ ruleKey: 11, name: 'Corner shop', active: true, match: 'all', stopProcessing: false, conditions: [{ field: 'merchant', operator: 'equals', value: 'Corner shop' }], actions: [{ type: 'set_category', categoryId: 9 }], position: 0, ownerAppuserKey: 2 })
+  const edit = async () => {
+    mockWrite.mockImplementation(async ({ path }: { path: string }) => {
+      if (path.endsWith('/preview')) return { matchCount: 0, changeCount: 0, transactions: [] }
+      throw new ApiError('http', 500)
+    })
+    await open(<RuleEditorSheet onClose={noop} onSaved={noop} rule={rule} seed={null} visible />)
+  }
+
+  it('brings a refused save into view, each time', async () => {
+    await edit()
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Renamed')
+    await expectShownEachTime(() => press('Save rule'), /rule could not be saved/)
+  })
+
+  it('brings into view that its fields need a look, each time', async () => {
+    await edit()
+    await fireEvent.changeText(screen.getByLabelText('Value for condition 1'), '')
+    await expectShownEachTime(() => press('Save rule'), /Something is missing/)
+  })
+})
+
+it('brings a refused invite into view, each time', () => expectAnswerShown(
+  (failure: 'household-full' | null) => <HouseholdJoinScreen joining={false} onCancel={noop} onJoin={noop} onRetry={noop} state={{ status: 'ready', invite: { email: 'test@example.com', householdName: 'Home', inviterName: 'Ana', role: 'member' }, failure }} />,
+  'household-full', /household is full/,
+))

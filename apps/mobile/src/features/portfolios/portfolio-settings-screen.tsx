@@ -112,6 +112,8 @@ export function PortfolioSettingsScreen({
       : draftFromLink(model.accountLink)
   ))
   const [reviewed, setReviewed] = useState<Readonly<PortfolioSettingsWrite> | null>(null)
+  // Back at the form, the message answers settings that are being changed: reviewing those starts at their top.
+  const [edited, setEdited] = useState(false)
   const blocked = unknownPayload !== null
 
   const allocationHasEntries = PORTFOLIO_TARGET_ASSET_CLASSES.some((key) => allocationInputs[key].trim().length > 0)
@@ -169,7 +171,7 @@ export function PortfolioSettingsScreen({
     setReviewed(Object.freeze(parsed.data))
   }
 
-  const editReview = () => setReviewed(null)
+  const editReview = () => { setReviewed(null); setEdited(true) }
   const cancelReview = () => {
     setBaseline(model)
     setName(model.name)
@@ -178,7 +180,7 @@ export function PortfolioSettingsScreen({
     setExcluded(model.excluded)
     setAllocationInputs(allocationInputsFrom(model.targetAllocation, locale))
     setLink(draftFromLink(model.accountLink))
-    setReviewed(null)
+    editReview()
   }
   const failureMessage = failure ? portfolioSettingsFailureMessage(t, failure, linkHolder) : null
 
@@ -188,7 +190,7 @@ export function PortfolioSettingsScreen({
         closeDisabled={pending}
         closeLabel={t('common.close')}
         onClose={onBack}
-        onSave={blocked ? undefined : reviewed ? () => void onSave(reviewed) : buildReview}
+        onSave={blocked ? undefined : reviewed ? () => { setEdited(false); void onSave(reviewed) } : buildReview}
         saveDisabled={reviewed ? pending : !parsed.success || pending}
         next={!reviewed}
         saveLabel={reviewed ? (pending ? t('portfolioSettings.saving') : t('portfolioSettings.confirm')) : t('portfolioSettings.review')}
@@ -215,7 +217,7 @@ export function PortfolioSettingsScreen({
 
           {blocked ? (
             <View style={styles.form}>
-              <Notice message={t('portfolioSettings.unknownMessage')} title={t('portfolioSettings.unknownTitle')} tone="destructive" />
+              <Notice scrollIntoView message={t('portfolioSettings.unknownMessage')} title={t('portfolioSettings.unknownTitle')} tone="destructive" />
               <ReviewChanges accounts={accounts} linkedAccountName={model.accountLink?.accountName} payload={unknownPayload} />
               <Text tone="muted" variant="meta">
                 {reconciling
@@ -240,7 +242,7 @@ export function PortfolioSettingsScreen({
                 <Text tone="muted" variant="meta">{t('portfolioSettings.reviewHelper')}</Text>
               </View>
               <ReviewChanges accounts={accounts} linkedAccountName={model.accountLink?.accountName} payload={reviewed} />
-              {failureMessage ? <Notice message={failureMessage} tone="destructive" /> : null}
+              {failureMessage ? <Notice scrollIntoView={!edited} message={failureMessage} tone="destructive" /> : null}
               <View style={styles.actions}>
                 <Button disabled={pending} label={t('portfolioSettings.cancelReview')} onPress={cancelReview} variant="secondary" />
                 <Button disabled={pending} label={t('portfolioSettings.edit')} onPress={editReview} variant="secondary" />
@@ -287,11 +289,11 @@ export function PortfolioSettingsScreen({
               </View>
 
               {failureMessage ? <Notice message={failureMessage} tone="destructive" /> : null}
-              {deleteFailed ? <Notice message={t('portfolioSettings.deleteFailed')} tone="destructive" /> : null}
+              {deleteFailed ? <Notice scrollIntoView={!edited} message={t('portfolioSettings.deleteFailed')} tone="destructive" /> : null}
               {onDelete ? <Button disabled={pending} icon="trash" label={t('portfolioSettings.delete')} variant="destructive-quiet" onPress={() => {
                 Alert.alert(t('portfolioSettings.deleteConfirm', { name: model.name }), t('portfolioSettings.deleteDescription'), [
                   { text: t('common.cancel'), style: 'cancel' },
-                  { text: t('portfolioSettings.delete'), style: 'destructive', onPress: onDelete },
+                  { text: t('portfolioSettings.delete'), style: 'destructive', onPress: () => { setEdited(false); onDelete() } },
                 ])
               }} /> : null}
             </View>
