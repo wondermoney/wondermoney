@@ -253,6 +253,30 @@ describe('data export service', () => {
       await expect(ctx.service().start(scopeOf(owner))).resolves.toMatchObject({ created: true });
     });
 
+    it('has the file open before the upload begins, and lets go of it when that fails without reading it', async () => {
+      const owner = await household();
+      const ctx = setup();
+      const streamErrors: Error[] = [];
+      let body: undefined | { closed: boolean; pending: boolean };
+      let wasPending: boolean | undefined;
+      ctx.uploadStream.mockImplementationOnce((_bucket, _key, stream) => {
+        stream.on('error', (error: Error) => {
+          streamErrors.push(error);
+        });
+        body = stream as NodeJS.ReadableStream & { closed: boolean; pending: boolean };
+        // Opened by its path, it is still pending here: the clean-up would delete the file first.
+        wasPending = body.pending;
+        return Promise.reject(new Error('store is down'));
+      });
+      const { export: started } = await ctx.service().start(scopeOf(owner));
+
+      await expect(runJob(ctx, started.id)).resolves.toBe(false);
+
+      expect(wasPending).toBe(false);
+      await vi.waitFor(() => { expect(body?.closed).toBe(true); });
+      expect(streamErrors).toEqual([]);
+    });
+
     it('still finishes when the ready email cannot be sent', async () => {
       const owner = await household();
       const ctx = setup();
