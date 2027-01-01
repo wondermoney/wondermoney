@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { AppState, BackHandler, Modal, Platform, StyleSheet, View } from 'react-native'
+import { AppState, BackHandler, Modal, Platform, StatusBar, StyleSheet, useColorScheme, View } from 'react-native'
 import { RCTOverKeyboardView } from 'react-native-keyboard-controller'
 import { FullWindowOverlay } from 'react-native-screens'
 
+import { statusBarStyleFor } from '@/components/shell/app-status-bar'
 import { useAlertOpen } from '@/lib/security/guard-alerts'
 import { usePalette } from '@/theme/use-palette'
 
@@ -31,6 +32,7 @@ export function AppLockOverlay({ children }: { children: ReactNode }) {
 
 function DialogCover({ alertOpen, children }: { alertOpen: boolean; children: ReactNode }) {
   const palette = usePalette()
+  const barStyle = statusBarStyleFor(useColorScheme() === 'dark' ? 'dark' : 'light')
   const [raised, setRaised] = useState(0)
   // An alert asked for just as the app went away comes up when it is back, above this dialog.
   useEffect(() => {
@@ -46,6 +48,8 @@ function DialogCover({ alertOpen, children }: { alertOpen: boolean; children: Re
       navigationBarTranslucent
       // Back leaves the app, as it does on its first screen, and never reaches the page.
       onRequestClose={() => BackHandler.exitApp()}
+      // A new dialog has white icons, which don't show on the light background.
+      onShow={() => StatusBar.setBarStyle(barStyle)}
       statusBarTranslucent
       visible
     >
