@@ -19,6 +19,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
+import { mayHaveBeenSaved } from '@/lib/api/errors'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -174,7 +175,8 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
   const [menuOpen, setMenuOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [failure, setFailure] = useState<DeletePortfolioTransactionFailure | null>(null)
-  const [editing, setEditing] = useState(false)
+  // As it was when its form was opened: an untouched field is none the person changed, whatever the list has by now.
+  const [editing, setEditing] = useState<PortfolioActivityRow | null>(null)
   const timestamp = formatPortfolioActivityTimestamp(row.timestamp, locale, t('portfolioActivity.unavailable'))
   const type = row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.stockSplit') : (row.type ? t(`portfolioActivity.types.${row.type}`, { defaultValue: row.typeLabel ?? row.type }) : t('portfolioActivity.unknownType'))
   const amount = row.amount === null ? null : row.currency ? formatMoney(row.amount, { locale, currency: row.currency }) : formatMoney(row.amount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
@@ -215,7 +217,7 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
     ...(canEdit && !editing && !deleting ? [{ value: 'edit' as const, label: t('portfolioActivity.edit') }] : []),
     ...(canDelete && !editing && !deleting ? [{ value: 'delete' as const, label: t('portfolioActivity.delete'), destructive: true }] : []),
   ]
-  const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? setEditing(true) : deleteTransaction())
+  const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? setEditing(row) : deleteTransaction())
   return (
     <View style={[styles.row, separated && { borderTopWidth: 1, borderTopColor: palette.border }]}>
       {/* The day, the asset and what was done beneath it; the settlement amount right with the
@@ -241,11 +243,36 @@ export function ActivityRow({ portfolioId, row, locale, palette, dayStart, aggre
         {row.itemType === 'STOCK_SPLIT' ? <UiText tone="muted" variant="metaStrong">{ratioDetails} · {t('portfolioActivity.splitReadOnly')}</UiText> : null}
       </ListRow>
       {failure ? <Notice message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
-      {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(trade!, draft)} row={row} /> : null}
+      {editing && canEdit ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(null)} onSave={(draft) => onEdit!(trade!, draft)} row={editing} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
       <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={menuTitle} visible={menuOpen} />
     </View>
   )
+}
+
+type TradeAmounts = Pick<PortfolioTransactionEditDraft, 'amountReceived' | 'originalCurrencyId' | 'originalUnitPrice' | 'quantity' | 'settlementCurrencyId' | 'unitPrice'>
+type SavedTrade = Readonly<{
+  /**
+   * What was traded and at what price. The API works the total and the exchange rate out of these,
+   * so one sent alone would be combined with what someone else has made of the others.
+   */
+  amounts: TradeAmounts
+  date: string
+  notes: string
+}>
+
+const figure = (value: number | string | null | undefined) => (value == null ? null : Number(value))
+/** `received` is left out where the server does not know it. */
+const sameAmounts = (one: TradeAmounts, other: TradeAmounts, received: boolean) => (
+  (['originalCurrencyId', 'originalUnitPrice', 'quantity', 'settlementCurrencyId', 'unitPrice', ...(received ? ['amountReceived' as const] : [])] as const).every((key) => figure(one[key]) === figure(other[key]))
+)
+
+/** The original price and its currency, as they were: neither can be changed here. */
+const originalPrice = ({ originalCurrencyKey, originalUnitPrice }: PortfolioActivityRow): TradeAmounts => {
+  if (originalUnitPrice === undefined) return {}
+  return originalCurrencyKey && originalUnitPrice && originalUnitPrice > 0
+    ? { originalCurrencyId: originalCurrencyKey, originalUnitPrice: numberToPlainDecimal(originalUnitPrice) }
+    : { originalCurrencyId: null, originalUnitPrice: null }
 }
 
 /** Edits a trade in place, sending only what changed. Of a savings certificate's redemption, the principal and the amount received. */
@@ -268,6 +295,9 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
   const quantityInvalid = unreadable(quantityDraft, quantityWire)
   const unitPriceInvalid = unreadable(unitPriceDraft, unitPriceWire)
   const newQuantity = quantityWire !== '' && (storedQuantity === null || quantityWire !== numberToPlainDecimal(storedQuantity)) ? quantityWire : undefined
+  // The API signs a sale's quantity by its type, and any other row's not at all.
+  const sign = row.quantity !== null && row.quantity < 0 && row.type !== 'SELL' ? '-' : ''
+  const signedQuantity = (size: string | undefined) => (size === undefined ? undefined : `${sign}${size}`)
 
   const isRedemption = row.type === 'SELL' && isSavingsCertificateSymbol(row.ticker) && storedQuantity !== null
   // One saved at its principal is one whose amount was never given.
@@ -290,33 +320,56 @@ function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: 
   const overRedeemed = useOverRedeemedMessage({ held: heldPrincipal === undefined ? undefined : heldPrincipal + (storedQuantity ?? 0), locale, principal: newQuantity ?? '' })
   const blocked = saving || quantityInvalid || unitPriceInvalid || (isRedemption && (redemption.isFilling || redemption.isInvalid))
 
-  /**
-   * The amount received when it or the principal changed: the API forgets the old amount with a new
-   * principal, so what the form shows goes with it. In euros, which an older redemption may not be in.
-   */
-  const redemptionChanges = (): Pick<PortfolioTransactionEditDraft, 'amountReceived' | 'settlementCurrencyId'> => {
-    if (!isRedemption || redemption.isUnsupported) return {}
-    if (redemption.amount === '') return storedAmount === null ? {} : { amountReceived: null }
-    if (newQuantity === undefined && Number(redemption.amount) === storedAmount) return {}
-    return {
-      amountReceived: redemption.amount,
-      ...(row.currency === 'EUR' ? {} : { settlementCurrencyId: currencies.data?.currencies.find(({ code }) => code === 'EUR')?.currencyKey }),
-    }
+  const stored: SavedTrade = {
+    amounts: {
+      quantity: signedQuantity(storedQuantity === null ? undefined : numberToPlainDecimal(storedQuantity)),
+      settlementCurrencyId: row.currencyKey ?? undefined,
+      ...(isRedemption
+        ? { amountReceived: storedAmount === null ? null : numberToPlainDecimal(storedAmount) }
+        : { unitPrice: row.unitPrice === null ? undefined : numberToPlainDecimal(row.unitPrice), ...originalPrice(row) }),
+    },
+    date: originalDate,
+    notes: (row.notes ?? '').trim(),
   }
+  // What the server may hold, as far as the form knows: what it opened with, and any save that ended
+  // without an answer, which may have arrived. So the same save again is the same request, and a
+  // value put back after such a save is sent.
+  const [unanswered, setUnanswered] = useState<readonly SavedTrade[]>([])
+  const known = [stored, ...unanswered]
 
   const save = () => {
     if (blocked) return
+    const receivesAmount = isRedemption && !redemption.isUnsupported
+    const received = receivesAmount && redemption.amount !== ''
+    const next: SavedTrade = {
+      // An emptied number or date is one not changed.
+      amounts: {
+        ...stored.amounts,
+        ...(quantityWire === '' ? {} : { quantity: signedQuantity(quantityWire) }),
+        ...(isRedemption
+          ? { amountReceived: !receivesAmount ? undefined : received ? redemption.amount : null }
+          : unitPriceWire === '' ? {} : { unitPrice: unitPriceWire }),
+        // The amount received is in euros, which an older redemption may not be in.
+        ...(received && row.currency !== 'EUR' ? { settlementCurrencyId: currencies.data?.currencies.find(({ code }) => code === 'EUR')?.currencyKey } : {}),
+      },
+      date: dateDraft || originalDate,
+      notes: notesDraft.trim(),
+    }
+    // Only what the person changed is sent: a save puts back nothing that someone else changed since.
+    const changes: PortfolioTransactionEditDraft = {
+      ...(known.every(({ amounts }) => sameAmounts(amounts, next.amounts, receivesAmount)) ? {} : next.amounts),
+      ...(known.every(({ date }) => date === next.date) ? {} : { transactionDate: next.date }),
+      ...(known.every(({ notes }) => notes === next.notes) ? {} : { notes: next.notes }),
+    }
+    if (Object.keys(changes).length === 0) return onClose()
     setSaving(true)
     setFailure(null)
-    void onSave({
-      ...redemptionChanges(),
-      quantity: newQuantity,
-      unitPrice: unitPriceWire !== '' && (row.unitPrice === null || unitPriceWire !== numberToPlainDecimal(row.unitPrice)) ? unitPriceWire : undefined,
-      transactionDate: dateDraft.trim() !== originalDate ? dateDraft : undefined,
-      notes: notesDraft.trim() !== (row.notes ?? '') ? notesDraft : undefined,
-    })
+    void onSave(changes)
       .then(onClose)
-      .catch((error: unknown) => { setFailure(classifyEditPortfolioTransactionFailure(error)) })
+      .catch((error: unknown) => {
+        if (mayHaveBeenSaved(error)) setUnanswered((before) => [...before, next])
+        setFailure(classifyEditPortfolioTransactionFailure(error))
+      })
       .finally(() => setSaving(false))
   }
 

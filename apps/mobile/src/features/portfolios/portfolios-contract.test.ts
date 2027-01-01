@@ -442,10 +442,16 @@ describe('portfolio endpoint contracts', () => {
       })
     })
 
-    it('rejects a non-positive or malformed quantity/unitPrice', () => {
+    it('rejects an empty or malformed quantity and a unit price that is not above zero', () => {
       expect(() => freezePortfolioTransactionEdit({ quantity: '0' }, now)).toThrow()
-      expect(() => freezePortfolioTransactionEdit({ quantity: '-1' }, now)).toThrow()
+      expect(() => freezePortfolioTransactionEdit({ quantity: '1-' }, now)).toThrow()
+      expect(() => freezePortfolioTransactionEdit({ unitPrice: '-1' }, now)).toThrow()
       expect(() => freezePortfolioTransactionEdit({ unitPrice: 'abc' }, now)).toThrow()
+    })
+
+    it('sends the amounts of a trade together, a stored sign included', () => {
+      expect(freezePortfolioTransactionEdit({ quantity: '-1', unitPrice: '2', settlementCurrencyId: 1, originalUnitPrice: '3', originalCurrencyId: 2 }, now)).toEqual({ quantity: '-1', unitPrice: '2', settlementCurrencyId: 1, originalUnitPrice: '3', originalCurrencyId: 2 })
+      expect(freezePortfolioTransactionEdit({ unitPrice: '2', originalUnitPrice: null, originalCurrencyId: null }, now)).toEqual({ unitPrice: '2', originalUnitPrice: null, originalCurrencyId: null })
     })
 
     it('rejects a draft where nothing was actually changed', () => {

@@ -127,7 +127,7 @@ describe('HoldingDetailRoute', () => {
     await fireEvent.press(view.getByText('Edit'))
     await fireEvent.changeText(view.getByLabelText('Quantity'), '12')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { quantity: '12' } }))
+    await waitFor(() => expect(mockEdit).toHaveBeenCalledWith({ portfolioId: 3, transactionId: 1, draft: { originalCurrencyId: null, originalUnitPrice: null, quantity: '12' } }))
   })
 
   it.each([
