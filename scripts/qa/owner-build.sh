@@ -65,6 +65,11 @@ android {
             debuggable true
             shrinkResources false
             minifyEnabled false
+            // run-as requires a debuggable APK. Its generated C++ must
+            // still match the release React Native libraries above.
+            externalNativeBuild {
+                cmake { cppFlags '-DNDEBUG' }
+            }
         }
     }
 }
