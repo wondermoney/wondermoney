@@ -16,6 +16,19 @@ cash-accounts:
     - apps/mobile/src/app/(app)/accounts/[accountId].tsx
     - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/page.tsx
     - apps/mobile/src/app/(app)/accounts/[accountId]/transactions.tsx
+missing-account-activity:
+  title: Open activity for an unavailable account
+  profiles:
+    - desktop
+    - phone
+  fixture: owner
+  precondition: Signed-in owner with no account at ID 999999
+  screens:
+    - missing-account-activity
+  sources:
+    - apps/web/app/[locale]/(full-layout)/accounts/[accountId]/transactions/page.tsx
+    - apps/web/app/[locale]/(full-layout)/not-found.tsx
+    - apps/web/components/error/NotFoundState.tsx
 account-setup:
   title: Choose how to add an account
   fixture: owner

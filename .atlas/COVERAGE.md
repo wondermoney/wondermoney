@@ -91,6 +91,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | Journey | Screen states in order | Trazo flows |
 | --- | --- | --- |
 | `cash-accounts`<br>Inspect balances and activity for a bank account | `accounts` → `account-detail` → `account-activity` | [Desktop + Phone web](modules/accounts/flows/cash-accounts-web.flow.yaml) · [iOS + Android](modules/accounts/flows/cash-accounts.flow.yaml) |
+| `missing-account-activity`<br>Open activity for an unavailable account | `missing-account-activity` | [Desktop + Phone web](modules/accounts/flows/missing-account-activity.flow.yaml) |
 | `account-setup`<br>Choose how to add an account | `add-account-entry` → `account-create` | [Desktop + Phone web](modules/accounts/flows/account-setup-web.flow.yaml) · [iOS + Android](modules/accounts/flows/account-setup.flow.yaml) |
 | `account-change`<br>Inspect account details without saving | `manage-account` → `account-edit` | [Desktop + Phone web](modules/accounts/flows/account-change-web.flow.yaml) · [iOS + Android](modules/accounts/flows/account-change.flow.yaml) |
 | `account-page-change`<br>Edit an account or recalculate its balances from its page | `account-page-menu` → `account-recalculate` | [Desktop + Phone web](modules/accounts/flows/account-page-change.flow.yaml) |
