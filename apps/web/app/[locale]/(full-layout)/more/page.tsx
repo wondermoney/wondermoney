@@ -113,6 +113,7 @@ export default function MorePage() {
               type="button"
               className={rowClass}
               onClick={() => openAssistant()}
+              data-testid="more-assistant"
             >
               <span className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg">
                 <MessageSquareMore className="icon-control" aria-hidden />

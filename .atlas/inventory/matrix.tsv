@@ -374,6 +374,8 @@ settings	weekly-reminder	desktop	review-enrolled	Spending preview, finished revi
 settings	weekly-reminder	phone	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder-web.flow.yaml	reminder-on, reminder-off
 settings	weekly-reminder	ios	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
 settings	weekly-reminder	android	review-enrolled	Spending preview, finished review and active weekly email with a phone enrolled	.atlas/modules/settings/flows/weekly-reminder.flow.yaml	reminder-on, reminder-off
+settings	web-assistant-consent	desktop	assistant	Signed in, with the assistant available and consent unset	.atlas/modules/settings/flows/web-assistant-consent.flow.yaml	assistant-consent
+settings	web-assistant-consent	phone	assistant	Signed in, with the assistant available and consent unset	.atlas/modules/settings/flows/web-assistant-consent-phone.flow.yaml	assistant-consent
 settings	native-assistant	ios	assistant	Signed in, the assistant offered by the server and not turned on by this member	.atlas/modules/settings/flows/native-assistant.flow.yaml	assistant-consent, assistant-empty, assistant-reply, assistant-proposal
 settings	native-assistant	android	assistant	Signed in, the assistant offered by the server and not turned on by this member	.atlas/modules/settings/flows/native-assistant.flow.yaml	assistant-consent, assistant-empty, assistant-reply, assistant-proposal
 administration	—	—	—	—	—	—

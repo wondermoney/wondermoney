@@ -1851,7 +1851,8 @@
       "tools": "Festgelegte Werkzeuge",
       "toolsDetail": "Der Assistent verwendet nur zugelassene Werkzeuge. Eine vorgeschlagene Änderung wartet, bis Sie sie übernehmen.",
       "enable": "Assistenten einschalten",
-      "notNow": "Nicht jetzt"
+      "notNow": "Nicht jetzt",
+      "saveError": "Ihre Auswahl konnte nicht gespeichert werden. Versuchen Sie es erneut."
     },
     "chat": {
       "placeholder": "Stellen Sie eine Frage zu Ihren Finanzen",

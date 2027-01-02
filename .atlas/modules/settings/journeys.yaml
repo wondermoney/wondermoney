@@ -178,6 +178,23 @@ weekly-reminder:
     - apps/api/src/services/home-progress/weekly-reminder.ts
     - apps/mobile/src/features/notifications/push-contract.ts
     - apps/mobile/src/lib/push/push-device.ts
+web-assistant-consent:
+  title: Review assistant consent choices
+  profiles:
+    - desktop
+    - phone
+  fixture: assistant
+  precondition: Signed in, with the assistant available and consent unset
+  screens:
+    - assistant-consent
+  flows:
+    phone: web-assistant-consent-phone
+  sources:
+    - apps/web/components/assistant/AssistantConsentScreen.tsx
+    - apps/web/components/assistant/AssistantLauncher.tsx
+    - apps/web/components/assistant/AssistantPanel.tsx
+    - apps/web/lib/api/assistant/useUpdateAssistantConsent.ts
+    - apps/web/app/[locale]/(full-layout)/more/page.tsx
 native-assistant:
   title: Turn on the assistant and ask a question
   profiles:

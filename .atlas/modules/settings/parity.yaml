@@ -239,6 +239,10 @@ assistant-consent:
     - label: Turn on assistant
       any:
         - Turn on assistant
+        - Enable assistant
+    - label: Not now
+      any: [Not now]
+      profiles: [desktop, phone]
 assistant-empty:
   checks:
     - label: Suggested questions

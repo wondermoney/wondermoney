@@ -11,7 +11,6 @@ import AssistantChat from "@/components/assistant/AssistantChat";
 import AssistantConsentScreen from "@/components/assistant/AssistantConsentScreen";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
-import type { AssistantConsent } from "@/lib/api/assistant/types";
 import useAssistantConsent from "@/lib/api/assistant/useAssistantConsent";
 import useUpdateAssistantConsent from "@/lib/api/assistant/useUpdateAssistantConsent";
 import { cn } from "@/lib/utils";
@@ -143,25 +142,16 @@ export default function AssistantPanel({ open, onOpenChange }: Props) {
     onOpenChange(nextOpen);
   };
 
-  async function writeConsent(nextConsent: AssistantConsent) {
-    queryClient.setQueryData(["assistant", "consent"], nextConsent);
-  }
-
-  async function enableAssistant() {
-    const nextConsent = await updateConsent.mutateAsync({
-      assistantEnabled: true,
-      launcherHidden: false,
-    });
-    await writeConsent(nextConsent);
-  }
-
-  async function dismissAssistant() {
-    const nextConsent = await updateConsent.mutateAsync({
-      assistantEnabled: false,
-      launcherHidden: true,
-    });
-    await writeConsent(nextConsent);
-    handleOpenChange(false);
+  function saveConsent(assistantEnabled: boolean) {
+    updateConsent.mutate(
+      { assistantEnabled, launcherHidden: !assistantEnabled },
+      {
+        onSuccess(nextConsent) {
+          queryClient.setQueryData(["assistant", "consent"], nextConsent);
+          if (!assistantEnabled) handleOpenChange(false);
+        },
+      },
+    );
   }
 
   const content = consentIsLoading ? (
@@ -179,8 +169,8 @@ export default function AssistantPanel({ open, onOpenChange }: Props) {
     />
   ) : (
     <AssistantConsentScreen
-      onEnable={enableAssistant}
-      onDismiss={dismissAssistant}
+      onChoose={saveConsent}
+      saveFailed={updateConsent.isError}
       isPending={updateConsent.isPending}
     />
   );
