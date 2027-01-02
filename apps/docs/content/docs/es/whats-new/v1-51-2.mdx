@@ -1,0 +1,19 @@
+---
+title: WonderMoney 1.51.2
+description: Cuenta un ingreso puntual por su importe íntegro en el mes en que lo recibes.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.51.2)
+
+## Actualización
+
+Al iniciarse, la API añade una columna para el mes del presupuesto. Se conservan los importes ya registrados. Actualiza la API antes que las aplicaciones. No se necesitan ajustes nuevos ni migraciones manuales.
+
+## Correcciones
+
+- Un ingreso puntual, como una devolución de impuestos de 1200 €, se suma íntegramente al presupuesto y a la previsión del mes elegido. El total anual lo cuenta una sola vez. Un pago anual recurrente sigue aportando 100 € al mes.
+- Para corregir una devolución anterior, abre el mes en que la recibiste, [edita el ingreso existente](/es/docs/budgets/adjust-delete-budget), desactiva la recurrencia e introduce el importe total.
+
+## Agradecimientos
+
+- @nip10
