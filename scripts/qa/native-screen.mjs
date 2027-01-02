@@ -1,7 +1,9 @@
 // Say which known screen a phone showed when a smoke test step failed. Only the names below leave
 // this file, never text from the device.
-import { readFileSync, realpathSync } from 'node:fs'
-import { sep } from 'node:path'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { join, sep } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { workspace } from './runtime.mjs'
 
 /** What the app's own screens are recognised by, in English like the smoke tests. Each text is on
  * one screen only, and differs from the landmark that can be missing where there is a choice. */
@@ -70,11 +72,8 @@ function failedStep(output) {
   }
 }
 
-/** For example `showing sign-up-welcome, after 41 s with the app's start`, or nothing if unknown.
- * `home` is where this run keeps its evidence. Nothing outside it is read. */
-export function lastScreen(error, home) {
+function describeStep(home, step) {
   try {
-    const step = failedStep(String(error?.stdout ?? '') + '\n' + String(error?.stderr ?? ''))
     const file = realpathSync(step.tree)
     if (!file.startsWith(realpathSync(home) + sep)) return ''
     const name = screenName(JSON.parse(readFileSync(file, 'utf8')))
@@ -84,5 +83,75 @@ export function lastScreen(error, home) {
     return 'showing ' + name + ', after ' + seconds + ' s' + (step.index === 1 ? " with the app's start" : '')
   } catch {
     return ''
+  }
+}
+
+/** For example `showing sign-up-welcome, after 41 s with the app's start`, or nothing if unknown.
+ * `home` is where this run keeps its evidence. Nothing outside it is read. */
+export function lastScreen(error, home) {
+  try {
+    return describeStep(home, failedStep(String(error?.stdout ?? '') + '\n' + String(error?.stderr ?? '')))
+  } catch {
+    return ''
+  }
+}
+
+// Atlas truncates failed Trazo output. For a multi-flow iOS capture, only the
+// one finished run in this invocation's fresh ATLAS_HOME can identify failures.
+// Never infer a pass here. Only a successful Atlas comparison can do that.
+export function iosFailures(home, { journeys, started }, classify) {
+  let db
+  try {
+    const dir = join(realpathSync(home), 'projects', 'wondermoney', workspace.slice(0, 12), 'trazo', 'ios')
+    const file = join(dir, 'store.sqlite')
+    if (realpathSync(file) !== file) return []
+    for (const sidecar of [file + '-shm', file + '-wal', file + '-journal'])
+      if (existsSync(sidecar) && realpathSync(sidecar) !== sidecar) return []
+    db = new DatabaseSync(file, { readOnly: true })
+    const [run, extra] = db.prepare('SELECT id, platform, result, started, finished FROM runs LIMIT 2').all()
+    if (!run || extra || run.platform !== 'ios' || run.result !== 'failed') return []
+    const start = Date.parse(run.started)
+    const end = Date.parse(run.finished)
+    if (!(started <= start && start <= end && end <= Date.now())) return []
+    const flows = db
+      .prepare(
+        `
+      SELECT f.flow, f.result, s.flow AS source, s.platform, s.target, s.idx, s.error, s.tree, s.ms
+      FROM flow_runs f LEFT JOIN steps s ON s.flow_run = f.id AND s.result = 'failed'
+      WHERE f.run = ? ORDER BY f.id LIMIT ?
+    `,
+      )
+      .all(run.id, journeys.length + 1)
+    if (flows.length !== journeys.length) return []
+    const failures = []
+    for (const [i, step] of flows.entries()) {
+      const journey = journeys[i]
+      if (step.flow !== journey) return []
+      if (step.result === 'ok' && step.idx === null) continue
+      if (
+        step.result !== 'failed' ||
+        step.source !== journey ||
+        step.platform !== 'ios' ||
+        step.target !== 'app' ||
+        !Number.isSafeInteger(step.idx) ||
+        step.idx < 1
+      )
+        return []
+      const tree = /^[0-9a-f]{64}$/.test(step.tree)
+        ? join(dir, 'objects', step.tree.slice(0, 2), step.tree.slice(2) + '.json')
+        : undefined
+      const hint = [
+        classify({ stderr: step.error }),
+        tree && describeStep(dir, { tree, index: step.idx, ms: step.ms }),
+      ]
+        .filter(Boolean)
+        .join(', ')
+      failures.push({ journey, hint })
+    }
+    return failures
+  } catch {
+    return []
+  } finally {
+    db?.close()
   }
 }

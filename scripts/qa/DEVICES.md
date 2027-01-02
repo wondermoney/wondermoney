@@ -43,6 +43,16 @@ and raw capture logs stay on the runner. Only the journey names and these fixed 
 leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
+On iOS, the runtime download starts alongside workspace setup. The runner
+checks the exact runtime again before querying Xcode. Database migrations
+and seeding finish before booting the simulator. The signed-out
+journeys share one Atlas capture and driver session. Trazo clears the app
+for each flow. A successful batch must match every requested journey,
+screen and landmark in order. On failure, only a matching, completed
+Trazo run in this job's private store can identify failed flows. An
+ambiguous result becomes a setup failure. No partial batch earns credit.
+Android retains its per-journey emulator route checks.
+
 On iOS, installation and the check for the installed app share one retry
 on timeout. After five seconds the launcher rechecks simulator ownership
 and repeats only the operation that timed out. A failed lookup never
@@ -185,6 +195,54 @@ pnpm wm env down
 Run `down` even if capture fails. Close any interactive Atlas session first.
 To start with fresh app data, use `down` and a new `up`. A database reset
 preserves the device.
+
+## Local owner sign-in
+
+Use the synthetic `owner` household for Home (`overview`), Accounts
+(`cash-accounts`) and Transactions (`ledger`). This is local preparation
+only. Keep the CI sweep signed out while it gathers reliability data.
+
+Start with a clean, warm checkout, an unused workspace and the SDK for the
+selected platform. Choose **one** build. Run the build command from the repo
+root with Node 24. It copies the committed mobile app into a temporary Expo
+project, disables telemetry and bundles a local-only entry point. The output
+is a disposable app outside the repository. Never publish or cache it.
+
+```sh
+# iOS on Apple Silicon. Choose a free port, the same one in both commands.
+APP=$(bash scripts/qa/owner-build.sh ios 47392)
+# Return to Node 26 for the workspace CLI.
+pnpm wm env up --api-only --fixture owner --device ios --app "$APP" --api-port 47392 --postgres native
+```
+
+```sh
+# Android. Port 3001 belongs to the emulator. The host API port is dynamic.
+APP=$(bash scripts/qa/owner-build.sh android 3001)
+# Return to Node 26 for the workspace CLI.
+pnpm wm env up --api-only --fixture owner --device android --app "$APP"
+```
+
+Confirm the lease, device, app and API with `pnpm wm env status`. Then run
+`pnpm wm env sign-in`. The supervisor sends a short-lived sign-in request
+through the leased app's private cache. Android requires the disposable
+debuggable APK with `run-as`. The app deletes the request, signs in through
+Better Auth and checks the stored session against the seeded account at
+key 7. A successful command returns `ownerSignedIn: true` and reopens the
+ordinary app. Confirm Home on the device before capture. The result is a
+point-in-time check. Sign in again after a database reset.
+
+Set `PLATFORM` to `ios` or `android` and check each capture in Trazo.
+
+```sh
+pnpm wm env capture --profile "$PLATFORM" --journey overview
+pnpm wm env capture --profile "$PLATFORM" --journey cash-accounts
+pnpm wm env capture --profile "$PLATFORM" --journey ledger
+pnpm wm env down
+```
+
+On failure, check the device, local build and API origin, and stop your
+lease with `pnpm wm env down`. Remove your disposable build after use.
+Keep credentials, requests, screenshots and UI trees out of Git and logs.
 
 ## Two-factor verification
 

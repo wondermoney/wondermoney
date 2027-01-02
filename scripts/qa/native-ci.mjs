@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { setup } from './failure-issue.mjs'
-import { lastScreen } from './native-screen.mjs'
+import { iosFailures, lastScreen } from './native-screen.mjs'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
@@ -48,9 +48,14 @@ function labels(tree, found = new Set()) {
   return found
 }
 
-export function verifyReview({ home, revision, profile, journey, run, review }) {
-  const screens = signedOut[journey]
-  check(run.project === 'wondermoney' && only(run.profiles, profile) && only(run.journeys, journey))
+export function verifyReview({ home, revision, profile, journeys, run, review }) {
+  const screens = journeys.flatMap((id) => signedOut[id].map((screen) => [id, ...screen]))
+  check(run.project === 'wondermoney' && only(run.profiles, profile))
+  check(
+    Array.isArray(run.journeys) &&
+      run.journeys.length === journeys.length &&
+      journeys.every((id, i) => run.journeys[i] === id),
+  )
   check(run.shots === screens.length && only(Object.keys(run.trazo), profile) && run.trazo[profile])
   check(review.id === run.id && review.project === run.project && only(review.profiles, profile))
   check(only(Object.keys(review.platforms), profile) && review.platforms[profile] === profile)
@@ -62,7 +67,7 @@ export function verifyReview({ home, revision, profile, journey, run, review }) 
   const folder = realpathSync(review.dir)
   check(folder.startsWith(home + sep) && folder.endsWith(sep + run.id))
   check(realpathSync(run.manifest) === join(folder, 'run.json'))
-  for (const [index, [screen, ...required]] of screens.entries()) {
+  for (const [index, [journey, screen, ...required]] of screens.entries()) {
     const row = review.rows[index]
     check(row.journey === journey && row.screen === screen && row.captures.length === 1)
     const [shot] = row.captures
@@ -113,8 +118,12 @@ function failureHint(error) {
     [/EADDRINUSE/, 'port in use'],
     [/Supervisor exited|Startup interrupted/, 'supervisor stopped'],
     [/api exited before startup|api timed out/, 'API startup'],
+    [/Failed to run migrate:dev on the disposable database/, 'database migrations'],
+    [/Failed to run seed:dev on the disposable database/, 'database seeding'],
+    [/initdb/, 'database initialization'],
+    [/pg_ctl/, 'database server control'],
     [/psql|createdb|dropdb|QA template/, 'database preparation'],
-    [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
+    [/disposable database|native Postgres/i, 'database setup'],
     [/"maestro"\s*:\s*false/, 'Maestro version probe'],
     [/Device discovery failed/, 'device discovery'],
     [/Could not verify money\.wonder\.app/, 'app discovery'],
@@ -148,6 +157,7 @@ export async function nativeCI(
   let hint = ''
   let home
   let shots = 0
+  let batch
   // For the failure issue. Like the message, only fixed names and categories.
   const results = []
   try {
@@ -261,32 +271,38 @@ export async function nativeCI(
           }
         }
       }
-      for (const journey of journeys) {
-        stage = journey + ' lease'
+      // Trazo relaunches the app for each flow but can share one Maestro
+      // session and live doctor across the signed-out iOS journeys.
+      const groups = profile === 'ios' ? [journeys] : journeys.map((id) => [id])
+      for (const group of groups) {
+        const selection = group.join(',')
+        stage = selection + ' lease'
         const status = await qa('status')
         check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
         check(
           status.api === info.api && status.fixture === info.fixture && status.generation === info.generation,
         )
-        stage = journey + ' capture'
+        stage = selection + ' capture'
         progress(stage)
-        const run = await qa('capture', '--journey', journey, '--profile', profile)
+        if (group.length > 1) batch = { journeys: group, started: Date.now() }
+        const run = await qa('capture', '--journey', selection, '--profile', profile)
+        batch = undefined
         check(/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[a-f0-9]{8}$/.test(run.id))
-        stage = journey + ' comparison'
+        stage = selection + ' comparison'
         progress(stage)
         const review = JSON.parse(
           await command('atlas', ['compare', '--run', run.id, '--fail-on-missing', '--json'], 90000),
         )
-        stage = journey + ' evidence'
+        stage = selection + ' evidence'
         shots += verifyReview({
           home,
           revision,
           profile,
-          journey,
+          journeys: group,
           run,
           review,
         })
-        results.push({ journey, profile, ok: true })
+        for (const journey of group) results.push({ journey, profile, ok: true })
       }
     } finally {
       const previous = stage
@@ -305,12 +321,24 @@ export async function nativeCI(
     const step =
       (journey ? stage.slice(journey.length + 1) : profile + ' ' + stage) + (hint && ' (' + hint + ')')
     // Without a journey, the failure is in what every journey needs. A canceled run says nothing.
-    if (valid && !cancel.signal.aborted)
-      results.push(
-        journey
-          ? { journey, profile, ok: false, error: step }
-          : { journey: setup, profile: 'native', ok: false, error: step },
-      )
+    if (valid && !cancel.signal.aborted) {
+      const failed = batch && stage.endsWith(' capture') && iosFailures(home, batch, failureHint)
+      if (failed?.length) {
+        hint = failed.map((f) => [f.journey, f.hint].filter(Boolean).join(' ')).join(', ')
+        for (const f of failed)
+          results.push({
+            journey: f.journey,
+            profile,
+            ok: false,
+            error: 'capture' + (f.hint && ' (' + f.hint + ')'),
+          })
+      } else
+        results.push(
+          journey
+            ? { journey, profile, ok: false, error: step }
+            : { journey: setup, profile: 'native', ok: false, error: step },
+        )
+    }
   } finally {
     if (home) rmSync(home, { recursive: true, force: true })
     process.off('SIGINT', stop)

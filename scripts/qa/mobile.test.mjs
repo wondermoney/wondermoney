@@ -3,7 +3,24 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import timers from 'node:timers/promises'
-import { appPath, captureAndroid, configureDevice, targetFlags, waitForIOS } from './mobile.mjs'
+import { appPath, captureAndroid, captureTargets, configureDevice, targetFlags, waitForIOS } from './mobile.mjs'
+
+test('one iOS session accepts only distinct signed-out journeys with matching targets', () => {
+  const ios = { profile: 'ios', fixture: 'anon' }
+  const login = { id: 'sign-in', targets: [ios] }
+  const recovery = { id: 'native-recovery', targets: [ios] }
+  const batch = [login, recovery]
+  const ids = 'sign-in,native-recovery'
+  assert.deepEqual(captureTargets(batch, ids, 'ios', 'anon'), [ios, ios])
+  assert.throws(() => captureTargets([login], ids, 'ios', 'anon'), /profile/)
+  assert.throws(() => captureTargets(batch, 'sign-in,sign-in', 'ios', 'anon'), /distinct/)
+  for (const profile of ['android', 'desktop', 'ios,phone'])
+    assert.throws(() => captureTargets(batch, ids, profile, 'anon'), /signed-out iOS/)
+  assert.throws(() => captureTargets(batch, ids, 'ios', 'owner'), /signed-out iOS/)
+  const home = { id: 'overview', targets: [{ ...ios, fixture: 'owner' }] }
+  assert.throws(() => captureTargets([login, home], 'sign-in,overview', 'ios', 'anon'), /fixture/)
+  assert.deepEqual(captureTargets([home], 'overview', 'ios', 'owner'), home.targets)
+})
 
 test('a slow simulator rechecks ownership and retries only the interrupted install or lookup', async (t) => {
   const device = { platform: 'ios', id: 'leased' }
