@@ -10,6 +10,9 @@ plan:
     web: plan-web
   sources:
     - apps/web/components/budget
+    - apps/web/lib/api/budget/useBudgetForecast.ts
+    - apps/api/src/services/budget/budget-forecast.service.ts
+    - apps/api/src/services/budget/budget-incomes.ts
     - apps/mobile/src/features/budgets
     - apps/web/app/[locale]/(full-layout)/budgets/page.tsx
     - apps/mobile/src/app/(app)/(tabs)/budgets.tsx
@@ -36,6 +39,7 @@ budget-planning:
     phone: budget-planning-phone
   sources:
     - apps/web/components/budget
+    - apps/web/lib/budget/wizard
     - apps/web/app/[locale]/(no-layout)/budgets/wizard/categories/page.tsx
     - apps/web/app/[locale]/(no-layout)/budgets/wizard/dependents/page.tsx
     - apps/web/app/[locale]/(no-layout)/budgets/wizard/household/page.tsx
@@ -201,6 +205,25 @@ native-budget:
     - apps/mobile/src/lib/navigation/discard-guard.ts
     - apps/mobile/src/lib/api/lost-create.ts
     - apps/mobile/src/lib/api/use-lost-create.ts
+budget-one-time-income:
+  title: Add income for the selected budget month only
+  fixture: owner
+  precondition: Open the writable household budget and stop before saving
+  screens: [income-one-time]
+  flows: { web: budget-one-time-income-web }
+  sources:
+    - apps/web/components/budget/BudgetIncomeSection.tsx
+    - apps/web/components/budget/IncomeNewEditDialog.tsx
+    - apps/web/lib/api/budget/useAddBudgetIncomes.ts
+    - apps/web/lib/api/budget/useBudgetIncomeMutations.ts
+    - apps/web/lib/api/budget/useBudgetTemplateByYearAndMonth.ts
+    - apps/web/app/[locale]/(full-layout)/budgets/[budgetId]/[year]/[month]/budget-month-client.tsx
+    - apps/mobile/src/features/budgets/budget-income-route.tsx
+    - apps/mobile/src/features/budgets/budget-income-screen.tsx
+    - apps/mobile/src/features/budgets/budget-income-section.tsx
+    - apps/mobile/src/features/budgets/budgets-contract.ts
+    - apps/api/src/services/budget/budget-incomes.ts
+    - packages/shared/lib/budget-recurrence
 native-income:
   title: Add and edit a recurring budget income
   profiles:

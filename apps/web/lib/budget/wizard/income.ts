@@ -1,3 +1,5 @@
+import { annualBudgetIncome } from "@wondermoney/shared/budget-recurrence";
+
 import {
   convertMonthlyAmountToAnuallizedMonthlyAmount,
   convertRecurrencyIntoMonthsInYear,
@@ -23,20 +25,22 @@ export function calculateAverageMonthlyIncome(incomes: WizardIncome[]) {
   return calculateAnnualIncome(incomes) / 12;
 }
 
-// Budget API response income amounts currently use the monthly-equivalent
-// value submitted by the wizard, so recurrency must not be applied again.
+// Recurring amounts already include their frequency. Each one-time payment appears once.
 export function calculateStoredMonthlyEquivalentAnnualIncome(
   incomes: StoredMonthlyEquivalentIncome[],
 ) {
-  return incomes.reduce((acc, income) => acc + income.amount * 12, 0);
+  return annualBudgetIncome(incomes);
 }
 
 export function toBudgetCreateIncomes(incomes: WizardIncome[]) {
-  return incomes.map((income) => ({
-    ...income,
-    ...(income.isRecurrent && { recurrency: income.recurrency ?? DEFAULT_RECURRING_INCOME_FREQUENCY }),
-    amount: convertMonthlyAmountToAnuallizedMonthlyAmount(income.amount, incomePaymentsPerYear(income)),
-  }));
+  return incomes.map((income) => {
+    if (!income.isRecurrent) return { ...income, recurrency: "ONE_TIME" };
+    return {
+      ...income,
+      recurrency: income.recurrency ?? DEFAULT_RECURRING_INCOME_FREQUENCY,
+      amount: convertMonthlyAmountToAnuallizedMonthlyAmount(income.amount, incomePaymentsPerYear(income)),
+    };
+  });
 }
 
 export function replaceIncomeById<T extends WizardIncome>(

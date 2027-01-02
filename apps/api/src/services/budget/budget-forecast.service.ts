@@ -15,7 +15,8 @@ import { convertMoney, sumMoney } from '@utils/money';
 
 import { computeForecast, type ForecastMonth, type ForecastMonthInput, type ForecastRowInput, projectOccurrences } from './budget-forecast';
 import { loadGoalContributions } from './budget-goals.service';
-import { budgetMonthOf, budgetPeriodRange, shiftBudgetMonth } from './budget-period';
+import { incomesForMonth } from './budget-incomes';
+import { budgetMonthNumber, budgetMonthOf, budgetPeriodRange, shiftBudgetMonth } from './budget-period';
 import { monthIndex } from './budget-rollover';
 import { getMonthRollover, monthlyPlan, rolloverRowsOf } from './budget-rollover.service';
 import { getBudgetSpending } from './spending';
@@ -181,7 +182,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     return {
       goals: goals[index]?.amount ?? 0,
       goalsComplete: !goals[index]?.unconvertedGoals,
-      income: sumMoney(input.incomes.map((income) => income.amount)),
+      income: sumMoney(incomesForMonth(input.incomes, month).map((income) => income.amount)),
       month: month.month,
       rows: rows.map((row): ForecastRowInput => {
         const categoryKey = row.categoryKey.categoryKey;
@@ -212,10 +213,13 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
   const goalsComplete = goals.every((month) => !month?.unconvertedGoals);
   const rolloverComplete = [...rollover.values()].every((category) => !category.rolledOverIncomplete);
 
+  const forecastMonths = new Set(window.map(budgetMonthNumber));
   return {
     asOf,
     basis: {
-      plannedIncome: input.incomes.map((income) => ({ amount: income.amount, name: income.name })),
+      plannedIncome: input.incomes
+        .filter(({ oneTimeMonth }) => oneTimeMonth == null || forecastMonths.has(oneTimeMonth))
+        .map(({ amount, name, oneTimeMonth }) => ({ amount, name, ...(oneTimeMonth != null && { oneTimeMonth }) })),
       recurringItems: valued.flatMap(({ amount, categoryKey, currencyCode, item, originalAmount }) => (amount != null && currencyCode && used.has(item.recurringSeriesKey)
         ? [{ amount, cadence: item.cadence, categoryKey, currencyCode, name: item.displayName, originalAmount, recurringSeriesKey: item.recurringSeriesKey }]
         : [])),

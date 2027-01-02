@@ -1734,6 +1734,7 @@
   "linked-loan-repayment-context": "Collegata a {loanName}, rata <figure>{expense}</figure> di <figure>{total}</figure>",
   "linked-loan-repayment-context-unnamed": "Rimborso del prestito, rata <figure>{expense}</figure> di <figure>{total}</figure>",
   "linked-loan-repayment-details": "Dettagli del pagamento del prestito",
+  "one-time-income": "Solo questo mese",
   "is-recurrent-income": "È un'entrata ricorrente?",
   "budget-insights": "Approfondimenti sul budget",
   "make-budget-yours": "Personalizza questo budget",

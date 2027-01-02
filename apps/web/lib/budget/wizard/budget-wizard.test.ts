@@ -39,6 +39,14 @@ test("wizard income calculations use the edited recurring amount", () => {
   ]);
 });
 
+test("a one-time income counts once for suggestions and is saved in full", () => {
+  const refund = { id: "refund", name: "Tax refund", amount: 1200, isRecurrent: false };
+  assert.equal(calculateAverageMonthlyIncome([refund]), 100);
+  assert.deepEqual(toBudgetCreateIncomes([refund]), [
+    { ...refund, recurrency: "ONE_TIME" },
+  ]);
+});
+
 test("stored monthly-equivalent budget incomes annualize without applying recurrency again", () => {
   assert.equal(
     calculateStoredMonthlyEquivalentAnnualIncome([

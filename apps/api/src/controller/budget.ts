@@ -19,8 +19,8 @@ import { recordBudgetCreated, requestPlatform } from '@service/analytics/service
 import { applyAdjustment, assertAdjustmentCovered, ownFigures } from '@service/budget/budget-adjustment';
 import { getBudgetForecast as forecastBudget } from '@service/budget/budget-forecast.service';
 import { chooseGoalCounting, goalCountingOf, keepGoalCounting, loadGoalContributions, loadGoalCounting } from '@service/budget/budget-goals.service';
-import { addIncomesToBudget, deleteBudgetIncome, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
-import { budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
+import { addIncomesToBudget, deleteBudgetIncome, incomesForMonth, newBudgetIncome, updateBudgetIncome } from '@service/budget/budget-incomes';
+import { budgetMonthNumber, budgetMonthOf, budgetPeriodDays, budgetPeriodRange, shiftBudgetMonth } from '@service/budget/budget-period';
 import { getMonthRollover, getYearRollover, monthsOfRollover, rolloverRowsOf, withRollover } from '@service/budget/budget-rollover.service';
 import { suggestBudgetAmounts } from '@service/budget/budget-suggestions.service';
 import { budgetVisibilityOf } from '@service/budget/budget-visibility';
@@ -138,7 +138,7 @@ const CATEGORY_ALREADY_PLANNED = 'Category is already in the budget from this mo
 
 /**
  * Adds incomes to an existing budget; an income that names one of its incomes replaces that one
- * (`budget-incomes.ts`). Answers the budget's incomes, each `amount` its monthly equivalent.
+ * (`budget-incomes.ts`). Returns the recurring monthly amounts and one-time payments.
  */
 export async function addBudgetIncomes(req: Request, res: Response) {
   const { tenant } = authedContext(req);
@@ -174,8 +174,10 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
   budget.numAdults = houseHoldSize - dependentsNum;
   budget.numDependents = dependentsNum;
 
-  // Create budget template INCOMES, each its monthly equivalent beside its frequency.
-  const incomeTemplates = (incomes ?? []).map((income) => newBudgetIncome(budget, income));
+  const opening = budgetMonthOf(budget, new Date());
+  const incomeTemplates = (incomes ?? []).map((income) => newBudgetIncome(budget,
+    income.recurrency === 'ONE_TIME' ? { ...income, oneTimeMonth: budgetMonthNumber(opening) } : income,
+  ));
 
   // Create budget template categories
   // Get default categories
@@ -195,9 +197,10 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
   }
 
   // For each category, calculate the amount budgeted using the user data
-  // The income amount is already anualized
-  const totalHouseholdAnualizedMonthlyIncome =
-    incomes && incomes.length > 0 ? incomes.reduce((acc, income) => acc + income.amount, 0) : 0;
+  // Starter categories use the yearly average, even when a payment belongs to just one month.
+  const totalHouseholdAnualizedMonthlyIncome = (incomes ?? []).reduce(
+    (total, income) => total + (income.recurrency === 'ONE_TIME' ? income.amount / 12 : income.amount), 0,
+  );
 
   // Creates budget template categories for all default categories and for the whole year
   const budgetTemplateCategories = defaultBudgetCategories.flatMap((category) => {
@@ -212,7 +215,7 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
         numDependents: budget.numDependents,
         totalHouseholdAnualizedMonthlyIncome,
       });
-      budgetTemplateCategory.year = new Date().getFullYear();
+      budgetTemplateCategory.year = opening.year;
       budgetTemplateCategory.month = month + 1;
       budgetTemplateCategory.recurrency = category.recurrency;
       categoriesTemplates.push(budgetTemplateCategory);
@@ -392,6 +395,7 @@ function sendBudgetIncomes(res: Response, incomes: BudgetTemplateIncome[] | null
     incomes: incomes.map((income) => ({
       amount: income.amount,
       budgetTemplateIncomeKey: income.budgetTemplateIncomeKey,
+      ...(income.oneTimeMonth != null && { oneTimeMonth: income.oneTimeMonth }),
       name: income.name,
       recurrency: income.recurrency,
     })),
@@ -561,7 +565,7 @@ export async function getBudgetsFull(req: Request, res: Response) {
       completeness,
       currencyCode: budget.currencyKey.code,
       description: budget.description,
-      incomes: budgetIncomes,
+      incomes: incomesForMonth(budgetIncomes, { month, year }),
       month: currentMonthBudgetTemplates[0]!.month,
       name: budget.name,
       period: budgetPeriodDays(budgetPeriodRange(budget, year, month)),
@@ -673,7 +677,7 @@ export async function getBudgetTemplateByYearAndMonth(req: Request, res: Respons
       description: budget.description,
       // What Left to plan takes off for goals; null for a past month and a budget that doesn't count them.
       goalContributions,
-      incomes: budgetIncomes,
+      incomes: incomesForMonth(budgetIncomes, { month, year }),
       month: monthTemplate.month,
       name: budget.name,
       // The days the month covers, which its start day decides: clients show them under its name.
@@ -1140,7 +1144,7 @@ async function budgetYearResponse(req: Request, { budgetKey, lastMonth, year }: 
       categories: withRollover(categories, rollover),
       currencyCode: budget.currencyKey.code,
       description: budget.description,
-      incomes,
+      incomes: incomes.filter(({ oneTimeMonth }) => oneTimeMonth == null || (oneTimeMonth >= year * 100 + 1 && oneTimeMonth <= year * 100 + lastMonth)),
       name: budget.name,
       visibility: budgetVisibilityOf(budget),
       year,

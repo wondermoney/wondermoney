@@ -506,6 +506,7 @@ const FORMS: Record<string, FormCase> = {
     form: () => (
       <BudgetIncomeSection
         budgetKey={9}
+        budgetMonth={202612}
         currency="EUR"
         goals={null}
         incomes={[]}

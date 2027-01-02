@@ -54,30 +54,37 @@ export const deleteBudgetRequestSchema = z.object({
   }),
 });
 
-const recurringIncomeNeedsRecurrency = (data: { isRecurrent?: boolean; recurrency?: Recurrency }) => !data.isRecurrent || data.recurrency !== undefined;
+const recurringIncomeNeedsRecurrency = (data: { isRecurrent?: boolean; recurrency?: 'ONE_TIME' | Recurrency }) =>
+  data.recurrency === 'ONE_TIME' ? data.isRecurrent === false : !data.isRecurrent || data.recurrency !== undefined;
 const recurringIncomeNeedsRecurrencyError = { error: 'A recurring income needs its recurrency', path: ['recurrency'] };
 
 /**
  * One income of a budget, on a new budget or an existing one (`budget-incomes.ts`): `amount` is its
- * monthly equivalent, `recurrency` the frequency it is paid at, required when it recurs.
+ * monthly equivalent or full one-time amount, `recurrency` the frequency it is paid at, required when it recurs.
  */
 const budgetIncomeFields = z.object({
   amount: z.number().nonnegative().max(MAX_BUDGET_CATEGORY_AMOUNT, { message: budgetCategoryAmountErrorMessage })
-    .describe('The income\'s monthly equivalent: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
+    .describe('The full amount for ONE_TIME, otherwise the monthly equivalent: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
   isRecurrent: z.boolean(),
   name: z.string().trim().min(1).max(100),
-  recurrency: z.enum(Recurrency).optional().describe('The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true.'),
+  recurrency: z.union([z.enum(Recurrency), z.literal('ONE_TIME')]).optional()
+    .describe('For a recurring payment send its frequency and monthly equivalent. For a one-time payment send ONE_TIME, isRecurrent false and the full amount. A new budget uses its opening month.'),
 });
 
 const budgetIncomeSchema = budgetIncomeFields.refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError);
 
-/**
- * An income of an existing budget: a positive amount in the budget's currency. No currency has more
- * than 4 decimals; `budget-incomes.ts` refuses more than the budget's own has.
- */
+export const oneTimeMonthSchema = z.number().int().min(100001).max(999912).refine((value) => value % 100 >= 1 && value % 100 <= 12)
+  .describe('The selected budget month as YYYYMM. Required only for ONE_TIME.');
+
+const validIncomeMonth = (data: { oneTimeMonth?: number; recurrency?: 'ONE_TIME' | Recurrency }) =>
+  (data.recurrency === 'ONE_TIME') === (data.oneTimeMonth !== undefined);
+const incomeMonthError = { error: 'Supply a budget month only for a one-time payment', path: ['oneTimeMonth'] };
+
+/** No currency has more than 4 decimals. The service checks the budget's own precision. */
 const existingBudgetIncomeFields = budgetIncomeFields.extend({
   amount: z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { error: budgetCategoryAmountErrorMessage }).multipleOf(0.0001, { error: 'Amount must have at most 4 decimals' })
-    .describe('The income\'s monthly equivalent in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
+    .describe('The full amount for ONE_TIME, otherwise the monthly equivalent in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
+  oneTimeMonth: oneTimeMonthSchema.optional(),
 });
 
 /** An income sent to an existing budget, and the budget's income it replaces, if any. */
@@ -86,7 +93,8 @@ const addedBudgetIncomeSchema = existingBudgetIncomeFields
     replaceIncomeKey: z.number().int().positive().optional()
       .describe('The `budgetTemplateIncomeKey` of the budget\'s income this one replaces: its amount and frequency change and it keeps its name. Without it, the income is added as a new one, whatever its name.'),
   })
-  .refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError);
+  .refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError)
+  .refine(validIncomeMonth, incomeMonthError);
 
 export const createBudgetRequestSchema = z.object({
   body: z.object({
@@ -278,6 +286,7 @@ const budgetIncomeParams = z.object({
 export const updateBudgetIncomeRequestSchema = z.object({
   body: existingBudgetIncomeFields.partial()
     .refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError)
+    .refine(validIncomeMonth, incomeMonthError)
     .refine((income) => Object.keys(income).length > 0, { error: 'Nothing to update' }),
   params: budgetIncomeParams,
 });

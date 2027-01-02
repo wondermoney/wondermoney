@@ -3506,6 +3506,7 @@
     "confirmAdjustmentStays": "Il saldo iniziale o la rettifica resta in questo mese."
   },
   "budgetIncome": {
+    "oneTimeHelper": "L’intero importo conta solo nel mese del budget che hai scelto.",
     "title": "Entrate",
     "empty": "Aggiungi le tue entrate per vedere quanto resta da pianificare.",
     "over": "Hai pianificato {{amount}} al mese in più delle tue entrate.",

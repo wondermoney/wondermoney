@@ -16,6 +16,30 @@ describe('the budget wizard defaults', () => {
   useRequestContextEm(db);
   const http = tenantHttp('/v1/budget', budgetRoutes);
 
+  it('keeps the full one-time payment in the opening month without treating it as a salary', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const context = {};
+    await new CategorySeeder().run(em, context);
+    await new SubCategorySeeder().run(em, context);
+    await em.flush();
+
+    const api = http.as(home.appuser);
+    const created = await api.post('/v1/budget').send({
+      incomes: [{ amount: 1200, isRecurrent: false, name: 'Refund', recurrency: 'ONE_TIME' }],
+    }).expect(201);
+    const { budgetKey } = created.body as { budgetKey: number };
+    const now = new Date();
+    const year = now.getUTCFullYear();
+    const month = now.getUTCMonth() + 1;
+    const current = await api.get(`/v1/budget/${budgetKey}/${year}/${month}`).expect(200);
+    expect(current.body).toMatchObject({ budget: { incomes: [{ amount: 1200, oneTimeMonth: year * 100 + month }] } });
+    const other = await api.get(`/v1/budget/${budgetKey}/${year}/${month === 1 ? 2 : 1}`).expect(200);
+    expect(other.body).toMatchObject({ budget: { incomes: [] } });
+    const { categories } = (other.body as { budget: { categories: BudgetSpendingCategory[] } }).budget;
+    expect(categories.find((row) => row.child_category_name === 'RENT_MORTGAGE')?.category_budgeted_amount).toBe(25);
+  });
+
   it('stores each amount per occurrence, leaving the monthly conversion to the reader', async () => {
     const em = db.em();
     const home = await seedHousehold(em);

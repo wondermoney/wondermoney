@@ -3,6 +3,7 @@ import type { ZodSafeParseResult } from 'zod';
 
 import {
   addBudgetCategoryRequestSchema,
+  addBudgetIncomesRequestSchema,
   createBudgetRequestSchema,
   deleteBudgetCategoryRequestSchema,
   getBudgetTemplateByYearAndMonthRequestSchema,
@@ -11,6 +12,16 @@ import {
 } from '../budget';
 
 describe('budget month routes', () => {
+  it('requires a valid month for a one-time payment and refuses one for a salary', () => {
+    const payment = { amount: 1200, isRecurrent: false, name: 'Refund', recurrency: 'ONE_TIME' };
+    const accepted = (income: object) => addBudgetIncomesRequestSchema.safeParse({ body: { incomes: [income] }, params: { budgetKey: 7 } }).success;
+    expect(accepted({ ...payment, oneTimeMonth: 202612 })).toBe(true);
+    for (const oneTimeMonth of [undefined, 202600, 202613, 202601.5, 1]) {
+      expect(accepted({ ...payment, oneTimeMonth })).toBe(false);
+    }
+    expect(accepted({ ...payment, isRecurrent: true, oneTimeMonth: 202612, recurrency: 'MONTHLY' })).toBe(false);
+  });
+
   it('rejects invalid calendar months before reading or changing a budget period', () => {
     const routes = [getBudgetTemplateByYearAndMonthRequestSchema, getBudgetTemplateByYearUntilMonthRequestSchema, updateBudgetCategoryAmountRequestSchema, deleteBudgetCategoryRequestSchema];
     for (const route of routes) {

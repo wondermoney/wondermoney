@@ -45,6 +45,17 @@ describe('the income route', () => {
   beforeEach(() => { mockBack.mockReset(); mockWrite.mockReset(); mockPending = false; mockRemovalBlocked = false })
   afterEach(() => jest.restoreAllMocks())
 
+  it('saves the full one-time amount in the month that opened the editor', async () => {
+    const view = await renderRoute()
+    await fireEvent.changeText(view.getByLabelText('Income name'), 'Tax refund')
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '1200')
+    await fireEvent.press(view.getByText('Monthly'))
+    await fireEvent.press(view.getByRole('radio', { name: 'One-time' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+    expect(mockWrite.mock.calls[0][0].income).toEqual({ name: 'Tax refund', amount: 1200, isRecurrent: false, recurrency: 'ONE_TIME', oneTimeMonth: 202604 })
+  })
+
   it('leaves once a new income is saved, though the write still reads as pending', async () => {
     const view = await renderRoute()
     await fireEvent.changeText(view.getByLabelText('Income name'), 'Rent')

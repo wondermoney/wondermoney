@@ -70,7 +70,7 @@ export interface GetBudgetForecastResponse {
   budgetKey: number;
   currencyCode: SupportedCurrencyCodes;
   basis: {
-    plannedIncome: { name: string; amount: number }[];
+    plannedIncome: { name: string; amount: number; oneTimeMonth?: number }[];
     recurringItems: BudgetForecastRecurringItem[];
   };
   completeness: AmountsCompleteness & { unconvertedRecurringItems: number };

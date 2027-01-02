@@ -9,7 +9,7 @@ interface BudgetIncomeRef {
   incomeKey: number;
 }
 
-/** Changes one of a budget's incomes: its name, monthly equivalent and frequency, each only when sent. */
+/** Update only the income fields the user changed. */
 export const useEditBudgetIncome = () =>
   useMutation({
     mutationFn: ({

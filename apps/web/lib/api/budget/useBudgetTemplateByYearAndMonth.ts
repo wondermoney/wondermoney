@@ -51,6 +51,8 @@ export interface BudgetCategory {
 export type BudgetIncome = {
   /** Sent by current servers; the oldest income has the lowest key. */
   budgetTemplateIncomeKey?: number;
+  /** YYYYMM for a payment that counts only in that budget month. */
+  oneTimeMonth?: number | null;
   name: string;
   amount: number;
   recurrency: string;

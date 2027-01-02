@@ -59,7 +59,7 @@ export function replaceableBudgetIncomes(
   return incomes
     .filter(
       (income): income is ReplaceableBudgetIncome =>
-        typeof income.budgetTemplateIncomeKey === "number",
+        income.oneTimeMonth == null && typeof income.budgetTemplateIncomeKey === "number",
     )
     .sort((a, b) => a.budgetTemplateIncomeKey - b.budgetTemplateIncomeKey);
 }

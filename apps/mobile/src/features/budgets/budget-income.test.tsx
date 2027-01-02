@@ -20,7 +20,7 @@ const renderWithI18n = async (node: React.ReactElement, locale = 'en') => {
 
 const renderScreen = async (income: BudgetIncomeViewModel | null, overrides: Partial<React.ComponentProps<typeof BudgetIncomeScreen>> = {}, locale = 'en') => {
   const props: React.ComponentProps<typeof BudgetIncomeScreen> = {
-    state: { status: 'ready', income, currency: 'EUR' },
+    state: { status: 'ready', income, currency: 'EUR', budgetMonth: 202612 },
     pending: false,
     onBack: jest.fn(),
     onRetry: jest.fn(),
@@ -87,6 +87,16 @@ describe('a budget month and its income', () => {
 
 describe('the income editor', () => {
   afterEach(() => jest.restoreAllMocks())
+
+  it('reopens a refund in full and keeps its month when editing it', async () => {
+    const { props, view } = await renderScreen({ ...salary, name: 'Refund', amount: 1200, oneTimeMonth: 202612 })
+    expect(view.getByText('One-time')).toBeTruthy()
+    expect(view.getByLabelText('Amount per occurrence')).toHaveDisplayValue('1200')
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '1200.05')
+    await fireEvent.press(view.getByRole('button', { name: 'Save income' }))
+    const pay = { amount: 1200.05, oneTimeMonth: 202612, isRecurrent: false, recurrency: 'ONE_TIME' }
+    expect(props.onSave).toHaveBeenCalledWith({ name: 'Refund', ...pay }, pay)
+  })
 
   it('edits a yearly income by its payment and saves the monthly equivalent', async () => {
     const { props, view } = await renderScreen(allowance)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, amountToUse, currencyDecimals, currencyFractionDigits, incomePayment, isBelowSmallestAmount, isOverPlan, leftToPlan, monthlyIncomeAmount, roundDownToCurrency, roundUpToCurrency, shareInSmallestAmounts, smallestAmount, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
+import { annualBudgetIncome, amountPerOccurrence, amountToUse, currencyDecimals, currencyFractionDigits, incomePayment, isBelowSmallestAmount, isOverPlan, leftToPlan, monthlyIncomeAmount, roundDownToCurrency, roundUpToCurrency, shareInSmallestAmounts, smallestAmount, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -199,6 +199,7 @@ describe('shareInSmallestAmounts', () => {
 
 describe('a budget income, kept as its monthly equivalent', () => {
   it.each([
+    [1200.01, null, 'EUR', 1200.01],
     [2200, 1, 'EUR', 183.33],
     [1000, 14, 'EUR', 1166.67],
     [2200, 1, 'JPY', 183.33],
@@ -224,6 +225,12 @@ describe('a budget income, kept as its monthly equivalent', () => {
         expect(monthlyIncomeAmount(incomePayment(kept, times, 'EUR'), times, 'EUR')).toBe(kept);
       }
     }
+  });
+});
+
+describe('annualBudgetIncome', () => {
+  it('counts a one-time income once and a monthly equivalent twelve times', () => {
+    expect(annualBudgetIncome([{ amount: 2000 }, { amount: 100, oneTimeMonth: null }, { amount: 1200.01, oneTimeMonth: 202612 }])).toBe(26400.01);
   });
 });
 

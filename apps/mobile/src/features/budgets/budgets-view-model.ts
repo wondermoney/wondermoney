@@ -1,4 +1,4 @@
-import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
+import { annualBudgetIncome, zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import type { TFunction } from 'i18next'
 
 import { parseSafeCategoryColor } from '@/features/categories/categories-view-model'
@@ -59,12 +59,13 @@ export type BudgetCategoryChildViewModel = BudgetCategoryViewModel & Readonly<{
   rawAmount: number
 }>
 
-/** `amount` is the monthly equivalent. `id` is null on a server that does not send it: the income can then only be read. */
+/** `amount` is what the selected month counts. `id` is null on a server that does not send it: the income can then only be read. */
 export type BudgetIncomeViewModel = Readonly<{
   id: number | null
   name: string
   amount: number
   recurrence: BudgetRecurrence | null
+  oneTimeMonth?: number | null
 }>
 
 export type BudgetViewModel = Readonly<{
@@ -220,7 +221,7 @@ export function mapBudget(dto: BudgetDto & { rolloverComplete?: boolean }, t: TF
     totals,
     categories,
     accounts: mapBudgetAccounts(dto.accounts),
-    incomes: dto.incomes.map((income) => ({ id: income.budgetTemplateIncomeKey ?? null, name: income.name, amount: income.amount, recurrence: income.recurrency })),
+    incomes: dto.incomes.map((income) => ({ id: income.budgetTemplateIncomeKey ?? null, name: income.name, amount: income.amount, recurrence: income.recurrency, oneTimeMonth: income.oneTimeMonth })),
     goalContributions: dto.goalContributions ?? null,
     periodStartDay: dto.periodStartDay,
     period: dto.period ?? null,
@@ -234,12 +235,6 @@ export const mapBudgets = (response: { budgets: (BudgetDto & { rolloverComplete?
   response.budgets.map((budget) => mapBudget(budget, t))
 )
 
-/** Each stored income amount is already the monthly-equivalent value (submitted normalized by
- * the create wizard), so recurrence is not applied again here — just annualized. */
-const calculateAnnualIncome = (incomes: readonly { amount: number }[]): number => (
-  incomes.reduce((sum, income) => sum + income.amount * 12, 0)
-)
-
 export function mapBudgetYear(dto: BudgetYearDto & { rolloverComplete?: boolean }, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
   const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
@@ -248,7 +243,7 @@ export function mapBudgetYear(dto: BudgetYearDto & { rolloverComplete?: boolean 
     description: dto.description ?? null,
     currencyCode: dto.currencyCode,
     year: authoritativeYear ?? dto.year,
-    totalIncome: calculateAnnualIncome(dto.incomes),
+    totalIncome: annualBudgetIncome(dto.incomes),
     totals,
     categories,
     accounts: mapBudgetAccounts(dto.accounts),

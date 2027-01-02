@@ -24,6 +24,7 @@ import { RecurringAmountType, RecurringCadence, RecurringSeriesSource, Recurring
 import { RULE_EXPORT_FORMAT, RULE_EXPORT_VERSION } from '@service/rules/rule-export.schema';
 import { LIST_OPERATORS, NUMBER_OPERATORS, TEXT_OPERATORS, UNCATEGORIZED } from '@service/rules/rule-schema';
 import { Recurrency } from '@utils/budget';
+import { oneTimeMonthSchema } from '@validators/budget';
 import {
   companyInformationResponseSchema,
   earningsResponseSchema,
@@ -814,10 +815,11 @@ const goalContributionsSchema = z.object({
 });
 
 export const budgetIncomeSchema = open('BudgetIncome', {
-  amount: money.describe('The income\'s monthly equivalent, which the budget adds up as its monthly income.'),
+  amount: money.describe('The amount for the month. Count it once for a one-time payment and twelve times for recurring income in a full year.'),
   budgetTemplateIncomeKey: id,
   name: z.string(),
-  recurrency: z.enum(Recurrency).describe('The frequency the income is paid at, kept beside its monthly equivalent.'),
+  oneTimeMonth: oneTimeMonthSchema.nullish().describe('Only this budget month (YYYYMM) receives the amount. Null or absent for recurring income.'),
+  recurrency: z.enum(Recurrency).describe('The payment frequency for recurring income. Ignore for a one-time payment.'),
 });
 
 /** An income as a budget read lists it, with the key of its budget. */
@@ -949,7 +951,7 @@ export const budgetYearResponseSchema = open('BudgetYearResponse', {
 export const budgetForecastSchema = open('BudgetForecast', {
   asOf: date.describe('The day the forecast was made on, `YYYY-MM-DD`: spending is actual up to it, projected after.'),
   basis: z.object({
-    plannedIncome: z.array(z.object({ amount: money, name: z.string() })).describe('The budget\'s planned income, per month.'),
+    plannedIncome: z.array(z.object({ amount: money, name: z.string(), oneTimeMonth: oneTimeMonthSchema.optional() })).describe('Income in the forecast window. A one-time payment counts only in its named month.'),
     recurringItems: z.array(z.object({
       amount: money.describe('One payment, in the budget\'s currency.'),
       cadence: z.enum(RecurringCadence),

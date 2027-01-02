@@ -91,17 +91,15 @@ export function OverIncomeWarning({
 const paymentsPerYear = (income: BudgetIncome) =>
   convertRecurrencyIntoMonthsInYear(income.recurrency);
 
-/**
- * A budget's income, which every month of it shares: what comes in, where it can be corrected, and
- * what the month's plan leaves of it.
- */
+/** The selected month's recurring income, one-time payments and amount left to plan. */
 export function BudgetIncomeSection({
   budgetKey,
+  budgetMonth,
   incomes,
   planned,
   goals,
   currency,
-}: PlanProps & { budgetKey: number }) {
+}: PlanProps & { budgetKey: number; budgetMonth: number }) {
   const t = useTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -125,7 +123,7 @@ export function BudgetIncomeSection({
 
   const openDialog = (income?: BudgetIncome) => {
     saved.open(
-      income ? savedIncome(editableIncome(income, currency), currency) : null,
+      income ? savedIncome(editableIncome(income, currency), currency, budgetMonth) : null,
     );
     setDialog(({ session }) => ({ open: true, session: session + 1, income }));
   };
@@ -160,7 +158,7 @@ export function BudgetIncomeSection({
   };
 
   const save = async (data: IncomeData) => {
-    const next = savedIncome(data, currency);
+    const next = savedIncome(data, currency, budgetMonth);
     const incomeKey = dialog.income?.budgetTemplateIncomeKey;
     if (incomeKey === undefined) {
       const income = { ...next.name, ...next.pay };
@@ -229,7 +227,11 @@ export function BudgetIncomeSection({
                     <span className="text-foreground block truncate font-medium">
                       {income.name}
                     </span>
-                    {times === 12 ? null : (
+                    {income.oneTimeMonth != null ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {t("one-time-income")}
+                      </span>
+                    ) : times === 12 ? null : (
                       <span className="text-muted-foreground block text-xs">
                         {t.rich("budgetIncome.payment", {
                           times: t("times-per-year", { count: times }),
@@ -367,23 +369,23 @@ interface SavedIncome {
   pay: {
     amount: number;
     isRecurrent: boolean;
-    recurrency: IncomeData["recurrency"];
+    recurrency: IncomeData["recurrency"] | "ONE_TIME";
+    oneTimeMonth?: number;
   };
 }
-const savedIncome = (data: IncomeData, currency: string): SavedIncome => {
-  const recurrency = data.isRecurrent
-    ? (data.recurrency ?? "MONTHLY")
-    : undefined;
+const savedIncome = (data: IncomeData, currency: string, budgetMonth: number): SavedIncome => {
+  const recurrency = data.recurrency ?? "MONTHLY";
   return {
     name: { name: data.name },
     pay: {
       amount: monthlyIncomeAmount(
         data.amount,
-        recurrency ? convertRecurrencyIntoMonthsInYear(recurrency) : 1,
+        data.isRecurrent ? convertRecurrencyIntoMonthsInYear(recurrency) : null,
         currency,
       ),
       isRecurrent: data.isRecurrent,
-      recurrency,
+      recurrency: data.isRecurrent ? recurrency : "ONE_TIME",
+      ...(!data.isRecurrent && { oneTimeMonth: budgetMonth }),
     },
   };
 };
@@ -396,6 +398,6 @@ const editableIncome = (
   id: String(income.budgetTemplateIncomeKey),
   name: income.name,
   amount: incomePayment(income.amount, paymentsPerYear(income), currency),
-  isRecurrent: true,
+  isRecurrent: income.oneTimeMonth == null,
   recurrency: income.recurrency as IncomeData["recurrency"],
 });

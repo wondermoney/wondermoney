@@ -29,10 +29,11 @@ export const monthlyEquivalent = (amount: number, isRecurrent: boolean, recurren
 )
 
 const toCreateIncome = (income: EditableIncome): BudgetCreateIncome => {
-  const amount = monthlyEquivalent(Number(income.amount), income.isRecurrent, income.recurrency)
+  const name = income.name.trim()
+  const amount = Number(income.amount)
   return income.isRecurrent
-    ? { name: income.name.trim(), amount, isRecurrent: true, recurrency: income.recurrency }
-    : { name: income.name.trim(), amount, isRecurrent: false }
+    ? { name, amount: monthlyEquivalent(amount, true, income.recurrency), isRecurrent: true, recurrency: income.recurrency }
+    : { name, amount, isRecurrent: false, recurrency: 'ONE_TIME' }
 }
 
 /** Always states the visibility, so the request says what the person chose rather than relying on the API's default. */
