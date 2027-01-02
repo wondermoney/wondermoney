@@ -75,6 +75,25 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Prepare the pinned simulator while the workspace installs
+        if: matrix.platform == 'ios'
+        id: runtime
+        run: |
+          set -euo pipefail
+          # A new directory per job prevents a stale completion from satisfying the join.
+          dir=$(mktemp -d "$RUNNER_TEMP/wm-ios-runtime.XXXXXXXX")
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          # Close the step's streams, but keep the job's process tracking for cancellation.
+          (
+            trap '' HUP
+            if xcrun simctl list runtimes --json | jq -e --arg version "$WM_QA_IOS_RUNTIME" \
+                'any(.runtimes[]; .isAvailable and .name == ("iOS " + $version))' ||
+                xcodebuild -downloadPlatform iOS -buildVersion "$WM_QA_IOS_RUNTIME"; then
+              touch "$dir/ready"
+            else
+              touch "$dir/failed"
+            fi
+          ) </dev/null >/dev/null 2>&1 &
       - id: setup
         uses: ./.github/actions/setup-workspace
         with:
@@ -82,6 +101,34 @@ jobs:
       - uses: ./.github/actions/build-libs
         with:
           node-version: ${{ steps.setup.outputs.node-version }}
+
+      # Start Metro with the mobile toolchain. Restore the root Node version
+      # immediately for the database checks and Atlas installation.
+      - uses: actions/setup-node@v7
+        if: matrix.platform == 'ios'
+        with:
+          node-version-file: apps/mobile/.nvmrc
+      - name: Export iOS JavaScript while the runner installs the test tools
+        id: bundle
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/wm-ios-bundle.XXXXXXXX")
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          (
+            trap '' HUP
+            export WM_IOS_BUNDLE="$dir"
+            if .github/scripts/build-qa-mobile.sh ios export; then
+              echo "$SECONDS" > "$dir/elapsed"
+              touch "$dir/ready"
+            else
+              touch "$dir/failed"
+            fi
+          ) </dev/null >"$dir/export.log" 2>&1 &
+      - uses: actions/setup-node@v7
+        if: matrix.platform == 'ios'
+        with:
+          node-version-file: .nvmrc
 
       - name: Install Android SDK and check hardware acceleration
         if: matrix.platform == 'android'
@@ -94,24 +141,12 @@ jobs:
             'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
           "$ANDROID_HOME/emulator/emulator" -accel-check
           "$ANDROID_HOME/platform-tools/adb" start-server
-      - name: Prepare the simulator and database tools in parallel
+      - name: Install PostgreSQL for the simulator
         if: matrix.platform == 'ios'
         run: |
           set -euo pipefail
           # Homebrew's post-install step links versioned share and extension directories.
-          brew install postgresql@18 &
-          database_tools=$!
-          # Keep the current Xcode SDK for Expo, but run on a lighter simulator.
-          has_runtime() {
-            xcrun simctl list runtimes --json | jq -e --arg version "$WM_QA_IOS_RUNTIME" \
-              'any(.runtimes[]; .isAvailable and .name == ("iOS " + $version))' >/dev/null
-          }
-          if ! has_runtime; then
-            xcodebuild -downloadPlatform iOS -buildVersion "$WM_QA_IOS_RUNTIME"
-          fi
-          xcrun simctl list runtimes available
-          has_runtime
-          wait "$database_tools"
+          brew install postgresql@18
           pg_bin="$(brew --prefix postgresql@18)/bin"
           test -r "$("$pg_bin/pg_config" --sharedir)/postgres.bki"
           test -r "$("$pg_bin/pg_config" --sharedir)/extension/pg_trgm.control"
@@ -125,6 +160,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: ./.github/actions/setup-atlas
+      - name: Install and start the pinned Maestro CLI before booting the device
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/app-atlas/bin/install-maestro"
+          "$RUNNER_TEMP/app-atlas/.tools/maestro/bin/maestro" --version
+          echo "$RUNNER_TEMP/app-atlas/.tools/maestro/bin" >> "$GITHUB_PATH"
+          df -h "$RUNNER_TEMP"
+      - name: Verify the simulator before querying the Xcode SDK
+        id: simulator
+        if: matrix.platform == 'ios'
+        timeout-minutes: 12
+        env:
+          RUNTIME_DIR: ${{ steps.runtime.outputs.dir }}
+        run: |
+          set -euo pipefail
+          test -d "$RUNTIME_DIR"
+          until [ -f "$RUNTIME_DIR/ready" ]; do
+            if [ -f "$RUNTIME_DIR/failed" ]; then
+              echo "::error::Failed to install iOS $WM_QA_IOS_RUNTIME"
+              exit 1
+            fi
+            if (( SECONDS >= 600 )); then
+              echo "::error::Timed out installing iOS $WM_QA_IOS_RUNTIME"
+              exit 1
+            fi
+            sleep 2
+          done
+          xcrun simctl list runtimes available
+          xcrun simctl list runtimes --json | jq -e --arg version "$WM_QA_IOS_RUNTIME" \
+            'any(.runtimes[]; .isAvailable and .name == ("iOS " + $version))' >/dev/null
       - uses: actions/setup-node@v7
         with:
           node-version-file: apps/mobile/.nvmrc
@@ -141,8 +209,18 @@ jobs:
             enabled=true
           fi
           unset WM_NATIVE_QA_CACHE_KEY
-          if ! digest=$(node scripts/qa/native-key.mjs "$PLATFORM") || [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
-            echo "::warning::Could not identify the toolchain. Compiling without the shared cache."
+          if ! digest=$(node scripts/qa/native-key.mjs "$PLATFORM"); then
+            digest=
+            # Xcode can still be indexing the new runtime on the first SDK query.
+            if [[ "$enabled" == true && "$PLATFORM" == ios ]]; then
+              echo "::notice::iOS toolchain lookup failed. Retrying once."
+              digest=$(node scripts/qa/native-key.mjs ios) || digest=
+            fi
+          fi
+          if [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+            message="Could not identify the toolchain. Compiling without the shared cache. This build cannot be saved for reuse."
+            echo "::warning::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
@@ -163,7 +241,31 @@ jobs:
         run: node scripts/qa/native-cache.mjs restore "$SCOPE" || true
       - name: Bundle current code and build only when needed
         id: build
-        run: .github/scripts/build-qa-mobile.sh "${{ matrix.platform }}"
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          WM_IOS_BUNDLE: ${{ steps.bundle.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [[ "$PLATFORM" == android ]]; then
+            exec .github/scripts/build-qa-mobile.sh android
+          fi
+          test "$PLATFORM" = ios
+          test -d "$WM_IOS_BUNDLE"
+          until [[ -f "$WM_IOS_BUNDLE/ready" ]]; do
+            if [[ -f "$WM_IOS_BUNDLE/failed" ]]; then
+              echo "::error::Failed to export the current iOS bundle"
+              exit 1
+            fi
+            if (( SECONDS >= 600 )); then
+              echo "::error::Timed out waiting for the current iOS bundle"
+              exit 1
+            fi
+            sleep 1
+          done
+          elapsed=$(cat "$WM_IOS_BUNDLE/elapsed")
+          [[ "$elapsed" =~ ^[0-9]+$ ]]
+          echo "iOS bundle export ${elapsed}s · waited ${SECONDS}s after setup" | tee -a "$GITHUB_STEP_SUMMARY"
+          .github/scripts/build-qa-mobile.sh ios finish
       - name: Exercise rebundling on the private PR build
         if: github.event_name == 'pull_request'
         id: probe
@@ -186,16 +288,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: ./.github/actions/setup-atlas
-      - name: Install and start the pinned Maestro CLI before booting the device
-        env:
-          MAESTRO_CLI_NO_ANALYTICS: '1'
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/app-atlas/bin/install-maestro"
-          "$RUNNER_TEMP/app-atlas/.tools/maestro/bin/maestro" --version
-          echo "$RUNNER_TEMP/app-atlas/.tools/maestro/bin" >> "$GITHUB_PATH"
-          df -h "$RUNNER_TEMP"
       - name: Verify selected journeys against a disposable API
         env:
           APP: ${{ steps.probe.outputs.app || steps.build.outputs.app }}
@@ -224,7 +316,43 @@ jobs:
         run: node scripts/qa/native-cache.mjs save "$SCOPE"
       - name: Cache only the encrypted base
         if: steps.seal.outcome == 'success'
+        continue-on-error: true
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/wm-native.enc
           key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # The save action can succeed even when GitHub declines a cache reservation.
+      # Look up this attempt's key without downloading or matching an older build.
+      - name: Confirm the encrypted base is available
+        id: saved
+        if: steps.seal.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v6
+        with: &native_lookup
+          path: ${{ runner.temp }}/wm-native.enc
+          key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+          lookup-only: true
+      - name: Allow time for the cache to appear
+        if: steps.seal.outcome == 'success' && steps.saved.outputs.cache-hit != 'true'
+        run: sleep 5
+      - name: Recheck the encrypted base
+        id: recheck
+        if: steps.seal.outcome == 'success' && steps.saved.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v6
+        with: *native_lookup
+      - name: Report cache availability
+        if: steps.seal.outcome == 'success'
+        env:
+          FIRST_HIT: ${{ steps.saved.outputs.cache-hit }}
+          RETRY_HIT: ${{ steps.recheck.outputs.cache-hit }}
+        run: |
+          if [[ "$FIRST_HIT" == true || "$RETRY_HIT" == true ]]; then
+            echo "Confirmed the encrypted native build is in the Actions cache." >> "$GITHUB_STEP_SUMMARY"
+          else
+            message="Could not confirm the native cache save. The next run may rebuild. Check the cache save log and Actions cache usage."
+            echo "::warning::$message"
+            echo "**Warning** $message" >> "$GITHUB_STEP_SUMMARY"
+          fi

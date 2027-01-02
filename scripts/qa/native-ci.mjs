@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import {
   appendFileSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -12,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { setup } from './failure-issue.mjs'
-import { lastScreen } from './native-screen.mjs'
+import { iosFailures, lastScreen } from './native-screen.mjs'
 import { dir, runtimeEnv, workspace } from './runtime.mjs'
 
 // Keep this smoke test independent of catalog edits that could remove a step
@@ -48,9 +49,14 @@ function labels(tree, found = new Set()) {
   return found
 }
 
-export function verifyReview({ home, revision, profile, journey, run, review }) {
-  const screens = signedOut[journey]
-  check(run.project === 'wondermoney' && only(run.profiles, profile) && only(run.journeys, journey))
+export function verifyReview({ home, revision, profile, journeys, run, review }) {
+  const screens = journeys.flatMap((id) => signedOut[id].map((screen) => [id, ...screen]))
+  check(run.project === 'wondermoney' && only(run.profiles, profile))
+  check(
+    Array.isArray(run.journeys) &&
+      run.journeys.length === journeys.length &&
+      journeys.every((id, i) => run.journeys[i] === id),
+  )
   check(run.shots === screens.length && only(Object.keys(run.trazo), profile) && run.trazo[profile])
   check(review.id === run.id && review.project === run.project && only(review.profiles, profile))
   check(only(Object.keys(review.platforms), profile) && review.platforms[profile] === profile)
@@ -62,7 +68,7 @@ export function verifyReview({ home, revision, profile, journey, run, review }) 
   const folder = realpathSync(review.dir)
   check(folder.startsWith(home + sep) && folder.endsWith(sep + run.id))
   check(realpathSync(run.manifest) === join(folder, 'run.json'))
-  for (const [index, [screen, ...required]] of screens.entries()) {
+  for (const [index, [journey, screen, ...required]] of screens.entries()) {
     const row = review.rows[index]
     check(row.journey === journey && row.screen === screen && row.captures.length === 1)
     const [shot] = row.captures
@@ -77,7 +83,7 @@ export function verifyReview({ home, revision, profile, journey, run, review }) 
   return screens.length
 }
 
-function leaseIdentity(info, lease) {
+export function leaseIdentity(info, lease) {
   check(lease.workspace === workspace && Number.isSafeInteger(lease.pid) && lease.pid > 0)
   check(lease.db.owner && lease.db.owner === lease.device.owner)
   check(
@@ -86,11 +92,11 @@ function leaseIdentity(info, lease) {
   return [lease.pid, lease.db.owner, lease.device.id].join('/')
 }
 
-const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8'))
+export const readLease = () => JSON.parse(readFileSync(join(dir, 'lease.json'), 'utf8'))
 
 // Subprocess errors may contain credentials, paths, or text from the device.
 // Only report fixed categories. Never interpolate a match or the command.
-function failureHint(error) {
+export function failureHint(error) {
   // execFile can time out before the client writes a diagnostic.
   if (error?.timedOut === true) return 'command timeout'
   const output = String(error?.stderr ?? '') + '\n' + String(error?.stdout ?? '')
@@ -113,8 +119,12 @@ function failureHint(error) {
     [/EADDRINUSE/, 'port in use'],
     [/Supervisor exited|Startup interrupted/, 'supervisor stopped'],
     [/api exited before startup|api timed out/, 'API startup'],
+    [/Failed to run migrate:dev on the disposable database/, 'database migrations'],
+    [/Failed to run seed:dev on the disposable database/, 'database seeding'],
+    [/initdb/, 'database initialization'],
+    [/pg_ctl/, 'database server control'],
     [/psql|createdb|dropdb|QA template/, 'database preparation'],
-    [/disposable database|initdb|pg_ctl|native Postgres/i, 'database setup'],
+    [/disposable database|native Postgres/i, 'database setup'],
     [/"maestro"\s*:\s*false/, 'Maestro version probe'],
     [/Device discovery failed/, 'device discovery'],
     [/Could not verify money\.wonder\.app/, 'app discovery'],
@@ -148,6 +158,11 @@ export async function nativeCI(
   let hint = ''
   let home
   let shots = 0
+  let batch
+  const timings = []
+  const measure = (name, ms) => {
+    if (Number.isSafeInteger(ms) && ms >= 0) timings.push(name + ' ' + Math.round(ms / 1000) + 's')
+  }
   // For the failure issue. Like the message, only fixed names and categories.
   const results = []
   try {
@@ -167,12 +182,6 @@ export async function nativeCI(
       WM_QA_WAIT_FOR_IOS: profile === 'ios' ? '1' : undefined,
       ATLAS_HOME: home,
     }
-    if (profile === 'ios') {
-      // Only the standalone driver probe uses these values. The QA CLI
-      // constructs its own environment for Atlas's shorter tool calls.
-      env.MAESTRO_CLI_NO_ANALYTICS = '1'
-      env.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
-    }
     // Neither stream is safe to forward, including on failure or cancellation.
     const command = async (bin, args, timeout, cleanup = false) =>
       (
@@ -183,7 +192,12 @@ export async function nativeCI(
           maxBuffer: 8 * 1024 * 1024,
         })
       ).stdout
-    const timeouts = { up: profile === 'ios' ? 960000 : 720000, capture: profile === 'ios' ? 720000 : 420000 }
+    // Trazo now starts XCTest during capture. Keep both startup allowances
+    // separate from the existing twelve minutes for doctor and the flows.
+    const timeouts = {
+      up: profile === 'ios' ? 960000 : 720000,
+      capture: profile === 'ios' ? 720000 + 720000 + 240000 : 420000,
+    }
     const qa = async (action, ...args) =>
       JSON.parse(
         await command(
@@ -224,69 +238,77 @@ export async function nativeCI(
           !info.storage &&
           !info.nativeLoginFile,
       )
-      if (profile === 'ios') {
-        // Start XCTest on the fresh simulator before the first timed Trazo
-        // call. Read only the home screen and discard the result in memory.
-        check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
-        let timeout = 600000
-        for (const [attempt, label] of ['iOS driver preflight', 'iOS driver retry'].entries()) {
-          stage = label
-          progress(stage)
+      measure('seed template', info.timings?.templateMs)
+      measure('device setup', info.timings?.deviceMs)
+      // Trazo relaunches the app for each flow but can share one Maestro
+      // session and live doctor across the signed-out iOS journeys.
+      const groups = profile === 'ios' ? [journeys] : journeys.map((id) => [id])
+      for (const group of groups) {
+        const selection = group.join(',')
+        stage = selection + ' lease'
+        let retry = true
+        const status = await qa('status').catch((error) => {
+          cancel.signal.throwIfAborted()
+          if (profile !== 'ios' || failureHint(error) !== 'simulator discovery') throw error
           check(leaseIdentity(info, lease()) === identity)
-          let status
-          try {
-            status = await qa('status')
-          } catch (error) {
-            // A cold simctl list can fail before Maestro has even started.
-            // Spend the one retry here, keeping the full first probe budget.
-            cancel.signal.throwIfAborted()
-            if (attempt > 0 || failureHint(error) !== 'simulator discovery') throw error
-            continue
-          }
-          check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
-          env.MAESTRO_DRIVER_STARTUP_TIMEOUT = String(timeout)
-          try {
-            const tree = await command('maestro', ['--device', info.device.id, 'hierarchy'], timeout + 120000)
-            check(tree.trim().length > 0)
-            break
-          } catch (error) {
-            // A slow XCTest startup can outlive the first client. Reconnect
-            // once to the same leased simulator. Never replay a journey.
-            cancel.signal.throwIfAborted()
-            const transient = ['driver startup timeout', 'driver connection', 'command timeout'].includes(
-              failureHint(error),
-            )
-            if (attempt > 0 || !transient) throw error
-            timeout = 120000
-          }
-        }
-      }
-      for (const journey of journeys) {
-        stage = journey + ' lease'
-        const status = await qa('status')
+          retry = false
+          return qa('status')
+        })
         check(leaseIdentity(status, lease()) === identity && status.phase === 'ready')
         check(
           status.api === info.api && status.fixture === info.fixture && status.generation === info.generation,
         )
-        stage = journey + ' capture'
+        if (profile === 'ios') {
+          check(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(info.device.id))
+          env.WM_QA_IOS_LEASE = JSON.stringify({ identity, generation: info.generation, retry })
+        }
+        stage = selection + ' capture'
         progress(stage)
-        const run = await qa('capture', '--journey', journey, '--profile', profile)
+        const begin = Date.now()
+        if (group.length > 1) batch = { journeys: group, started: begin }
+        let run
+        const driver = join(home, 'ios-driver.json')
+        try {
+          run = await qa('capture', '--journey', selection, '--profile', profile)
+        } finally {
+          if (profile === 'ios' && (run || existsSync(driver))) {
+            const previous = stage
+            stage = 'iOS driver preflight'
+            const { started, ready, retried } = JSON.parse(readFileSync(driver, 'utf8'))
+            check(Number.isSafeInteger(started) && started >= begin && started <= Date.now())
+            measure('Atlas preparation', started - begin)
+            if (ready === undefined && !run) {
+              measure('failed driver startup', Date.now() - started)
+            } else {
+              check(
+                Number.isSafeInteger(ready) &&
+                  ready >= started &&
+                  ready <= Date.now() &&
+                  typeof retried === 'boolean',
+              )
+              measure(retried ? 'driver with retry' : 'driver', ready - started)
+              measure('flows and evidence', Date.now() - ready)
+              stage = previous
+            }
+          }
+        }
+        batch = undefined
         check(/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z-[a-f0-9]{8}$/.test(run.id))
-        stage = journey + ' comparison'
+        stage = selection + ' comparison'
         progress(stage)
         const review = JSON.parse(
           await command('atlas', ['compare', '--run', run.id, '--fail-on-missing', '--json'], 90000),
         )
-        stage = journey + ' evidence'
+        stage = selection + ' evidence'
         shots += verifyReview({
           home,
           revision,
           profile,
-          journey,
+          journeys: group,
           run,
           review,
         })
-        results.push({ journey, profile, ok: true })
+        for (const journey of group) results.push({ journey, profile, ok: true })
       }
     } finally {
       const previous = stage
@@ -305,12 +327,24 @@ export async function nativeCI(
     const step =
       (journey ? stage.slice(journey.length + 1) : profile + ' ' + stage) + (hint && ' (' + hint + ')')
     // Without a journey, the failure is in what every journey needs. A canceled run says nothing.
-    if (valid && !cancel.signal.aborted)
-      results.push(
-        journey
-          ? { journey, profile, ok: false, error: step }
-          : { journey: setup, profile: 'native', ok: false, error: step },
-      )
+    if (valid && !cancel.signal.aborted) {
+      const failed = batch && stage.endsWith(' capture') && iosFailures(home, batch, failureHint)
+      if (failed?.length) {
+        hint = failed.map((f) => [f.journey, f.hint].filter(Boolean).join(' ')).join(', ')
+        for (const f of failed)
+          results.push({
+            journey: f.journey,
+            profile,
+            ok: false,
+            error: 'capture' + (f.hint && ' (' + f.hint + ')'),
+          })
+      } else
+        results.push(
+          journey
+            ? { journey, profile, ok: false, error: step }
+            : { journey: setup, profile: 'native', ok: false, error: step },
+        )
+    }
   } finally {
     if (home) rmSync(home, { recursive: true, force: true })
     process.off('SIGINT', stop)
@@ -319,18 +353,21 @@ export async function nativeCI(
   const result = stage === 'passed' ? stage : 'failed during ' + stage + (hint ? ' (' + hint + ')' : '')
   const count = shots + (shots === 1 ? ' screen.' : ' screens.')
   const message = 'Native QA (' + (valid ? profile : 'unknown') + ') ' + result + '. Verified ' + count
-  return { passed: stage === 'passed', message, results }
+  return { passed: stage === 'passed', message, results, timings }
 }
 
 if (import.meta.main) {
   try {
-    const { message, passed, results } = await nativeCI(process.argv.slice(2), {
+    const { message, passed, results, timings } = await nativeCI(process.argv.slice(2), {
       progress: (stage) => console.log('Native QA starting ' + stage),
     })
     if (!passed) process.exitCode = 1
-    console.log(message)
+    const summary = timings.length
+      ? message + '\n\nNative QA timings in seconds · ' + timings.join(' · ')
+      : message
+    console.log(summary)
     if (process.env.WM_QA_RESULTS) writeFileSync(process.env.WM_QA_RESULTS, JSON.stringify(results))
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n')
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n')
   } catch {
     console.error('Native QA failed during cleanup or reporting.')
     process.exitCode = 1

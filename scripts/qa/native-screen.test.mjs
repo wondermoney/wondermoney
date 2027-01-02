@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { appScreens, lastScreen, screenName } from './native-screen.mjs'
+import { appScreens, iosFailures, lastScreen, screenName } from './native-screen.mjs'
+import { workspace } from './runtime.mjs'
 
 const secret = 'private-test-output'
 const tree = (...texts) => ({
@@ -110,4 +111,20 @@ test('reads the failed step out of what Atlas prints, and only from the evidence
     undefined,
   ])
     assert.equal(lastScreen(error, home), '')
+})
+
+test('batch diagnostics do not create a missing store or follow an external history', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'qa-screen-'))
+  const other = mkdtempSync(join(tmpdir(), 'qa-other-'))
+  t.after(() => [home, other].forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+  const dir = join(home, 'projects', 'wondermoney', workspace.slice(0, 12), 'trazo', 'ios')
+  mkdirSync(dir, { recursive: true })
+  const batch = { journeys: ['sign-in', 'sign-up'], started: Date.now() }
+  const read = () => iosFailures(home, batch, () => 'capture')
+  assert.deepEqual(read(), [])
+  const source = join(other, 'store.sqlite')
+  writeFileSync(source, secret)
+  symlinkSync(source, join(dir, 'store.sqlite'))
+  assert.deepEqual(read(), [])
+  assert.equal(readFileSync(source, 'utf8'), secret)
 })

@@ -71,6 +71,8 @@ creating the database. A `--built` web server already specifies its ports.
 - `--device ios` or `--device android` boots one disposable device. Supply
   `--app PATH` to install a local test build. Follow the [device guide](DEVICES.md)
   to verify its revision, API origin and signed-in state before capturing.
+  For Home, Accounts and Transactions use [local owner sign-in](DEVICES.md#local-owner-sign-in)
+  on a disposable build with `pnpm wm env sign-in`.
 - `status` returns the API and web addresses, database port, expected request
   origin, fixture and, for a signed-in user, the path to the browser state. Use
   a dedicated browser context with that state. An ordinary browser starts

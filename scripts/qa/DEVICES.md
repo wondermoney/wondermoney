@@ -43,6 +43,24 @@ and raw capture logs stay on the runner. Only the journey names and these fixed 
 leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
+On iOS, the runtime download starts alongside workspace setup. Once the
+shared libraries are built, Node 24 exports the current app in a private
+directory while the job installs PostgreSQL, Atlas and Maestro. The runner
+checks the exact runtime before querying Xcode. The export never touches
+the native cache. After cache lookup and authentication, the foreground
+step checks the export's revision, bytecode and asset inventory before
+signing a reused build or compiling a fresh one. An incomplete or stale
+export stops the job. The summary shows how long the export took and how
+much of it the job still had to wait for after setup.
+
+Database migrations and seeding finish before booting the simulator. The signed-out
+journeys share one Atlas capture and driver session. Trazo clears the app
+for each flow. A successful batch must match every requested journey,
+screen and landmark in order. On failure, only a matching, completed
+Trazo run in this job's private store can identify failed flows. An
+ambiguous result becomes a setup failure. No partial batch earns credit.
+Android retains its per-journey emulator route checks.
+
 On iOS, installation and the check for the installed app share one retry
 on timeout. After five seconds the launcher rechecks simulator ownership
 and repeats only the operation that timed out. A failed lookup never
@@ -77,7 +95,12 @@ since the last successful batch. PRs and failed captures are ineligible.
 Only trusted `develop` runs can save and restore encrypted simulator builds.
 The key in `scripts/qa/native-key.mjs` covers the toolchain, native inputs,
 assets and dependency manifests. Bump the workflow cache version when changing
-SDK or NDK pins. Each run exports the current revision's JS bundle, checks the
+SDK or NDK pins. With caching enabled, iOS retries a failed toolchain lookup
+once while Xcode finishes indexing the simulator SDK. If the job cannot
+identify the toolchain, it records a warning in the summary, compiles from
+source and skips both cache reads and writes.
+
+Each run exports the current revision's JS bundle, checks the
 Hermes bytecode version and compares resolved assets by path and content.
 Runtime translation files under `src/lib/i18n/resources` ship in the new
 bundle. Permission text under `src/lib/i18n/native` requires a fresh build.
@@ -91,17 +114,30 @@ as lowercase hex. Missing secrets disable cross-run reuse. Rotation invalidates
 old entries. Only the encrypted app and asset manifest go into this cache.
 Use **Run workflow** on `develop` with **cold** enabled to force a fresh build.
 Devices, databases and accounts are disposable even on a cache hit.
+A successful save step can hide a refused cache reservation. After sealing
+a fresh build, the job checks the exact key without downloading it. If the
+entry is still missing after five seconds, the log and job summary warn
+that the next run may recompile. Check Actions cache usage and the save log.
 
 The hosted Mac uses the current Xcode SDK for the build and installs the iOS
 18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
-driver on hosted Macs. Before opening the app, the job starts XCTest by reading
-the leased simulator's home screen with `maestro --device UDID hierarchy`.
-This read-only check has a ten-minute driver startup allowance. Its output stays
-private and is never counted as a captured screen. If the installed app,
-device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
-seconds between live doctor checks. Each wait rechecks the lease. A missing
-device or changed lease stops the run. Subsequent driver starts get up to four
-minutes within Trazo's five-minute tool timeout. No capture is replayed.
+driver on hosted Macs. If the installed app, device discovery or Maestro
+version probe is slow, the job waits 15, 30 and 45 seconds between live
+doctor checks. Each wait rechecks the lease.
+
+Maestro 2.14 reinstalls XCTest for a new client. On signed-out iOS CI runs,
+a process-local hook in `scripts/qa/native-ios.mjs` opens the driver once
+inside Trazo 0.3.3. It reads the leased simulator's home screen with
+`inspect_screen` before the first launch, checks the lease again and hands
+the same session to the flows. The probe has ten minutes for driver startup.
+A transient failure closes the session before the one allowed reconnect.
+Ordinary tool calls keep their five-minute limit. A missing probe, changed
+lease or incompatible provider stops verification. Recheck the hook when
+upgrading Trazo or Maestro.
+
+The job summary separates Atlas preparation, driver startup and the flows.
+Only durations and a retry indicator leave the driver probe. Its screen tree
+is discarded and never counts as a capture.
 
 ## Local prerequisites
 
@@ -185,6 +221,54 @@ pnpm wm env down
 Run `down` even if capture fails. Close any interactive Atlas session first.
 To start with fresh app data, use `down` and a new `up`. A database reset
 preserves the device.
+
+## Local owner sign-in
+
+Use the synthetic `owner` household for Home (`overview`), Accounts
+(`cash-accounts`) and Transactions (`ledger`). This is local preparation
+only. Keep the CI sweep signed out while it gathers reliability data.
+
+Start with a clean, warm checkout, an unused workspace and the SDK for the
+selected platform. Choose **one** build. Run the build command from the repo
+root with Node 24. It copies the committed mobile app into a temporary Expo
+project, disables telemetry and bundles a local-only entry point. The output
+is a disposable app outside the repository. Never publish or cache it.
+
+```sh
+# iOS on Apple Silicon. Choose a free port, the same one in both commands.
+APP=$(bash scripts/qa/owner-build.sh ios 47392)
+# Return to Node 26 for the workspace CLI.
+pnpm wm env up --api-only --fixture owner --device ios --app "$APP" --api-port 47392 --postgres native
+```
+
+```sh
+# Android. Port 3001 belongs to the emulator. The host API port is dynamic.
+APP=$(bash scripts/qa/owner-build.sh android 3001)
+# Return to Node 26 for the workspace CLI.
+pnpm wm env up --api-only --fixture owner --device android --app "$APP"
+```
+
+Confirm the lease, device, app and API with `pnpm wm env status`. Then run
+`pnpm wm env sign-in`. The supervisor sends a short-lived sign-in request
+through the leased app's private cache. Android requires the disposable
+debuggable APK with `run-as`. The app deletes the request, signs in through
+Better Auth and checks the stored session against the seeded account at
+key 7. A successful command returns `ownerSignedIn: true` and reopens the
+ordinary app. Confirm Home on the device before capture. The result is a
+point-in-time check. Sign in again after a database reset.
+
+Set `PLATFORM` to `ios` or `android` and check each capture in Trazo.
+
+```sh
+pnpm wm env capture --profile "$PLATFORM" --journey overview
+pnpm wm env capture --profile "$PLATFORM" --journey cash-accounts
+pnpm wm env capture --profile "$PLATFORM" --journey ledger
+pnpm wm env down
+```
+
+On failure, check the device, local build and API origin, and stop your
+lease with `pnpm wm env down`. Remove your disposable build after use.
+Keep credentials, requests, screenshots and UI trees out of Git and logs.
 
 ## Two-factor verification
 

@@ -2,17 +2,18 @@ import { fork, execFileSync } from 'node:child_process'
 import { closeSync, existsSync, openSync, readFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { androidToolPath } from './devices.mjs'
 import { claim, collectPending, dir, prepare, recover, socket } from './lease.mjs'
 import { checkFixtureWorker, fixtureNames, warmupStorage } from './fixtures.mjs'
-import { appPath, captureAndroid, targetFlags, waitForIOS } from './mobile.mjs'
+import { appPath, captureAndroid, captureTargets, targetFlags, waitForIOS } from './mobile.mjs'
 
 const usage = `pnpm wm env up [--fixture NAME] [--worker] [--api-only] [--postgres docker|native] [--api-port PORT] [--minutes 120] [--cold] [--built] [--device ios|android] [--app PATH]
 pnpm wm env warm [--postgres docker|native] [--install] [--cold]
 pnpm wm env fixtures [--journey ID]
-pnpm wm env status | reset | invite | down
+pnpm wm env status | reset | sign-in | invite | down
 pnpm wm env capture --journey budget-change [--profile desktop,phone]`
 
 async function up(options) {
@@ -109,17 +110,13 @@ async function capture(info, journey, profile = 'desktop,phone') {
   const catalog = JSON.parse(
     execFileSync('atlas', ['catalog', '--journey', journey, '--profile', profile, '--json']),
   )
-  const selected = catalog.journeys.find((j) => j.id === journey)
-  if (!selected || !profile.split(',').every((p) => selected.targets.some((t) => t.profile === p)))
-    throw Error('Missing requested profile for ' + journey)
-  if (!selected.targets.every((t) => t.fixture === info.fixture)) throw Error('Wrong fixture for ' + journey)
+  const targets = captureTargets(catalog.journeys, journey, profile, info.fixture)
   // Keep doctor and capture in the same store as the caller's runs and baseline.
   const tooling = { ...runtimeEnv(), ...sdkEnv(), ATLAS_HOME: process.env.ATLAS_HOME }
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
   const hostedIOS = profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1'
   if (hostedIOS) {
-    // Leave time for the first XCTest launch on a cold hosted simulator.
-    // Trazo limits a single Maestro tool call to five minutes.
+    // Ordinary Trazo tool calls have a five-minute deadline.
     tooling.MAESTRO_DRIVER_STARTUP_TIMEOUT = '240000'
     tooling.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
   }
@@ -143,10 +140,16 @@ async function capture(info, journey, profile = 'desktop,phone') {
       ? '1'
       : undefined,
   }
+  if (hostedIOS && process.env.WM_QA_IOS_LEASE) {
+    if (info.fixture !== 'anon' || !info.device?.appInstalled)
+      throw Error('Expected the signed-out simulator')
+    captureEnv.WM_QA_IOS_LEASE = process.env.WM_QA_IOS_LEASE
+    captureEnv.NODE_OPTIONS += ' --import=' + pathToFileURL(resolve('scripts/qa/native-ios.mjs')).href
+  }
   if (flags.includes('--web-port')) {
     const paths = new Set(['/'])
     let customIds = false
-    for (const { flow, profile } of selected.targets) {
+    for (const { flow, profile } of targets) {
       if (!['desktop', 'phone'].includes(profile)) continue
       const source = readFileSync(flow, 'utf8')
       if (source.includes('atlas-')) customIds = true
@@ -198,7 +201,7 @@ async function main() {
   if (
     group !== 'env' ||
     positionals.length !== 2 ||
-    !['up', 'warm', 'fixtures', 'down', 'status', 'capture', 'reset', 'invite'].includes(action)
+    !['up', 'warm', 'fixtures', 'down', 'status', 'capture', 'reset', 'sign-in', 'invite'].includes(action)
   )
     throw Error(usage)
   const allowed = {
@@ -219,6 +222,8 @@ async function main() {
     capture: ['journey', 'profile'],
   }
   if (Object.keys(values).some((key) => !allowed[action]?.includes(key))) throw Error(usage)
+  if (action === 'sign-in' && (process.env.CI || process.env.GITHUB_ACTIONS))
+    throw Error('Native owner sign-in is local only')
   if (action === 'fixtures') {
     const rows = readFileSync('.atlas/inventory/matrix.tsv', 'utf8')
       .trimEnd()
@@ -275,7 +280,7 @@ async function main() {
   if (result.error) throw Error(result.error)
   if (result.repaired) console.error('Restored the QA emulator API mapping before doctor')
   if (action === 'capture') return capture(result, values.journey, values.profile)
-  if (['reset', 'invite'].includes(action) && result.phase === 'stopped')
+  if (['reset', 'sign-in', 'invite'].includes(action) && result.phase === 'stopped')
     throw Error('Start an environment first')
   console.log(JSON.stringify(result, null, 2))
 }
