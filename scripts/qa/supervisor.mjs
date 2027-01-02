@@ -13,6 +13,7 @@ import { seed } from './seed.mjs'
 import { allocateDevice, verifyDevice } from './devices.mjs'
 import { configureDevice, ensureApiRoutes } from './mobile.mjs'
 import { stageNativeInvite } from './native-join.mjs'
+import { signInOwner } from './owner-sign-in.mjs'
 
 let db, api, web, storage, timer, device
 const services = {}
@@ -114,15 +115,17 @@ const server = createServer((client) => {
         if (phase === 'ready') await verifyDatabase(db)
       } else {
         if (phase !== 'ready') throw Error('Environment is ' + phase)
-        if (action === 'invite') {
+        if (action === 'invite' || action === 'sign-in') {
           if (device?.owner !== db.owner) throw Error('Missing device for the current QA lease')
           phase = 'staging'
           operation = (async () => {
             await verifyDatabase(db)
-            await stageNativeInvite(device, launchOptions.account, api.port)
+            if (action === 'invite') await stageNativeInvite(device, launchOptions.account, api.port)
+            else await signInOwner({ ...launchOptions, device })
           })()
           try {
             await operation
+            if (stopping) throw Error('Native fixture setup interrupted')
             arm()
           } finally {
             if (!stopping) phase = 'ready'
@@ -146,7 +149,7 @@ const server = createServer((client) => {
           arm()
         } else throw Error('Unknown environment action')
       }
-      client.end(JSON.stringify({ ...status(), repaired }))
+      client.end(JSON.stringify({ ...status(), repaired, ownerSignedIn: action === 'sign-in' || undefined }))
     } catch (error) {
       client.end(JSON.stringify({ error: error.message }))
     }
@@ -173,24 +176,36 @@ async function main() {
   }, options.postgres)
   if (stopping) return
   Object.assign(env, { APP_URL: web.url, BETTER_AUTH_URL: api.url, PORT: String(api.port) })
-  const account = await seed(db, env, options, stats)
-  if (stopping || options.warm) return
-  if (options.device) {
+  async function bootDevice() {
     const boot = Date.now()
     device = await allocateDevice(options.device, db.owner, (record) => {
       device = record
       save(db, device)
     })
     await configureDevice(device, api.port, options.app)
-    if (account) {
-      // Only a native lease needs a manual sign-in. Never expose credentials in argv or status.
-      const { email, password } = account.native ?? account
-      stats.nativeLoginFile = join(dir, 'native-login.json')
-      writeFileSync(stats.nativeLoginFile, JSON.stringify({ email, password }), { flag: 'wx', mode: 0o600 })
-    }
     stats.timings.deviceMs = Date.now() - boot
   }
+  const prepare = () => seed(db, env, options, stats)
+  let account
+  if (options.device === 'ios' && options.fixture === 'anon' && !options.warm) {
+    // Installation only needs the reserved API port. Join both operations
+    // even on failure so shutdown cannot race a late device or seed write.
+    const [data, simulator] = await Promise.allSettled([prepare(), bootDevice()])
+    if (data.status === 'rejected') throw data.reason
+    if (simulator.status === 'rejected') throw simulator.reason
+    account = data.value
+  } else {
+    account = await prepare()
+    if (stopping || options.warm) return
+    if (options.device) await bootDevice()
+  }
   if (stopping) return
+  if (device && account) {
+    // Never expose credentials in argv or status.
+    const { email, password } = account.native ?? account
+    stats.nativeLoginFile = join(dir, 'native-login.json')
+    writeFileSync(stats.nativeLoginFile, JSON.stringify({ email, password }), { flag: 'wx', mode: 0o600 })
+  }
   launchOptions = {
     ...options,
     db,

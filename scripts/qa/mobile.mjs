@@ -168,6 +168,22 @@ export async function captureAndroid(info, keep, capture, warn = console.error) 
   if (failure) throw failure
 }
 
+// A single iOS Trazo session can reset between anonymous flows. Web warmup
+// and Android route checks still apply to one journey at a time.
+export function captureTargets(catalog, journey, profile, fixture) {
+  const ids = journey.split(',')
+  if (new Set(ids).size !== ids.length) throw Error('Use distinct journey IDs')
+  if (ids.length > 1 && (profile !== 'ios' || fixture !== 'anon'))
+    throw Error('Only signed-out iOS journeys can share a capture')
+  return ids.flatMap((id) => {
+    const selected = catalog.find((j) => j.id === id)
+    if (!selected || !profile.split(',').every((p) => selected.targets.some((t) => t.profile === p)))
+      throw Error('Missing requested profile for ' + id)
+    if (!selected.targets.every((t) => t.fixture === fixture)) throw Error('Wrong fixture for ' + id)
+    return selected.targets
+  })
+}
+
 export function targetFlags(info, profile) {
   if (info.phase !== 'ready') throw Error('Start a QA environment first')
   const profiles = profile.split(',')
