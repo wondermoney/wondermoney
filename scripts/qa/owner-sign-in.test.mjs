@@ -90,7 +90,8 @@ function fixture(platform = 'ios', scenario = {}) {
   }
   const channel = {
     stage: (payload) => files.set(pending, payload),
-    launch() {
+    launch({ foreground }) {
+      assert.equal(foreground, !files.has(pending))
       events.push(prepareOwner(bundle) ? 'bootstrap' : 'app')
     },
     receipt: () => files.get(receipt),

@@ -70,9 +70,12 @@ function emulator(device) {
         payload,
       )
     },
-    launch() {
-      const output = shell(`am start -S -W -n ${appId}/.MainActivity`)
-      if (!/^Status: ok$/m.test(output)) throw Error('Owner app failed to launch')
+    launch({ foreground }) {
+      // The private sign-in entry never draws a frame. Wait for its
+      // one-time receipt below, and wait for an Activity only on reopen.
+      const output = shell(`am start -S ${foreground ? '-W ' : ''}-n ${appId}/.MainActivity`)
+      const expected = foreground ? /^Status: ok$/m : /^Starting: Intent/m
+      if (!expected.test(output) || /^Error/m.test(output)) throw Error('Owner app failed to launch')
     },
     receipt: () => runAs(`test ! -L ${reply}; if test -f ${reply}; then head -c 80 ${reply}; fi`),
     clear: () => runAs(`rm -f ${file} ${reply}`),
@@ -119,7 +122,7 @@ export async function signInOwner(
     try {
       stage = 'starting the local sign-in build'
       await verify(device)
-      channel.launch()
+      channel.launch({ foreground: false })
       stage = 'waiting for the owner session'
       for (;;) {
         await wait(1000)
@@ -138,7 +141,7 @@ export async function signInOwner(
     stage = 'reopening WonderMoney'
     await verify(device)
     if (platform === 'android') await route(device, api.port)
-    channel.launch()
+    channel.launch({ foreground: true })
   } catch {
     // Platform tool errors may include details of the private handoff.
     throw Error('Owner sign-in failed while ' + stage)
