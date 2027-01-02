@@ -19,7 +19,7 @@ const simulator = '00000000-0000-4000-8000-000000000001'
 // parity rules to build synthetic evidence without invoking Atlas or an SDK.
 function evidence(home, profile, journey) {
   const screens = journeys[journey].screens
-  const steps = read('flows/' + journey + '.flow').steps
+  const steps = read('flows/' + journey + '.flow').steps.filter((step) => step.screen)
   const suffix = { 'sign-in': '01234567', 'sign-up': '89abcdef', 'native-recovery': 'fedcba98' }
   const id = '2026-01-02T03-04-05-000Z-' + suffix[journey]
   const dir = join(home, 'runs', id)

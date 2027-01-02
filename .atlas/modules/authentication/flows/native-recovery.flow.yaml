@@ -2,6 +2,10 @@ name: native-recovery
 title: Check password recovery and alternate server selection
 steps:
 - on: app
+  capture: false
+  do:
+  - wait: { for: Get started, timeout: 30000 }
+- on: app
   open: /forgot-password
   do:
   - wait: { for: Send reset email, timeout: 30000 }

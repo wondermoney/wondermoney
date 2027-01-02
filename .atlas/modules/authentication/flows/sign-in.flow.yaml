@@ -1,6 +1,10 @@
 name: sign-in
 steps:
   - on: app
+    capture: false
+    do:
+      - wait: { for: Get started, timeout: 30000 }
+  - on: app
     open: /sign-in
     do:
       - wait: { for: Continue, timeout: 30000 }
