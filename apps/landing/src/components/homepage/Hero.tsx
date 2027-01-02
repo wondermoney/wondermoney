@@ -63,7 +63,7 @@ function HeroContent({ children }: { children?: ReactNode }) {
           </p>
           {children}
           <div className="mt-8 flex flex-col items-start gap-3">
-            <div className="flex flex-wrap gap-3">
+            <div data-hero-actions className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="px-6">
                 <a
                   href={ctaUrl}
