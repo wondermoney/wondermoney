@@ -18,6 +18,12 @@ account-activity:
       any:
         - Filters
         - Transactions
+missing-account-activity:
+  checks:
+    - label: Page not found
+      any: [Page not found]
+    - label: Go back home
+      any: [Go back home]
 add-account-entry:
   checks:
     - label: Add account

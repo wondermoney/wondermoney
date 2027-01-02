@@ -1,0 +1,10 @@
+name: missing-account-activity
+title: Open activity for an unavailable account
+steps:
+- on: app
+  open: /en/accounts/999999/transactions
+  do:
+  - wait:
+      for: Page not found
+  screen: missing-account-activity
+  landmarks: [Page not found, Go back home]

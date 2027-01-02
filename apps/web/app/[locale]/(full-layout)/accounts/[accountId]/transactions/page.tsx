@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { endOfDay, startOfDay, subDays } from "date-fns";
 import { notFound } from "next/navigation";
 
@@ -6,6 +7,7 @@ import { getAccountForecast } from "@/lib/api/account/useAccountForecast";
 import { getAccountTransactions } from "@/lib/api/account/useAccountTransactions";
 import { getServerApi } from "@/lib/api/api-server";
 import { getConfigs } from "@/lib/api/configs/useConfigs";
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { serverDataTimestamp } from "@/lib/query/server-seed";
 
 import AccountTransactionsClient from "./account-transactions-client";
@@ -21,7 +23,11 @@ interface AccountTransactionsPageProps {
 export default async function AccountTransactionsPage({
   params,
 }: AccountTransactionsPageProps) {
-  const { locale, accountId: accountIdParam, showUnreviewedOnly } = await params;
+  const {
+    locale,
+    accountId: accountIdParam,
+    showUnreviewedOnly,
+  } = await params;
   const accountId = Number(accountIdParam);
 
   if (!accountId || Number.isNaN(accountId)) {
@@ -36,27 +42,38 @@ export default async function AccountTransactionsPage({
     to: endOfDay(new Date()),
   };
 
+  const accountReads = Promise.all([
+    getAccount(accountId, api),
+    getAccountTransactions(
+      {
+        accountId,
+        unreviewedOnly: Boolean(showUnreviewedOnly),
+        fromDate: defaultDateRange.from,
+        toDate: defaultDateRange.to,
+      },
+      api,
+    ),
+    getAccountTransactions({ accountId, limit: 1 }, api),
+  ]).catch((error: unknown) => {
+    if (
+      isAxiosError(error) &&
+      error.response?.status === 404 &&
+      getApiErrorCode(error) === API_ERROR_CODE.NOT_FOUND
+    ) {
+      notFound();
+    }
+    throw error;
+  });
+
   const [
-    accountData,
-    transactionsData,
-    anyTransactionsData,
+    [accountData, transactionsData, anyTransactionsData],
     configsData,
     forecastData,
   ] = await Promise.all([
-      getAccount(accountId, api),
-      getAccountTransactions(
-        {
-          accountId,
-          unreviewedOnly: Boolean(showUnreviewedOnly),
-          fromDate: defaultDateRange.from,
-          toDate: defaultDateRange.to,
-        },
-        api,
-      ),
-      getAccountTransactions({ accountId, limit: 1 }, api),
-      getConfigs(api),
-      getAccountForecast({ accountKeys: [accountId], days: 30 }, api),
-    ]);
+    accountReads,
+    getConfigs(api),
+    getAccountForecast({ accountKeys: [accountId], days: 30 }, api),
+  ]);
 
   return (
     <AccountTransactionsClient
