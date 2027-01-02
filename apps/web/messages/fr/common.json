@@ -1759,6 +1759,7 @@
   "linked-loan-repayment-context": "Associée à {loanName}, dépense de <figure>{expense}</figure> sur <figure>{total}</figure>",
   "linked-loan-repayment-context-unnamed": "Remboursement de prêt, dépense de <figure>{expense}</figure> sur <figure>{total}</figure>",
   "linked-loan-repayment-details": "Détails du remboursement du prêt",
+  "one-time-income": "Ce mois uniquement",
   "is-recurrent-income": "Ce revenu est-il récurrent ?",
   "budget-insights": "Analyse du budget",
   "make-budget-yours": "Adaptez ce budget",

@@ -1,0 +1,17 @@
+name: budget-one-time-income-web
+title: Add income for the selected budget month only
+steps:
+  - on: app
+    open: /en/budgets
+    do:
+      - wait: { for: Household budget, timeout: 30000 }
+      - wait: { ms: 1400 }
+      - tap: Household budget
+      - wait: { for: Add category, timeout: 30000 }
+      - wait: { ms: 1400 }
+      - scroll: { to: Add income }
+      - tap: Add income
+      - tap: { id: budget-income-recurring }
+      - wait: { for: This month only }
+    screen: income-one-time
+    landmarks: [New income stream, This month only]

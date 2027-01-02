@@ -31,7 +31,7 @@ const CADENCES: readonly BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTER
 export type BudgetIncomeViewState =
   | { status: 'loading' | 'error' | 'not-found' }
   /** `income` is null to add one. */
-  | { status: 'ready'; income: BudgetIncomeViewModel | null; currency: string }
+  | { status: 'ready'; income: BudgetIncomeViewModel | null; currency: string; budgetMonth: number }
 
 type Props = Readonly<{
   state: BudgetIncomeViewState
@@ -52,7 +52,7 @@ export function BudgetIncomeScreen(props: Props) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { state, onBack, onRetry } = props
-  if (state.status === 'ready') return <IncomeForm key={state.income?.id ?? 'new'} {...props} currency={state.currency} income={state.income} />
+  if (state.status === 'ready') return <IncomeForm key={state.income?.id ?? 'new'} {...props} budgetMonth={state.budgetMonth} currency={state.currency} income={state.income} />
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('budgetIncome.title')} />
@@ -70,14 +70,14 @@ export function BudgetIncomeScreen(props: Props) {
   )
 }
 
-function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, isSaved, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string }>) {
+function IncomeForm({ income, currency, budgetMonth, pending, onDirtyChange, onBack, onSave, isSaved, onDelete }: Omit<Props, 'state' | 'onRetry'> & Readonly<{ income: BudgetIncomeViewModel | null; currency: string; budgetMonth: number }>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const recurrence = income?.recurrence ?? 'MONTHLY'
   const [name, setName] = useState(income?.name ?? '')
   const [amount, setAmount] = useState(income ? formatNumberInput(incomePayment(income.amount, occurrencesPerYear[recurrence], currency), locale) : '')
-  const [cadence, setCadence] = useState<Cadence>(recurrence)
+  const [cadence, setCadence] = useState<Cadence>(income?.oneTimeMonth != null ? ONE_TIME : recurrence)
   const [failure, setFailure, turn] = useRefusal<BudgetIncomeFailure>()
   const saveCheck = useSaveCheck()
   const changed = useChangedSinceOpening([name, amount, cadence])
@@ -85,11 +85,13 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
   useReportDirty(changed && unsent, onDirtyChange)
 
   const payment = parseNumberInput(amount, locale)
-  const recurring = cadence === ONE_TIME ? { isRecurrent: false } : { isRecurrent: true, recurrency: cadence }
+  const isRecurrent = cadence !== ONE_TIME
   const typed = {
     name: name.trim(),
-    amount: payment === null ? null : monthlyIncomeAmount(payment, cadence === ONE_TIME ? 1 : occurrencesPerYear[cadence], currency),
-    ...recurring,
+    amount: payment === null ? null : monthlyIncomeAmount(payment, isRecurrent ? occurrencesPerYear[cadence] : null, currency),
+    isRecurrent,
+    recurrency: cadence,
+    ...(!isRecurrent && { oneTimeMonth: budgetMonth }),
   }
   const parsed = budgetIncomeWriteSchema.safeParse(typed)
   // What the server may hold, as far as the form knows: what it opened with, and any save that ended
@@ -154,7 +156,7 @@ function IncomeForm({ income, currency, pending, onDirtyChange, onBack, onSave, 
               value={cadence}
             />
           </FormGroup>
-          <Text tone="muted" variant="meta">{t('budgetIncome.helper')}</Text>
+          <Text tone="muted" variant="meta">{t(isRecurrent ? 'budgetIncome.helper' : 'budgetIncome.oneTimeHelper')}</Text>
           {income ? <View style={styles.actions}><Button disabled={pending} icon="trash" label={t('budgetIncome.delete')} onPress={confirmDelete} variant="destructive-quiet" /></View> : null}
         </View>
       </FormScrollView>

@@ -3506,6 +3506,7 @@
     "confirmAdjustmentStays": "O saldo inicial ou ajuste fica só neste mês."
   },
   "budgetIncome": {
+    "oneTimeHelper": "O valor total conta apenas no mês do orçamento que escolheste.",
     "title": "Rendimento",
     "empty": "Adiciona o teu rendimento para veres quanto falta planear.",
     "over": "Planeaste mais {{amount}} por mês do que o teu rendimento.",

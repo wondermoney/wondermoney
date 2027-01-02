@@ -1389,7 +1389,7 @@ class HouseholdRestore {
     await insertRows(this.db, 'budget_template_category_accounts', links);
     this.count('budget-categories', lines.length);
 
-    const incomes = this.rows['budget-incomes'].map((row) => ({ amount: row.amount ?? '0', budget_key: this.budgets.get(row.budgetId), name: row.name, recurrency: row.recurrency ?? 'MONTHLY' }));
+    const incomes = this.rows['budget-incomes'].map((row) => ({ amount: row.amount ?? '0', budget_key: this.budgets.get(row.budgetId), name: row.name, one_time_month: row.oneTimeMonth ?? null, recurrency: row.recurrency ?? 'MONTHLY' }));
     await insertRows(this.db, 'budget_template_income', incomes);
     this.count('budget-incomes', incomes.length);
   }

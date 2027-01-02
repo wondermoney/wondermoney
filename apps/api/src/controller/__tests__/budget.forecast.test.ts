@@ -1,6 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import pg from 'pg';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
@@ -84,6 +84,43 @@ describe('budget forecast', () => {
     expect(response.status).toBe(200);
     return response.body as ForecastBody;
   }
+
+  it('counts a refund once in its selected budget month, including across a year boundary', async () => {
+    const { budget, household } = await setup();
+    const client = http.as(household.appuser);
+    const path = `/v1/budget/${budget.budgetKey}`;
+    const refund = { amount: 1200, isRecurrent: false, name: 'Tax refund', oneTimeMonth: 202612, recurrency: 'ONE_TIME' };
+    const added = await client.post(`${path}/incomes`).send({ incomes: [refund] });
+    expect(added.status).toBe(200);
+    const saved = (added.body as { incomes: { budgetTemplateIncomeKey: number }[] }).incomes[1];
+    assert.isDefined(saved);
+    expect(saved).toMatchObject({ amount: 1200, oneTimeMonth: 202612 });
+    const incomePath = `${path}/incomes/${saved.budgetTemplateIncomeKey}`;
+    const amounts = async (period: string) => {
+      const response = await client.get(`${path}/${period}`);
+      expect(response.status).toBe(200);
+      return (response.body as { budget: { incomes: { amount: number }[] } }).budget.incomes.map((row) => row.amount);
+    };
+
+    expect((await forecast(household, budget)).months.map((row) => row.income)).toEqual([2000, 3200, 2000]);
+    expect(await amounts('2026/11')).toEqual([2000]);
+    expect(await amounts('2026/12')).toEqual([2000, 1200]);
+    expect(await amounts('2026/until/11')).toEqual([2000]);
+    expect(await amounts('2026')).toEqual([2000, 1200]);
+    expect(await amounts('2027')).toEqual([2000]);
+    const list = await client.get('/v1/budget/full');
+    expect((list.body as { budgets: { incomes: unknown[] }[] }).budgets[0]?.incomes).toHaveLength(1);
+
+    await client.patch(incomePath).send({ name: 'Refund' }).expect(200);
+    expect(await amounts('2026/11')).toEqual([2000]);
+    await client.patch(incomePath).send({ amount: 100, isRecurrent: true, recurrency: 'ANNUALLY' }).expect(200);
+    expect(await amounts('2026/11')).toEqual([2000, 100]);
+    expect(await amounts('2027/1')).toEqual([2000, 100]);
+
+    await client.patch(incomePath).send(refund).expect(200);
+    expect(await amounts('2026/12')).toEqual([2000, 1200]);
+    expect(await amounts('2027/1')).toEqual([2000]);
+  });
 
   it('starts at the current month with its actual spending, and gives later months none', async () => {
     const { budget, em, groceries, household } = await setup();

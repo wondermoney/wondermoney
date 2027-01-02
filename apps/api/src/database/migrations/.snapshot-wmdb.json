@@ -8949,6 +8949,23 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "one_time_month": {
+          "name": "one_time_month",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "recurrency": {
           "name": "recurrency",
           "type": "text",

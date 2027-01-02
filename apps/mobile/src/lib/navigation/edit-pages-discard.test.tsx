@@ -59,7 +59,7 @@ const pages: readonly Page[] = [
   { page: 'a past value', save: ['manualAssetValuation.save'], url: '/assets/7/value?valuationId=100', isOpen: has('Note, optional'), change: type('Note, optional', 'By the bank'), undo: type('Note, optional', '') },
   { page: 'a portfolio', save: ['portfolioSettings.review', 'portfolioSettings.confirm'], url: '/portfolio/1/settings', isOpen: has('Description'), change: type('Description', 'For the children'), undo: type('Description', '') },
   { page: "a budget's accounts", save: ['budgetAccounts.save'], url: '/budgets/1/accounts', isOpen: () => screen.queryByRole('checkbox', { name: 'Savings' }) !== null, change: toggleSavings, undo: toggleSavings },
-  { page: 'an income', save: ['budgetIncome.save'], url: '/budgets/1/income?incomeId=2', isOpen: has('Income name'), change: type('Income name', 'Pension'), undo: type('Income name', 'Salary') },
+  { page: 'an income', save: ['budgetIncome.save'], url: '/budgets/1/income?year=2026&month=7&incomeId=2', isOpen: has('Income name'), change: type('Income name', 'Pension'), undo: type('Income name', 'Salary') },
   { page: 'a recurring payment', save: ['recurring.editor.save'], url: '/accounts/recurring', ready: openPayment, closeLabel: 'Cancel', isOpen: has('Display name'), change: type('Display name', 'Radio'), undo: type('Display name', 'Music service') },
 ]
 

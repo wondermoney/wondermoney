@@ -7,6 +7,7 @@ import { EXPORT_FORMAT } from '@service/data-export/export-format';
 import { MAX_LOAN_TERM_MONTHS } from '@service/loan/amortization-schedule';
 import { LoanAmortizationMethod } from '@service/loan/loan-types';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { oneTimeMonthSchema } from '@validators/budget';
 import { answerRecordSchema, portableReviews } from '@validators/home-progress';
 import { MAX_INSTALLMENT_COUNT, MIN_INSTALLMENT_COUNT } from '@validators/installment-plan';
 import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENGTH } from '@validators/merchant';
@@ -353,7 +354,7 @@ const budgetCategory = z.object({
   rolloverEnabled: z.boolean().default(false),
   year: z.number().int().min(1900).max(9999),
 });
-const budgetIncome = z.object({ amount: optionalDecimal, budgetId: id, name: name(255), recurrency: z.enum(RECURRENCY).nullable() });
+const budgetIncome = z.object({ amount: optionalDecimal, budgetId: id, name: name(255), oneTimeMonth: oneTimeMonthSchema.nullish(), recurrency: z.enum(RECURRENCY).nullable() });
 
 const goal = z.object({
   annualInterestRateBps: int.nullable(),

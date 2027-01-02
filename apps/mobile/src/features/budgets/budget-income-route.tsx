@@ -30,7 +30,7 @@ export function BudgetIncomeRoute() {
   const budget = query.data ? mapBudget(query.data.budget, t) : null
   const income = budget?.incomes.find(({ id }) => id !== null && id === incomeId) ?? null
   const state: BudgetIncomeViewState = query.isInvalidRoute || query.isNotFound ? { status: 'not-found' }
-    : budget ? (adding || income ? { status: 'ready', income, currency: budget.currencyCode } : { status: 'not-found' })
+    : budget && year !== null && month !== null ? (adding || income ? { status: 'ready', income, currency: budget.currencyCode, budgetMonth: year * 100 + month } : { status: 'not-found' })
     : query.isLoading ? { status: 'loading' }
     : { status: 'error' }
   const back = () => {

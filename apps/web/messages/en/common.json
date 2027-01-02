@@ -1734,6 +1734,7 @@
   "linked-loan-repayment-context": "Linked to {loanName}, expense <figure>{expense}</figure> of <figure>{total}</figure>",
   "linked-loan-repayment-context-unnamed": "Loan repayment, expense <figure>{expense}</figure> of <figure>{total}</figure>",
   "linked-loan-repayment-details": "Loan payment details",
+  "one-time-income": "This month only",
   "is-recurrent-income": "Is this recurrent income?",
   "budget-insights": "Budget Insights",
   "make-budget-yours": "Make this budget yours",

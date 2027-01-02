@@ -14,6 +14,7 @@ export type WizardIncome = {
 };
 
 export type StoredMonthlyEquivalentIncome = {
+  oneTimeMonth?: number | null;
   name?: string;
   amount: number;
   recurrency?: WizardIncomeRecurrency | string;

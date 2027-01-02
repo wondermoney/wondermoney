@@ -138,6 +138,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `budget-adjustment`<br>Correct what a category that rolls over has this month | `budget-adjustment-line` → `budget-adjustment-edit` | [Desktop](modules/budgets/flows/budget-adjustment-web.flow.yaml) · [Phone web](modules/budgets/flows/budget-adjustment-phone.flow.yaml) · [iOS + Android](modules/budgets/flows/budget-adjustment.flow.yaml) |
 | `budget-starting-balance`<br>Turn rollover on with what the category already has | `budget-starting-balance` | [Desktop](modules/budgets/flows/budget-starting-balance-web.flow.yaml) · [Phone web](modules/budgets/flows/budget-starting-balance-phone.flow.yaml) · [iOS + Android](modules/budgets/flows/budget-starting-balance.flow.yaml) |
 | `native-budget`<br>Explore native budget controls | `create-plan` → `budget-accounts` → `budget-new-category` → `budget-earnings` | [iOS + Android](modules/budgets/flows/native-budget.flow.yaml) |
+| `budget-one-time-income`<br>Add income for the selected budget month only | `income-one-time` | [Desktop + Phone web](modules/budgets/flows/budget-one-time-income-web.flow.yaml) · [iOS + Android](modules/budgets/flows/budget-one-time-income.flow.yaml) |
 | `native-income`<br>Add and edit a recurring budget income | `income-create` → `income-edit` | [iOS + Android](modules/budgets/flows/native-income.flow.yaml) |
 | `calculator-budget-review`<br>Review calculator amounts before saving a budget | `budget-proposal` | [Desktop + Phone web](modules/budgets/flows/calculator-budget-review.flow.yaml) |
 

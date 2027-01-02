@@ -10,10 +10,10 @@ describe('budget creation income math', () => {
     expect(createBudgetPayload(2, 0, [income({ recurrency })]).incomes[0].amount).toBe(expected)
   })
 
-  it('annualizes one-time income over twelve months and totals the review values', () => {
+  it('averages a one-time payment for the annual review but sends the full amount', () => {
     const rows = [income(), income({ id: '2', name: 'Bonus', isRecurrent: false, recurrency: 'ANNUALLY' })]
     expect(monthlyEquivalentTotal(rows)).toBe(1300)
-    expect(createBudgetPayload(3, 1, rows)).toEqual({ houseHoldSize: 3, dependentsNum: 1, visibility: 'household', incomes: [{ name: 'Salary', amount: 1200, isRecurrent: true, recurrency: 'MONTHLY' }, { name: 'Bonus', amount: 100, isRecurrent: false }] })
+    expect(createBudgetPayload(3, 1, rows)).toEqual({ houseHoldSize: 3, dependentsNum: 1, visibility: 'household', incomes: [{ name: 'Salary', amount: 1200, isRecurrent: true, recurrency: 'MONTHLY' }, { name: 'Bonus', amount: 1200, isRecurrent: false, recurrency: 'ONE_TIME' }] })
   })
 
   it('sends the chosen visibility, household unless the person picks personal', () => {

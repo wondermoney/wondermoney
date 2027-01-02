@@ -254,6 +254,7 @@ export default function BudgetMonthClient({
       </Section>
       <BudgetIncomeSection
         budgetKey={budgetKey}
+        budgetMonth={year * 100 + month}
         incomes={budgetCategoriesData.budget.incomes}
         planned={totalPlanned ?? 0}
         goals={budgetCategoriesData.budget.goalContributions}
