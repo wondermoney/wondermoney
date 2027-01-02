@@ -101,7 +101,7 @@ Pour choisir quand mettre à jour, réglez Auto Sync sur **No** dans la page des
 
 Cette configuration demande une offre payante qui permet des services toujours actifs et environ 2 Go de mémoire. L’[offre Free](https://docs.railway.com/pricing/free-plan) de Railway impose la mise en veille en cas d’inactivité et limite chaque service à 0,5 Go de RAM : elle ne convient donc pas à ces réglages.
 
-1. Ajoutez un service à partir de `ghcr.io/wondermoney/wondermoney-aio:1.51.0`.
+1. Ajoutez un service à partir de `ghcr.io/wondermoney/wondermoney-aio:1.51.1`.
 2. Attachez un volume persistant à `/config` **avant le premier déploiement**. La base de données, les fichiers envoyés et les secrets créés s’y trouvent tous.
 3. Créez un domaine HTTPS public avec le port cible `3000`. Ajoutez ces variables au service :
 
