@@ -222,6 +222,7 @@ Browse the [route map](inventory/routes.tsv), [navigation destinations](inventor
 | `classify`<br>Create categories and rules without applying changes | `organize-categories` → `category-create` → `organize-rules` → `rule-create` | [Desktop + Phone web](modules/settings/flows/classify.flow.yaml) |
 | `native-personal`<br>Manage display name and categories | `profile-edit` → `new-category` → `edit-category` → `invalid-join` | [iOS + Android](modules/settings/flows/native-personal.flow.yaml) |
 | `weekly-reminder`<br>Manage weekly reminders for a chosen phone | `reminder-on` → `reminder-off` | [Desktop + Phone web](modules/settings/flows/weekly-reminder-web.flow.yaml) · [iOS + Android](modules/settings/flows/weekly-reminder.flow.yaml) |
+| `web-assistant-consent`<br>Review assistant consent choices | `assistant-consent` | [Desktop](modules/settings/flows/web-assistant-consent.flow.yaml) · [Phone web](modules/settings/flows/web-assistant-consent-phone.flow.yaml) |
 | `native-assistant`<br>Turn on the assistant and ask a question | `assistant-consent` → `assistant-empty` → `assistant-reply` → `assistant-proposal` | [iOS + Android](modules/settings/flows/native-assistant.flow.yaml) |
 
 ## Administration

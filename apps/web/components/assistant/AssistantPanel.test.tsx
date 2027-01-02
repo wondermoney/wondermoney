@@ -86,3 +86,39 @@ test("Not now saves a hidden launcher without enabling chat", async () => {
   assert.deepEqual(api.post.mock.calls[0]?.[1], consent);
   assert.equal(screen.queryByRole("log"), null);
 });
+
+test.each([
+  { label: messages.assistant.consent.enable, assistantEnabled: true },
+  { label: messages.assistant.consent.notNow, assistantEnabled: false },
+])("$label can be retried after the save is refused", async ({
+  label,
+  assistantEnabled,
+}) => {
+  const { close } = await openPanel();
+  const consent = { assistantEnabled, launcherHidden: !assistantEnabled };
+  api.post.mockRejectedValueOnce(
+    Object.assign(new Error("Request failed with status code 403"), {
+      response: { status: 403 },
+    }),
+  );
+  const choice = screen.getByRole("button", { name: label });
+  fireEvent.click(choice);
+
+  const alert = await screen.findByRole("alert");
+  assert.equal(alert.textContent, messages.assistant.consent.saveError);
+  assert.equal(choice.hasAttribute("disabled"), false);
+  assert.equal(close.mock.calls.length, 0);
+  assert.equal(screen.queryByRole("log"), null);
+
+  api.post.mockResolvedValueOnce({ data: { consent } });
+  api.get.mockResolvedValue({ data: { consent } });
+  fireEvent.click(choice);
+
+  if (assistantEnabled) {
+    assert.ok(await screen.findByRole("log"));
+  } else {
+    await waitFor(() => assert.deepEqual(close.mock.calls, [[false]]));
+  }
+  assert.equal(screen.queryByRole("alert"), null);
+  assert.equal(api.post.mock.calls.length, 2);
+});

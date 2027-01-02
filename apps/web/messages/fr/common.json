@@ -1851,7 +1851,8 @@
       "tools": "Outils contrôlés",
       "toolsDetail": "L’assistant utilise des outils approuvés. Une modification qu’il propose attend que vous l’appliquiez.",
       "enable": "Activer l’assistant",
-      "notNow": "Pas maintenant"
+      "notNow": "Pas maintenant",
+      "saveError": "Votre choix n’a pas pu être enregistré. Réessayez."
     },
     "chat": {
       "placeholder": "Posez une question sur vos finances",

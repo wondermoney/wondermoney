@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
+import type { UpdateAssistantConsentInput } from "@/lib/api/assistant/useUpdateAssistantConsent";
 import type { Insight } from "@/lib/api/insights/useInsights";
 
 import commonMessages from "../../messages/en/common.json";
@@ -81,10 +82,13 @@ vi.mock("@/lib/api/assistant/useAssistantConsent", async () => {
 vi.mock("@/lib/api/assistant/useUpdateAssistantConsent", () => ({
   default: () => ({
     isPending: false,
-    mutateAsync: async (input: {
-      assistantEnabled: boolean;
-      launcherHidden?: boolean;
-    }) => {
+    isError: false,
+    mutate: (
+      input: UpdateAssistantConsentInput,
+      options: {
+        onSuccess: (consent: ReturnType<typeof consentState.get>) => void;
+      },
+    ) => {
       const next = {
         ...consentState.get(),
         assistantEnabled: input.assistantEnabled,
@@ -92,7 +96,7 @@ vi.mock("@/lib/api/assistant/useUpdateAssistantConsent", () => ({
           input.launcherHidden ?? consentState.get().launcherHidden,
       };
       consentState.set(next);
-      return next;
+      options.onSuccess(next);
     },
   }),
 }));

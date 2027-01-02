@@ -1018,7 +1018,8 @@
       "tools": "Ferramentas controladas",
       "toolsDetail": "O assistente usa ferramentas aprovadas. Uma alteração que proponha fica à espera de que a apliques.",
       "enable": "Ativar assistente",
-      "notNow": "Agora não"
+      "notNow": "Agora não",
+      "saveError": "Não foi possível guardar a tua escolha. Tenta novamente."
     },
     "chat": {
       "placeholder": "Faz uma pergunta sobre as tuas finanças",

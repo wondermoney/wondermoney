@@ -1826,7 +1826,8 @@
       "tools": "Strumenti controllati",
       "toolsDetail": "L'assistente usa strumenti approvati. Una modifica che propone resta in attesa finché non la applichi tu.",
       "enable": "Attiva assistente",
-      "notNow": "Non ora"
+      "notNow": "Non ora",
+      "saveError": "Non è stato possibile salvare la tua scelta. Riprova."
     },
     "chat": {
       "placeholder": "Fai una domanda sulle tue finanze",

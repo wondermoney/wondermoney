@@ -1826,7 +1826,8 @@
       "tools": "Controlled tools",
       "toolsDetail": "The assistant uses approved tools. A change it proposes waits for you to apply it.",
       "enable": "Enable assistant",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "saveError": "Your choice could not be saved. Try again."
     },
     "chat": {
       "placeholder": "Ask a question about your finances",

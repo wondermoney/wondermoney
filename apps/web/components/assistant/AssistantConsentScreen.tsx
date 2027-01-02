@@ -8,24 +8,24 @@ import { Button } from "@/components/ui/button";
 import AssistantDataUsedDisclosure from "./AssistantDataUsedDisclosure";
 
 type Props = {
-  onEnable: () => void;
-  onDismiss: () => void;
+  onChoose: (assistantEnabled: boolean) => void;
+  saveFailed: boolean;
   isPending?: boolean;
 };
 
 export default function AssistantConsentScreen({
-  onEnable,
-  onDismiss,
+  onChoose,
+  saveFailed,
   isPending,
 }: Props) {
   const t = useTranslations("assistant");
 
   return (
     <div
-      className="flex h-full flex-col justify-between gap-6 p-4 md:p-6"
+      className="flex h-full flex-col"
       data-testid="assistant-consent-screen"
     >
-      <div className="space-y-6">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 md:p-6">
         <div className="flex items-center gap-3">
           <div className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-lg border border-primary/15">
             <ShieldCheck className="size-5" />
@@ -86,25 +86,32 @@ export default function AssistantConsentScreen({
         <AssistantDataUsedDisclosure className="bg-background" />
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onDismiss}
-          disabled={isPending}
-          data-testid="assistant-dismiss"
-        >
-          {t("consent.notNow")}
-        </Button>
-        <Button
-          type="button"
-          onClick={onEnable}
-          loading={isPending}
-          disabled={isPending}
-          data-testid="assistant-enable"
-        >
-          {t("consent.enable")}
-        </Button>
+      <div className="shrink-0 space-y-3 p-4 pt-0 md:p-6 md:pt-0">
+        {saveFailed && (
+          <p role="alert" className="text-destructive-text text-sm">
+            {t("consent.saveError")}
+          </p>
+        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => onChoose(false)}
+            disabled={isPending}
+            data-testid="assistant-dismiss"
+          >
+            {t("consent.notNow")}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => onChoose(true)}
+            loading={isPending}
+            disabled={isPending}
+            data-testid="assistant-enable"
+          >
+            {t("consent.enable")}
+          </Button>
+        </div>
       </div>
     </div>
   );

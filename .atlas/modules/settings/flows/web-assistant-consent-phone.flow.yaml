@@ -1,0 +1,16 @@
+name: web-assistant-consent-phone
+title: Review assistant consent choices from More
+steps:
+- on: app
+  open: /en/more
+  do:
+  - wait:
+      ms: 1200
+  - tap:
+      id: more-assistant
+  - wait:
+      for: Enable assistant
+  screen: assistant-consent
+  landmarks:
+  - Enable assistant
+  - Not now
