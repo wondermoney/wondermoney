@@ -55,13 +55,27 @@ NODE
     cd android
     # Keep the JS bundled. Only this disposable build needs run-as to read
     # the handoff in its private cache. HTTP is allowed on loopback alone.
-    mkdir -p app/src/release/res/xml
-    cat > app/src/release/AndroidManifest.xml <<'XML'
+    cat >> app/build.gradle <<'GRADLE'
+
+android {
+    buildTypes {
+        owner {
+            initWith release
+            matchingFallbacks = ['release']
+            debuggable true
+            shrinkResources false
+            minifyEnabled false
+        }
+    }
+}
+GRADLE
+    mkdir -p app/src/owner/res/xml
+    cat > app/src/owner/AndroidManifest.xml <<'XML'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:debuggable="true" android:networkSecurityConfig="@xml/qa_network_security" />
+  <application android:networkSecurityConfig="@xml/qa_network_security" />
 </manifest>
 XML
-    cat > app/src/release/res/xml/qa_network_security.xml <<'XML'
+    cat > app/src/owner/res/xml/qa_network_security.xml <<'XML'
 <network-security-config>
   <base-config cleartextTrafficPermitted="false" />
   <domain-config cleartextTrafficPermitted="true">
@@ -71,8 +85,10 @@ XML
 XML
     abi=arm64-v8a
     if [[ $(uname -m) == x86_64 ]]; then abi=x86_64; fi
-    ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures="$abi"
-    mv app/build/outputs/apk/release/app-release.apk "$output/WonderMoney.apk"
+    ./gradlew --no-daemon --build-cache :app:assembleOwner -PreactNativeArchitectures="$abi"
+    apk=app/build/outputs/apk/owner/app-owner.apk
+    unzip -Z1 "$apk" | grep -Fx 'assets/index.android.bundle' >/dev/null
+    mv "$apk" "$output/WonderMoney.apk"
   fi
 ) >&2
 printf '%s\n' "$output"/WonderMoney.*
