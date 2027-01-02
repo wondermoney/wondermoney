@@ -2,10 +2,12 @@
 # Build a disposable, bundled app for one CI emulator or simulator. Never publish it.
 set -euo pipefail
 
-if [[ $# != 1 || ( $1 != android && $1 != ios ) ]]; then
-  echo "Usage: $0 android|ios" >&2
+if ! { [[ $# == 1 && ( $1 == android || $1 == ios ) ]] ||
+       [[ $# == 2 && $1 == ios && ( $2 == export || $2 == finish ) ]]; }; then
+  echo "Usage: $0 android | ios [export|finish]" >&2
   exit 2
 fi
+phase=${2:-build}
 if [[ ${GITHUB_ACTIONS:-} != true || ${RUNNER_ENVIRONMENT:-} != github-hosted ||
       ${GITHUB_WORKSPACE:-} != "$PWD" || ${RUNNER_TEMP:-} != /* || ${GITHUB_OUTPUT:-} != /* ||
       $RUNNER_TEMP == "$PWD" || $RUNNER_TEMP == "$PWD"/* ]]; then
@@ -18,6 +20,7 @@ case "$1:${RUNNER_OS:-}:${RUNNER_ARCH:-}" in
   *) echo "Use a Linux x64 runner for Android or an Apple Silicon runner for iOS." >&2; exit 1 ;;
 esac
 git diff --exit-code --quiet HEAD --
+revision=$(git rev-parse HEAD)
 
 export NODE_ENV=production EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 EXPO_NO_DOTENV=1
 export EXPO_PUBLIC_APP_ENV=local EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:3001
@@ -52,16 +55,12 @@ refresh_ios() {
   cmp "$output/$product/$bundle" "$fresh/$bundle"
 }
 
-output=$(mktemp -d "$RUNNER_TEMP/wm-qa-app.XXXXXXXX")
-base="$RUNNER_TEMP/wm-native-base"
-fresh="$output/export"
-mkdir -p "$base" "$fresh"
-(
+prepare_mobile() {
   # Keep the monorepo's hoisted modules and shared package links. Expo may
   # rewrite package.json and generate native folders, so give it a fresh copy.
   scratch=$(mktemp -d "$PWD/apps/mobile-qa.XXXXXXXX")
   trap 'rm -rf "$scratch"' EXIT
-  git archive HEAD:apps/mobile | tar -xf - -C "$scratch"
+  git archive "$revision:apps/mobile" | tar -xf - -C "$scratch"
   ln -s "$PWD/apps/mobile/node_modules" "$scratch/node_modules"
   cd "$scratch"
 
@@ -81,19 +80,50 @@ writeFileSync(path, source.replace(gate, 'const telemetryAllowed = false'))
 NODE
   cli=$(node -p "require.resolve('expo/bin/cli')")
   node "$cli" prebuild --no-install --platform "$1"
+}
 
-  # Export from the current revision, including the same local-only overrides
-  # as a full build. Inventory the actual generated resources on both paths.
-  entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" "$1" absolute)
-  node "$cli" export:embed --entry-file "$entry" --platform "$1" --dev false --minify false \
-    --bytecode --bundle-output "$fresh/$bundle" --assets-dest "$fresh/res"
-  node "$GITHUB_WORKSPACE/.github/scripts/qa-bundle-assets.mjs" "$fresh" "$bundle" > "$output/assets.sha256"
+if [[ $phase == build ]]; then
+  output=$(mktemp -d "$RUNNER_TEMP/wm-qa-app.XXXXXXXX")
+else
+  output=${WM_IOS_BUNDLE:?Missing job-local iOS bundle directory}
+  [[ -d "$output" && ! -L "$output" && "$output" == "$RUNNER_TEMP"/wm-ios-bundle.???????? &&
+     ${output##*/} =~ ^wm-ios-bundle\.[a-zA-Z0-9]{8}$ ]]
+fi
+base="$RUNNER_TEMP/wm-native-base"
+fresh="$output/export"
+inventory="$GITHUB_WORKSPACE/.github/scripts/qa-bundle-assets.mjs"
+(
+  if [[ $phase == finish ]]; then
+    # Bind this handoff to the checkout, the complete bytecode and the
+    # exported asset inventory. Check all three before signing anything.
+    test "$(cat "$output/revision")" = "$revision"
+    git hash-object "$fresh/$bundle" | cmp - "$output/bytecode"
+    node "$inventory" "$fresh" "$bundle" | cmp - "$output/assets.sha256"
+  else
+    mkdir "$fresh"
+    prepare_mobile "$1"
+    entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" "$1" absolute)
+    node "$cli" export:embed --entry-file "$entry" --platform "$1" --dev false --minify false \
+      --bytecode --bundle-output "$fresh/$bundle" --assets-dest "$fresh/res"
+    node "$inventory" "$fresh" "$bundle" > "$output/assets.sha256"
+    if [[ $phase == export ]]; then
+      # The cache restore can still be running. Never touch its directory.
+      git hash-object "$fresh/$bundle" > "$output/bytecode"
+      echo "$revision" > "$output/revision"
+      exit 0
+    fi
+  fi
+
+  mkdir -p "$base"
   if [[ -e "$base/$product" && -f "$base/assets.sha256" ]] && cmp -s "$base/assets.sha256" "$output/assets.sha256"; then
     if [[ $1 == android ]]; then refresh_android; else refresh_ios; fi
     echo "reuse=true" >> "$GITHUB_OUTPUT"
     exit 0
   fi
 
+  # A cold iOS job needs a new Xcode project. The early Expo copy has
+  # already been removed, and the verified Metro export stays intact.
+  if [[ $phase == finish ]]; then prepare_mobile ios; fi
   if [[ $1 == android ]]; then
     cd android
     # The release variant needs HTTP over adb reverse, only on loopback.
@@ -139,4 +169,5 @@ XML
   echo "reuse=false" >> "$GITHUB_OUTPUT"
 )
 git diff --exit-code --quiet HEAD --
-echo "app=$output/$product" >> "$GITHUB_OUTPUT"
+test "$(git rev-parse HEAD)" = "$revision"
+if [[ $phase != export ]]; then echo "app=$output/$product" >> "$GITHUB_OUTPUT"; fi

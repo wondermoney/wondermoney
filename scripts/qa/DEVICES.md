@@ -43,9 +43,17 @@ and raw capture logs stay on the runner. Only the journey names and these fixed 
 leave it, for [the failure issue](README.md#the-failure-issue). These checks do not publish or refresh
 the shared native baseline, or exercise authenticated journeys.
 
-On iOS, the runtime download starts alongside workspace setup. The runner
-checks the exact runtime again before querying Xcode. Database migrations
-and seeding finish before booting the simulator. The signed-out
+On iOS, the runtime download starts alongside workspace setup. Once the
+shared libraries are built, Node 24 exports the current app in a private
+directory while the job installs PostgreSQL, Atlas and Maestro. The runner
+checks the exact runtime before querying Xcode. The export never touches
+the native cache. After cache lookup and authentication, the foreground
+step checks the export's revision, bytecode and asset inventory before
+signing a reused build or compiling a fresh one. An incomplete or stale
+export stops the job. The summary shows how long the export took and how
+much of it the job still had to wait for after setup.
+
+Database migrations and seeding finish before booting the simulator. The signed-out
 journeys share one Atlas capture and driver session. Trazo clears the app
 for each flow. A successful batch must match every requested journey,
 screen and landmark in order. On failure, only a matching, completed

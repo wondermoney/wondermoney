@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -31,11 +31,111 @@ test('only iOS installs a runtime and joins it after setup but before native cac
       prep.some((step) => step.run?.includes(command)),
       command,
     )
-  const mobile = steps.findIndex((step) => step.with?.['node-version-file'] === 'apps/mobile/.nvmrc')
+  const mobile = steps.findLastIndex((step) => step.with?.['node-version-file'] === 'apps/mobile/.nvmrc')
   const build = steps.findIndex((step) => step.id === 'build')
-  const root = steps.findIndex((step) => step.with?.['node-version-file'] === '.nvmrc')
+  const root = steps.findLastIndex((step) => step.with?.['node-version-file'] === '.nvmrc')
   assert(mobile > end && steps.findIndex((step) => step.id === 'base') > mobile)
   assert(build > mobile && root > build && steps.findIndex((step) => step.env?.WM_QA_RESULTS) > root)
+})
+
+test('only iOS exports while installing tools, and only the foreground build can reuse a base', () => {
+  const { steps } = smoke
+  const start = steps.findIndex((step) => step.id === 'bundle')
+  const finish = steps.findIndex((step) => step.id === 'build')
+  assert(start > steps.findIndex((step) => step.uses === './.github/actions/build-libs'))
+  assert.equal(steps[start].if, "matrix.platform == 'ios'")
+  assert.equal(steps[start].env, undefined)
+  assert.equal(steps[start - 1].if, steps[start].if)
+  assert.equal(steps[start - 1].with['node-version-file'], 'apps/mobile/.nvmrc')
+  assert.equal(steps[start + 1].if, steps[start].if)
+  assert.equal(steps[start + 1].with['node-version-file'], '.nvmrc')
+  const during = steps.slice(start + 1, finish)
+  for (const command of ['brew install postgresql@18', 'install-maestro', 'native-cache.mjs restore'])
+    assert(
+      during.some((step) => step.run?.includes(command)),
+      command,
+    )
+  assert(during.some((step) => step.id === 'simulator'))
+  assert.equal(steps[finish].env.WM_IOS_BUNDLE, '${{ steps.bundle.outputs.dir }}')
+  assert.equal(steps[finish].env.PLATFORM, '${{ matrix.platform }}')
+  assert.equal(steps[finish + 1].id, 'probe')
+  assert.equal(steps[finish + 1].env, undefined)
+})
+
+test('the real Actions shells join just this export, propagate errors and leave Android synchronous', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'qa-bundle-'))
+  t.after(() => rmSync(cwd, { force: true, recursive: true }))
+  const env = {
+    PATH: process.env.PATH,
+    RUNNER_TEMP: cwd,
+    PLATFORM: 'ios',
+    GITHUB_OUTPUT: join(cwd, 'outputs'),
+    GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
+  }
+  mkdirSync(join(cwd, '.github/scripts'), { recursive: true })
+  writeFileSync(
+    join(cwd, '.github/scripts/build-qa-mobile.sh'),
+    `#!/bin/bash
+set -eu
+case "$*" in
+  "ios export")
+    echo private-build-output
+    while [[ ! -e "$WM_IOS_BUNDLE/resume" ]]; do
+      if (( SECONDS > 5 )); then exit 1; fi
+      sleep 0.02
+    done
+    if [[ -f "$WM_IOS_BUNDLE/fail" ]]; then exit 1; fi
+    touch "$WM_IOS_BUNDLE/done" ;;
+  "ios finish")
+    test -f "$WM_IOS_BUNDLE/done"
+    echo "app=ios" >> "$GITHUB_OUTPUT" ;;
+  android) echo "app=android" >> "$GITHUB_OUTPUT" ;;
+  *) exit 2 ;;
+esac`,
+    { mode: 0o700 },
+  )
+  const step = (id, before = '') =>
+    execFileSync('bash', ['-c', before + '\n' + smoke.steps.find((s) => s.id === id).run], {
+      cwd,
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      timeout: 10000,
+    })
+  function start() {
+    writeFileSync(env.GITHUB_OUTPUT, '')
+    step('bundle')
+    env.WM_IOS_BUNDLE = readFileSync(env.GITHUB_OUTPUT, 'utf8').trim().replace(/^dir=/, '')
+    assert(env.WM_IOS_BUNDLE.startsWith(join(cwd, 'wm-ios-bundle.')))
+    writeFileSync(env.GITHUB_OUTPUT, '')
+    return env.WM_IOS_BUNDLE
+  }
+  const ok = start()
+  writeFileSync(join(ok, 'resume'), '')
+  assert(!step('build').includes('private-build-output'))
+  assert.equal(readFileSync(env.GITHUB_OUTPUT, 'utf8'), 'app=ios\n')
+  assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /export/i)
+  const failed = start()
+  assert.notEqual(failed, ok)
+  writeFileSync(join(failed, 'fail'), '')
+  writeFileSync(join(failed, 'resume'), '')
+  assert.throws(
+    () => step('build'),
+    (error) => {
+      assert(![error.stdout, error.stderr].join('').includes('private-build-output'))
+      return error.status === 1
+    },
+  )
+  assert.equal(readFileSync(env.GITHUB_OUTPUT, 'utf8'), '')
+  env.WM_IOS_BUNDLE = mkdtempSync(join(cwd, 'wm-ios-bundle.'))
+  assert.throws(
+    () => step('build', 'sleep() { SECONDS=1000; }'),
+    (error) => /timed out/i.test(error.stdout),
+  )
+  env.PLATFORM = 'android'
+  env.WM_IOS_BUNDLE = ''
+  step('build')
+  assert.equal(readFileSync(env.GITHUB_OUTPUT, 'utf8'), 'app=android\n')
 })
 
 // Execute both Actions steps in separate shells. Neither uses the host's simulator.
