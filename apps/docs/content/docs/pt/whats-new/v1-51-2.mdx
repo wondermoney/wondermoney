@@ -1,0 +1,19 @@
+---
+title: WonderMoney 1.51.2
+description: Conta um pagamento pontual por inteiro no mês em que o recebeste.
+---
+
+[Notas de lançamento no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.51.2)
+
+## Atualização
+
+Ao iniciar, a API adiciona uma coluna para o mês do orçamento. Os valores já registados mantêm-se. Atualiza a API antes das aplicações. Não precisas de alterar as definições nem de executar migrações manualmente.
+
+## Correções
+
+- Um pagamento pontual, como um reembolso de IRS de 1 200 €, entra por inteiro no orçamento e na previsão do mês escolhido. O total anual inclui o pagamento uma vez. Um pagamento anual recorrente continua a contar como 100 € por mês.
+- Para corrigires um reembolso antigo, abre o mês em que o recebeste, [edita o rendimento existente](/pt/docs/budgets/adjust-delete-budget), desativa a recorrência e introduz o valor total.
+
+## Agradecimentos
+
+- @nip10

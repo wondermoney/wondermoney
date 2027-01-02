@@ -1,0 +1,19 @@
+---
+title: WonderMoney 1.51.2
+description: Count a one-time payment in full in the month you receive it.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.51.2)
+
+## Upgrading
+
+The API adds a column for the budget month when it starts. Existing income amounts stay the same. Update the API before the apps. No new settings or manual migration steps are required.
+
+## Fixes
+
+- A one-time payment such as a €1,200 tax refund now adds the full €1,200 to the selected budget month and its forecast. The yearly total counts it once. A recurring yearly payment still contributes €100 a month.
+- To correct an earlier refund, open the month you received it, [edit the existing income](/en/docs/budgets/adjust-delete-budget), turn off recurrence and enter the full amount.
+
+## Thanks to
+
+- @nip10
