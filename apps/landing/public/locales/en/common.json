@@ -10206,8 +10206,8 @@
     "netWorthTracker": {
       "metaTitle": "Net Worth Tracker App — WonderMoney",
       "metaDescription": "See your connected financial data together in one place. Bank data updates when providers supply it, and market values update regularly as available.",
-      "heroTitle": "See your connected financial data together in one place. Bank data updates when providers supply it, and market values update regularly as available.",
-      "heroSubtitle": "WonderMoney connects to your bank accounts and adds your investment portfolios to calculate your complete net worth automatically — updated every day, no spreadsheet required.",
+      "heroTitle": "What you own, minus what you owe",
+      "heroSubtitle": "Track cash, investments and loans across currencies. Start with a balance or import a statement.",
       "whatTitle": "What Is Net Worth and Why Does It Matter?",
       "whatBody1": "Your net worth is the single most important number in personal finance. It is the difference between everything you own (assets) and everything you owe (liabilities). Unlike income, which tells you how much flows in, net worth tells you how much wealth you have actually accumulated.",
       "whatBody2": "Most people have a rough sense of their income. Almost nobody knows their net worth — because calculating it means pulling data from every bank account, every broker, every loan. WonderMoney adds it all up for you.",

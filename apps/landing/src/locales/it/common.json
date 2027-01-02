@@ -10206,8 +10206,8 @@
     "netWorthTracker": {
       "metaTitle": "App tracker del patrimonio netto — WonderMoney",
       "metaDescription": "Visualizza i dati finanziari collegati in un unico posto. I dati bancari si aggiornano quando i provider li forniscono, i valori di mercato regolarmente.",
-      "heroTitle": "Visualizza i dati finanziari collegati in un unico posto. I dati bancari si aggiornano quando i provider li forniscono e i valori di mercato regolarmente quando disponibili.",
-      "heroSubtitle": "WonderMoney si connette ai tuoi conti bancari e aggiunge i tuoi portafogli di investimento per calcolare il tuo patrimonio netto completo automaticamente — aggiornato ogni giorno, senza bisogno di fogli di calcolo.",
+      "heroTitle": "Quanto hai, al netto dei debiti",
+      "heroSubtitle": "Tieni traccia di saldi, investimenti e prestiti in più valute. Inizia inserendo un saldo o importando un estratto conto.",
       "whatTitle": "Cos'è il patrimonio netto e perché è importante?",
       "whatBody1": "Il patrimonio netto è il numero più importante nella finanza personale. È la differenza tra tutto ciò che possiedi (attività) e tutto ciò che devi (passività). A differenza del reddito, che ti dice quanto entra, il patrimonio netto ti dice quanta ricchezza hai davvero accumulato.",
       "whatBody2": "La maggior parte delle persone ha un'idea approssimativa del proprio reddito. Quasi nessuno conosce il proprio patrimonio netto — perché calcolarlo significa raccogliere dati da ogni conto bancario, ogni broker, ogni prestito. WonderMoney somma tutto per te.",

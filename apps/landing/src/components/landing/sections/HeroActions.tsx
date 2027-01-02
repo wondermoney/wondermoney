@@ -29,7 +29,7 @@ function HeroActionsContent({ demoPosition, align = "start" }: Omit<Props, "loca
   return (
     <div className={cn("mt-8 flex flex-col gap-3", centered ? "items-center" : "items-start")}>
       {/* On a phone the pair fills the width, so two rows of long labels stay the same size. */}
-      <div className={cn("flex flex-wrap gap-3 max-sm:w-full max-sm:*:grow", centered && "justify-center")}>
+      <div data-hero-actions className={cn("flex flex-wrap gap-3 max-sm:w-full max-sm:*:grow", centered && "justify-center")}>
         <Button asChild size="lg" className="px-6">
           <a
             href={appSignupUrl(locale)}
