@@ -13,12 +13,12 @@ Avec le Postgres fourni :
 
 ```sh
 helm install wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.51.0 \
+  --version 1.51.1 \
   --namespace wondermoney --create-namespace \
   --set postgresql.enabled=true
 ```
 
-Le chart 1.51.0 utilise les images 1.51.0 ; `image.tag` en choisit d’autres. Au premier démarrage, l’API crée la base de données et charge les données de référence, ce qui prend une minute ou deux. Sans Ingress, accédez-y avec une redirection de port :
+Le chart 1.51.1 utilise les images 1.51.1 ; `image.tag` en choisit d’autres. Au premier démarrage, l’API crée la base de données et charge les données de référence, ce qui prend une minute ou deux. Sans Ingress, accédez-y avec une redirection de port :
 
 ```sh
 kubectl -n wondermoney port-forward svc/wondermoney-web 3000:3000 &
@@ -34,7 +34,7 @@ Ouvrez ensuite http://localhost:3000 : un nouveau serveur s’ouvre sur sa pag
 Pour voir tous les réglages :
 
 ```sh
-helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.51.0
+helm show values oci://ghcr.io/wondermoney/charts/wondermoney --version 1.51.1
 ```
 
 ## Votre propre Postgres [#your-own-postgres]
@@ -135,7 +135,7 @@ helm test wondermoney -n wondermoney --logs
 
 ```sh
 helm upgrade wondermoney oci://ghcr.io/wondermoney/charts/wondermoney \
-  --version 1.51.0 -n wondermoney --reuse-values
+  --version 1.51.1 -n wondermoney --reuse-values
 ```
 
 L’API applique les nouvelles migrations de la base de données à son démarrage, et les secrets créés restent tels quels.
