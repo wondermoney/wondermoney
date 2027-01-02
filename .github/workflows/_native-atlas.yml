@@ -102,6 +102,34 @@ jobs:
         with:
           node-version: ${{ steps.setup.outputs.node-version }}
 
+      # Start Metro with the mobile toolchain. Restore the root Node version
+      # immediately for the database checks and Atlas installation.
+      - uses: actions/setup-node@v7
+        if: matrix.platform == 'ios'
+        with:
+          node-version-file: apps/mobile/.nvmrc
+      - name: Export iOS JavaScript while the runner installs the test tools
+        id: bundle
+        if: matrix.platform == 'ios'
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/wm-ios-bundle.XXXXXXXX")
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          (
+            trap '' HUP
+            export WM_IOS_BUNDLE="$dir"
+            if .github/scripts/build-qa-mobile.sh ios export; then
+              echo "$SECONDS" > "$dir/elapsed"
+              touch "$dir/ready"
+            else
+              touch "$dir/failed"
+            fi
+          ) </dev/null >"$dir/export.log" 2>&1 &
+      - uses: actions/setup-node@v7
+        if: matrix.platform == 'ios'
+        with:
+          node-version-file: .nvmrc
+
       - name: Install Android SDK and check hardware acceleration
         if: matrix.platform == 'android'
         run: |
@@ -203,7 +231,31 @@ jobs:
         run: node scripts/qa/native-cache.mjs restore "$SCOPE" || true
       - name: Bundle current code and build only when needed
         id: build
-        run: .github/scripts/build-qa-mobile.sh "${{ matrix.platform }}"
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          WM_IOS_BUNDLE: ${{ steps.bundle.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [[ "$PLATFORM" == android ]]; then
+            exec .github/scripts/build-qa-mobile.sh android
+          fi
+          test "$PLATFORM" = ios
+          test -d "$WM_IOS_BUNDLE"
+          until [[ -f "$WM_IOS_BUNDLE/ready" ]]; do
+            if [[ -f "$WM_IOS_BUNDLE/failed" ]]; then
+              echo "::error::Failed to export the current iOS bundle"
+              exit 1
+            fi
+            if (( SECONDS >= 600 )); then
+              echo "::error::Timed out waiting for the current iOS bundle"
+              exit 1
+            fi
+            sleep 1
+          done
+          elapsed=$(cat "$WM_IOS_BUNDLE/elapsed")
+          [[ "$elapsed" =~ ^[0-9]+$ ]]
+          echo "iOS bundle export ${elapsed}s · waited ${SECONDS}s after setup" | tee -a "$GITHUB_STEP_SUMMARY"
+          .github/scripts/build-qa-mobile.sh ios finish
       - name: Exercise rebundling on the private PR build
         if: github.event_name == 'pull_request'
         id: probe
