@@ -287,27 +287,83 @@ test('pull requests test rebundling without a shared key and the cache stores ci
   assert.equal(smoke.steps.find((step) => step.env?.WM_QA_RESULTS).env.WM_QA_RESULTS, results)
 })
 
-test('a failed SDK query disables both cache reads and writes without blocking a clean build', (t) => {
+test('only trusted iOS cache users retry a failed toolchain lookup once', (t) => {
   const tmp = mkdtempSync(join(tmpdir(), 'qa-sdk-'))
   t.after(() => rmSync(tmp, { recursive: true, force: true }))
-  writeFileSync(join(tmp, 'xcrun'), '#!/bin/sh\nexit 1\n', { mode: 0o700 })
+  const probe = `#!/bin/sh
+if [ -n "$WM_NATIVE_QA_CACHE_KEY" ]; then touch "$HOME/leaked"; fi
+echo probe >> "$HOME/attempts"
+[ "$RECOVER" = yes ] && [ "$(wc -l < "$HOME/attempts")" -eq 2 ] || exit 1
+echo sdk
+`
+  for (const command of ['xcrun', 'java']) writeFileSync(join(tmp, command), probe, { mode: 0o700 })
   writeFileSync(join(tmp, 'xcodebuild'), '#!/bin/sh\necho Xcode\n', { mode: 0o700 })
+  writeFileSync(join(tmp, 'pod'), '#!/bin/sh\necho 1.16\n', { mode: 0o700 })
   const output = join(tmp, 'outputs')
-  writeFileSync(output, '')
-  const result = execFileSync('bash', ['-c', smoke.steps.find((step) => step.id === 'base').run], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-    encoding: 'utf8',
-    env: {
-      PATH: tmp + ':' + process.env.PATH,
-      PLATFORM: 'ios',
-      GITHUB_OUTPUT: output,
-      GITHUB_REF: 'refs/heads/develop',
-      GITHUB_EVENT_NAME: 'push',
-      WM_NATIVE_QA_CACHE_KEY: 'test',
-    },
-  })
-  assert.match(result, /Compiling without the shared cache/)
-  assert.equal(readFileSync(output, 'utf8'), '')
+  const summary = join(tmp, 'summary')
+  const attempts = join(tmp, 'attempts')
+  const identify = (env, expected) => {
+    for (const file of [output, summary, attempts]) writeFileSync(file, '')
+    const log = execFileSync(
+      'bash',
+      ['-eo', 'pipefail', '-c', smoke.steps.find((step) => step.id === 'base').run],
+      {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        encoding: 'utf8',
+        env: {
+          HOME: tmp,
+          PATH: tmp + ':' + process.env.PATH,
+          PLATFORM: 'ios',
+          GITHUB_OUTPUT: output,
+          GITHUB_STEP_SUMMARY: summary,
+          GITHUB_REF: 'refs/heads/develop',
+          GITHUB_EVENT_NAME: 'push',
+          WM_NATIVE_QA_CACHE_KEY: 'test',
+          ...env,
+        },
+      },
+    )
+    assert.equal(existsSync(join(tmp, 'leaked')), false)
+    assert.equal(readFileSync(attempts, 'utf8'), 'probe\n'.repeat(expected))
+    return log
+  }
+  assert.match(identify({ RECOVER: 'yes' }, 2), /Retrying once/)
+  assert.match(readFileSync(output, 'utf8'), /^enabled=true\nscope=v1-ios-[a-f0-9]{64}\n$/)
+  assert.doesNotMatch(readFileSync(summary, 'utf8'), /Compiling without/)
+
+  for (const [env, expected] of [
+    [{}, 2],
+    [{ PLATFORM: 'android' }, 1],
+    [{ WM_NATIVE_QA_CACHE_KEY: '' }, 1],
+    [{ GITHUB_EVENT_NAME: 'pull_request' }, 1],
+    [{ GITHUB_REF: 'refs/heads/feature' }, 1],
+  ]) {
+    assert.match(identify(env, expected), /::warning::.*Compiling without the shared cache/)
+    assert.match(readFileSync(summary, 'utf8'), /Compiling without the shared cache/)
+    assert.equal(readFileSync(output, 'utf8'), '')
+  }
+})
+
+test('a malformed digest or output from a failed lookup cannot enable native reuse', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'qa-digest-'))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const output = join(tmp, 'outputs')
+  for (const command of ['echo malformed', 'echo ' + 'a'.repeat(64) + '\nexit 1']) {
+    writeFileSync(join(tmp, 'node'), '#!/bin/sh\n' + command + '\n', { mode: 0o700 })
+    writeFileSync(output, '')
+    execFileSync('bash', ['-c', smoke.steps.find((step) => step.id === 'base').run], {
+      env: {
+        PATH: tmp + ':' + process.env.PATH,
+        PLATFORM: 'ios',
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: join(tmp, 'summary'),
+        GITHUB_REF: 'refs/heads/develop',
+        GITHUB_EVENT_NAME: 'push',
+        WM_NATIVE_QA_CACHE_KEY: 'test',
+      },
+    })
+    assert.equal(readFileSync(output, 'utf8'), '')
+  }
 })
 
 test('only a sealed build gets an exact cache check and a delayed retry on a miss', () => {
