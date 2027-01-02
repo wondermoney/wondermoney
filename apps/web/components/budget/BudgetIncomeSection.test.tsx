@@ -94,7 +94,7 @@ function renderIncome(
           currency="EUR"
         />
         <BudgetIncomeSection
-          budgetKey={9}
+          budgetKey={9} budgetMonth={202612}
           incomes={incomes}
           planned={planned}
           goals={goals}
@@ -170,6 +170,39 @@ test("does not warn when there is no income to compare with", () => {
   renderIncome([]);
 
   assert.equal(screen.queryByRole("note"), null);
+});
+
+test("adds the full tax refund when recurring income is switched off", async () => {
+  const user = renderIncome([salary]);
+  await user.click(screen.getByRole("button", { name: "Add income" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await user.type(dialog.getByLabelText(/^Name/), "Tax refund");
+  await user.click(dialog.getByRole("switch"));
+  await user.clear(amountField());
+  await user.type(amountField(), "1200");
+  await user.click(dialog.getByRole("button", { name: /^Add/ }));
+
+  await waitFor(() => assert.equal(mocks.post.mock.calls.length, 1));
+  assert.deepEqual(mocks.post.mock.calls[0][1].incomes, [
+    { name: "Tax refund", amount: 1200, isRecurrent: false, recurrency: "ONE_TIME", oneTimeMonth: 202612 },
+  ]);
+});
+
+test("reopens a refund as one-time and keeps cents when correcting the amount", async () => {
+  const user = renderIncome([
+    { ...salary, name: "Refund", amount: 1200.01, oneTimeMonth: 202612 },
+  ]);
+  assert.match(screen.getByRole("region", { name: "Income" }).textContent ?? "", /€1,200.01/);
+  await user.click(screen.getByRole("button", { name: "Edit Refund" }));
+  assert.equal(screen.getByRole("switch").getAttribute("aria-checked"), "false");
+  assert.equal(screen.queryByRole("combobox"), null);
+  await user.clear(amountField());
+  await user.type(amountField(), "1200.07");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => assert.equal(mocks.patch.mock.calls.length, 1));
+  assert.deepEqual(mocks.patch.mock.calls[0][1], {
+    amount: 1200.07, isRecurrent: false, recurrency: "ONE_TIME", oneTimeMonth: 202612,
+  });
 });
 
 test("edits a yearly income by its payment and saves the monthly equivalent", async () => {
@@ -266,7 +299,7 @@ test("an income being typed stays when the person can only view now, and no othe
   const page = () => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={{ ...commonMessages, ...budgetMessages }}>
-        <BudgetIncomeSection budgetKey={9} incomes={[salary]} planned={1500} currency="EUR" />
+        <BudgetIncomeSection budgetKey={9} budgetMonth={202612} incomes={[salary]} planned={1500} currency="EUR" />
       </NextIntlClientProvider>
     </QueryClientProvider>
   );

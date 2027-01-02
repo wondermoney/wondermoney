@@ -6,12 +6,13 @@ import { useAdditiveMutation } from "@/lib/query/useAdditiveMutation";
 import api from "../api";
 import type { BudgetIncome } from "./useBudgetTemplateByYearAndMonth";
 
-/** An income as a budget stores it: `amount` is its monthly equivalent, beside its frequency. */
+/** An income as a budget stores it: `amount` is its monthly equivalent or full one-time payment. */
 export interface BudgetIncomeInput {
   name: string;
   amount: number;
   isRecurrent: boolean;
   recurrency?: string;
+  oneTimeMonth?: number;
   /** The budget's income this one replaces (`budgetTemplateIncomeKey`); without it, it is added. */
   replaceIncomeKey?: number;
 }

@@ -1852,6 +1852,7 @@
   "original-description": "Descripción original",
   "original-settlement-amount": "Importe de liquidación original",
   "edit-transaction-description": "Edita los datos de la transacción. Haz clic en guardar cuando termines.",
+  "one-time-income": "Solo este mes",
   "is-recurrent-income": "¿Son ingresos recurrentes?",
   "budget-insights": "Insights del presupuesto",
   "make-budget-yours": "Haz este presupuesto tuyo",

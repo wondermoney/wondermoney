@@ -3506,6 +3506,7 @@
     "confirmAdjustmentStays": "Der Anfangssaldo oder die Anpassung bleibt in diesem Monat."
   },
   "budgetIncome": {
+    "oneTimeHelper": "Der volle Betrag zählt nur für den ausgewählten Budgetmonat.",
     "title": "Einnahmen",
     "empty": "Fügen Sie Ihre Einnahmen hinzu, um zu sehen, wie viel davon noch nicht verplant ist.",
     "over": "Sie haben pro Monat {{amount}} mehr geplant, als Sie einnehmen.",

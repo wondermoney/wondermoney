@@ -36,7 +36,7 @@ export function OverIncomeWarning({ incomes, planned, goals, currency, locale }:
   return <Notice message={t(goals?.amount ? 'budgetIncome.overWithGoals' : 'budgetIncome.over', { amount: formatMoney(-left, { locale, currency }) })} testID="budget-over-income" tone="warning" />
 }
 
-/** Web's `BudgetIncomeSection`: a budget's income, which every month shares, and what the month's plan leaves of it. */
+/** The selected month's income and what the plan leaves of it. */
 export function BudgetIncomeSection({ incomes, planned, goals, currency, locale, disabled = false, onOpenIncome }: PlanProps & Readonly<{
   disabled?: boolean
   /** Opens an income to change it, or a new one with null. Without it the section is read-only. */
@@ -59,12 +59,14 @@ export function BudgetIncomeSection({ incomes, planned, goals, currency, locale,
               const { id, name, amount, recurrence } = income
               const monthly = formatMoney(amount, { locale, currency })
               // What is paid each time, where that is not the monthly figure beside it.
-              const payment = recurrence === null || recurrence === 'MONTHLY'
-                ? null
-                : `${formatMoney(incomePayment(amount, occurrencesPerYear[recurrence], currency), { locale, currency })}, ${midPhrase(t(`budgetMonth.recurrence.${recurrence}`), locale)}`
+              const payment = income.oneTimeMonth != null
+                ? t('budgetCreate.income.oneTime')
+                : recurrence === null || recurrence === 'MONTHLY'
+                  ? null
+                  : `${formatMoney(incomePayment(amount, occurrencesPerYear[recurrence], currency), { locale, currency })}, ${midPhrase(t(`budgetMonth.recurrence.${recurrence}`), locale)}`
               return (
                 <ListRow
-                  accessibilityLabel={[name, payment, t('budgetIncome.aMonth', { amount: monthly })].filter(Boolean).join(', ')}
+                  accessibilityLabel={[name, payment, income.oneTimeMonth != null ? monthly : t('budgetIncome.aMonth', { amount: monthly })].filter(Boolean).join(', ')}
                   figure={<Amount currency={currency} locale={locale} size="amount" value={amount} />}
                   key={id ?? `income-${index}`}
                   meta={[payment]}

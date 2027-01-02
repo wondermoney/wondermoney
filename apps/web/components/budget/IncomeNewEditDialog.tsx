@@ -180,6 +180,7 @@ const IncomeNewEditDialog: React.FC<Props> = ({
                 <FormLabel required>{t("is-recurrent-income")}</FormLabel>
                 <FormControl>
                   <Switch
+                    data-testid="budget-income-recurring"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
@@ -188,7 +189,9 @@ const IncomeNewEditDialog: React.FC<Props> = ({
               </FormItem>
             )}
           />
-          {isRecurrent && (
+          {!isRecurrent ? (
+            <p className="text-muted-foreground text-sm">{t("one-time-income")}</p>
+          ) : (
             <FormField
               control={methods.control}
               name="recurrency"

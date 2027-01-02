@@ -3506,6 +3506,7 @@
     "confirmAdjustmentStays": "The starting balance or adjustment stays in this month."
   },
   "budgetIncome": {
+    "oneTimeHelper": "The full amount counts only in the selected budget month.",
     "title": "Income",
     "empty": "Add your income to see how much of it is left to plan.",
     "over": "You've planned {{amount}} a month more than your income.",

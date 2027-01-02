@@ -1013,9 +1013,9 @@ class HouseholdExport {
 
   private async* budgetIncomes() {
     const rows = await rowsOf(this.db, sql`
-      select budget_key, name, amount::text as amount, recurrency from budget_template_income
+      select budget_key, name, amount::text as amount, one_time_month, recurrency from budget_template_income
       where budget_key = any(${this.budgets.keys()}) order by budget_template_income_key`);
-    for (const row of rows) yield { amount: dec(row['amount']), budgetId: this.budgets.get(row['budget_key']), name: str(row['name']), recurrency: str(row['recurrency']) };
+    for (const row of rows) yield { amount: dec(row['amount']), budgetId: this.budgets.get(row['budget_key']), name: str(row['name']), oneTimeMonth: int(row['one_time_month']), recurrency: str(row['recurrency']) };
   }
 
   private async* budgetJson() {

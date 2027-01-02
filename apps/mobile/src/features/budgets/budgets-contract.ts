@@ -36,6 +36,7 @@ export const budgetCreateIncomeSchema = z.discriminatedUnion('isRecurrent', [
   z.object({
     amount: z.number().finite().nonnegative().max(999999999),
     isRecurrent: z.literal(false),
+    recurrency: z.literal('ONE_TIME'),
     name: z.string().trim().min(1).max(100),
   }).strict(),
 ])
@@ -222,6 +223,7 @@ const budgetAccountSchema = z.object({
 const budgetIncomeSchema = z.object({
   amount: moneySchema,
   budgetTemplateIncomeKey: positiveSafeIdSchema.optional(),
+  oneTimeMonth: z.number().int().nullish(),
   name: z.string(),
   recurrency: budgetRecurrenceResponseSchema,
 }).passthrough()
@@ -331,13 +333,16 @@ export const createBudgetEndpoint = keyedWriteEndpoint({
   schema: budgetCreateResponseSchema,
 })
 
-/** An income of an existing budget: `amount` is its monthly equivalent (`monthlyIncomeAmount`), above zero. */
+/** An income of an existing budget: `amount` is its monthly equivalent or full one-time amount, above zero. */
 export const budgetIncomeWriteSchema = z.object({
   amount: z.number().finite().positive().max(999999999),
   isRecurrent: z.boolean(),
   name: z.string().trim().min(1).max(100),
-  recurrency: budgetRecurrenceSchema.optional(),
-}).strict().refine((income) => !income.isRecurrent || income.recurrency !== undefined, { path: ['recurrency'] })
+  recurrency: z.union([budgetRecurrenceSchema, z.literal('ONE_TIME')]),
+  oneTimeMonth: z.number().int().optional(),
+}).strict().refine((income) => income.isRecurrent
+  ? income.recurrency !== 'ONE_TIME' && income.oneTimeMonth === undefined
+  : income.recurrency === 'ONE_TIME' && income.oneTimeMonth !== undefined, { path: ['recurrency'] })
 
 export type BudgetIncomeWrite = z.input<typeof budgetIncomeWriteSchema>
 

@@ -1759,6 +1759,7 @@
   "linked-loan-repayment-context": "Verknüpft mit {loanName}, davon Ausgabe <figure>{expense}</figure> von <figure>{total}</figure>",
   "linked-loan-repayment-context-unnamed": "Kreditrate, davon Ausgabe <figure>{expense}</figure> von <figure>{total}</figure>",
   "linked-loan-repayment-details": "Details der Kreditrate",
+  "one-time-income": "Nur diesen Monat",
   "is-recurrent-income": "Ist diese Einnahme wiederkehrend?",
   "budget-insights": "Hinweise zum Budget",
   "make-budget-yours": "Passen Sie dieses Budget an sich an",

@@ -230,6 +230,18 @@ budget-earnings:
     - label: Add income
       any:
         - Add income
+income-one-time:
+  checks:
+    - label: Counts only in the selected month
+      any:
+        - This month only
+        - The full amount counts only in the selected budget month.
+    - label: Save income
+      any:
+        - Add Income
+        - Save income
+  notes:
+    - Web turns off recurring income. Native selects One-time in Recurrence.
 income-create:
   checks:
     - label: Save income

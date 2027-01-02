@@ -338,7 +338,7 @@ it('brings a refused save of a loan into view, each time', async () => {
 
 it('brings a refused save of an income into view', async () => {
   const income = { id: 4, name: 'Salary', amount: 2000, recurrence: 'MONTHLY' as const }
-  await open(<BudgetIncomeScreen isSaved={async () => false} onBack={noop} onDelete={async () => {}} onRetry={noop} onSave={() => Promise.reject(new ApiError('http', 404))} pending={false} state={{ status: 'ready', income, currency: 'EUR' }} />)
+  await open(<BudgetIncomeScreen isSaved={async () => false} onBack={noop} onDelete={async () => {}} onRetry={noop} onSave={() => Promise.reject(new ApiError('http', 404))} pending={false} state={{ status: 'ready', income, currency: 'EUR', budgetMonth: 202612 }} />)
   await scrollDown()
   await press('Save income')
   expectShown(/no longer in the budget/)

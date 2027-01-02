@@ -124,9 +124,14 @@ function roundTo(amount: number, decimals: number): number {
   return Math.round(Number((amount * scale).toPrecision(15))) / scale;
 }
 
-/** What a budget keeps for an income of `payment` paid `paymentsPerYear` times: its monthly equivalent. */
-export function monthlyIncomeAmount(payment: number, paymentsPerYear: number, currency: string): number {
-  return roundTo((payment * paymentsPerYear) / MONTHS_IN_YEAR, incomeDecimals(currency));
+/** A year's rows contain each one-time payment once and each recurring monthly equivalent once. */
+export function annualBudgetIncome(incomes: readonly { amount: number; oneTimeMonth?: null | number }[]): number {
+  return incomes.reduce((sum, income) => sum + income.amount * (income.oneTimeMonth == null ? MONTHS_IN_YEAR : 1), 0);
+}
+
+/** A one-time payment (null) belongs in full to one month. One payment per year (1) is averaged. */
+export function monthlyIncomeAmount(payment: number, paymentsPerYear: number | null, currency: string): number {
+  return roundTo(paymentsPerYear === null ? payment : (payment * paymentsPerYear) / MONTHS_IN_YEAR, incomeDecimals(currency));
 }
 
 /**

@@ -45,7 +45,7 @@ describe('the space under the header of a form', () => {
         onRetry={noop}
         onSave={jest.fn().mockRejectedValue(new ApiError('network'))}
         pending={false}
-        state={{ status: 'ready', income: { id: 4, name: 'Salary', amount: 1800, recurrence: 'MONTHLY' }, currency: 'EUR' }}
+        state={{ status: 'ready', budgetMonth: 202612, income: { id: 4, name: 'Salary', amount: 1800, recurrence: 'MONTHLY' }, currency: 'EUR' }}
       />,
     )
     expect(spaceAbovePage(view.getByDisplayValue('Salary'))).toBe(themeTokens.layout.screenPadding)

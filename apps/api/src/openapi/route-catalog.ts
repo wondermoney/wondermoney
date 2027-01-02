@@ -666,14 +666,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'POST /v1/budget/:budgetKey/incomes': {
     tag: 'Budgets',
     summary: 'Add incomes to a budget',
-    description: 'Adds incomes to an existing budget. Send each income\'s monthly equivalent as `amount`, in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget\'s incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget\'s incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget\'s incomes.',
+    description: 'Adds incomes to an existing budget. For one-time income send `recurrency` ONE_TIME, `isRecurrent` false, `oneTimeMonth` as YYYYMM and the full `amount`. For recurring income send its monthly equivalent as `amount`, in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget\'s incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget\'s incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget\'s incomes.',
     request: addBudgetIncomesRequestSchema,
     response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
   },
   'PATCH /v1/budget/:budgetKey/incomes/:incomeKey': {
     tag: 'Budgets',
     summary: 'Change a budget\'s income',
-    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. `amount` is the income\'s monthly equivalent, as when adding one: a new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
+    description: 'Changes one of a budget\'s incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. Use the same fields as when adding an income. For recurring payments send the monthly equivalent as `amount`. A new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget\'s answers 404. Answers with all of the budget\'s incomes.',
     request: updateBudgetIncomeRequestSchema,
     response: listResponse('BudgetIncomeList', 'incomes', budgetIncomeSchema),
   },

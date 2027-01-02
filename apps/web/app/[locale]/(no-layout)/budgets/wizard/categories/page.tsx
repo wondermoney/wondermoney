@@ -52,6 +52,7 @@ import {
   BUDGET_STARTER_PROFILES,
   type BudgetStarterProfileKey,
   calculateStarterProfileMonthlyTotal,
+  calculateStoredMonthlyEquivalentAnnualIncome,
   getStarterSuggestionOccurrences,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
@@ -127,9 +128,9 @@ export default function CategoriesPage() {
       { enabled: !!budgetData, staleTime: 0 },
     );
 
-  const averageMonthlyIncome = (
-    budgetTemplateData?.budget.incomes ?? []
-  ).reduce((acc, income) => acc + income.amount, 0);
+  const averageMonthlyIncome = calculateStoredMonthlyEquivalentAnnualIncome(
+    budgetTemplateData?.budget.incomes ?? [],
+  ) / 12;
 
   const data = useMemo(
     () => budgetTemplateData ? convertBudgetTemplatesIntoRows(budgetTemplateData.budget.categories) : null,

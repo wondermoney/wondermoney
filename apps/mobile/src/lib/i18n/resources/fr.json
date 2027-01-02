@@ -3506,6 +3506,7 @@
     "confirmAdjustmentStays": "Le solde initial ou l’ajustement reste dans ce mois."
   },
   "budgetIncome": {
+    "oneTimeHelper": "Le montant total compte uniquement pour le mois du budget que vous avez choisi.",
     "title": "Revenus",
     "empty": "Ajoutez vos revenus pour voir ce qu’il vous reste à prévoir.",
     "over": "Vous avez prévu {{amount}} par mois de plus que vos revenus.",

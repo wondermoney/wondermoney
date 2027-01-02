@@ -5,21 +5,21 @@ import { Big } from 'big.js';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import type { Tenant } from '@entity/Tenant';
+import { type BudgetMonth, budgetMonthNumber } from '@service/budget/budget-period';
 import { Recurrency } from '@utils/budget';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 import { big, displayScale, toNumber } from '@utils/money';
 
 /**
- * An income as a client sends it, on a new budget or an existing one. `amount` is already the
- * income's monthly equivalent (the budget wizard converts it: 2200 a year is sent as 183.33), and
- * `recurrency` is the frequency it is paid at, kept beside it for display. Readers add the stored
- * amounts up as monthly income and never apply the frequency again.
+ * Clients send a one-time payment in full and recurring payments as monthly equivalents.
+ * Keep the original frequency for display. A month's total sums its matching rows directly.
  */
 export interface BudgetIncomeInput {
   amount: number;
   isRecurrent: boolean;
   name: string;
-  recurrency?: Recurrency;
+  oneTimeMonth?: number;
+  recurrency?: 'ONE_TIME' | Recurrency;
 }
 
 /**
@@ -29,17 +29,21 @@ export interface BudgetIncomeInput {
  */
 const incomeDecimals = (budget: Budget) => displayScale(budget.currencyKey.code);
 
-/**
- * Sets the amount and the frequency, each only when sent. A one-off income has no frequency of its
- * own and is stored as a monthly one.
- */
+export function incomesForMonth(incomes: BudgetTemplateIncome[], month: BudgetMonth) {
+  const key = budgetMonthNumber(month);
+  return incomes.filter(({ oneTimeMonth }) => oneTimeMonth == null || oneTimeMonth === key);
+}
+
+/** An older client sends an already averaged amount even with isRecurrent off. Only ONE_TIME
+ * sends the full payment. Its distinct frequency also stops an old server accepting it as monthly. */
 function setIncomeAmount(income: BudgetTemplateIncome, budget: Budget, input: Partial<BudgetIncomeInput>) {
   if (input.amount !== undefined) {
     // Half away from zero, as the database rounded it when the column held two decimals.
     income.amount = Number(big(input.amount).round(incomeDecimals(budget), Big.roundHalfUp));
   }
   if (input.isRecurrent !== undefined || input.recurrency !== undefined) {
-    income.recurrency = input.isRecurrent !== false && input.recurrency ? input.recurrency : Recurrency.MONTHLY;
+    income.oneTimeMonth = input.recurrency === 'ONE_TIME' ? input.oneTimeMonth : null;
+    income.recurrency = input.isRecurrent !== false && input.recurrency && input.recurrency !== 'ONE_TIME' ? input.recurrency : Recurrency.MONTHLY;
   }
 }
 

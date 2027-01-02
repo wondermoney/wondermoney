@@ -1,0 +1,13 @@
+name: budget-one-time-income
+title: Add income for the selected budget month only
+steps:
+  - on: app
+    open: /budgets
+    do:
+      - tap: { id: budget-row }
+      - scroll: { to: Add income }
+      - tap: Add income
+      - tap: 'Recurrence, Monthly'
+      - tap: One-time
+    screen: income-one-time
+    landmarks: [Save income, 'Recurrence, One-time']

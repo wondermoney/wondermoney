@@ -53,6 +53,11 @@ test("the budget's only income is the net salary's match whatever its name, unle
   );
 });
 
+test("a one-time refund cannot be mistaken for the salary to replace", () => {
+  const refund = { ...income(4, "Refund", 1200), oneTimeMonth: 202612 };
+  assert.deepEqual(proposeReplacedIncomes(BOTH, [refund]), {});
+});
+
 test("with several incomes and none naming a salary, the net salary is added", () => {
   assert.deepEqual(
     proposeReplacedIncomes(BOTH, [income(1, "Wages"), income(2, "Rent")]),

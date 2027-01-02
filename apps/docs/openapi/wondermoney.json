@@ -1797,6 +1797,12 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "oneTimeMonth": {
+                      "type": "integer",
+                      "minimum": 100001,
+                      "maximum": 999912,
+                      "description": "The selected budget month as YYYYMM. Required only for ONE_TIME."
                     }
                   },
                   "required": [
@@ -1804,7 +1810,7 @@
                     "name"
                   ]
                 },
-                "description": "The budget's planned income, per month."
+                "description": "Income in the forecast window. A one-time payment counts only in its named month."
               },
               "recurringItems": {
                 "type": "array",
@@ -2026,13 +2032,22 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "The income's monthly equivalent, which the budget adds up as its monthly income."
+            "description": "The amount for the month. Count it once for a one-time payment and twelve times for recurring income in a full year."
           },
           "budgetTemplateIncomeKey": {
             "type": "integer"
           },
           "name": {
             "type": "string"
+          },
+          "oneTimeMonth": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 100001,
+            "maximum": 999912,
+            "description": "Only this budget month (YYYYMM) receives the amount. Null or absent for recurring income."
           },
           "recurrency": {
             "type": "string",
@@ -2043,7 +2058,7 @@
               "MONTHLY_14",
               "QUARTERLY"
             ],
-            "description": "The frequency the income is paid at, kept beside its monthly equivalent."
+            "description": "The payment frequency for recurring income. Ignore for a one-time payment."
           }
         },
         "required": [
@@ -22168,7 +22183,7 @@
                           "type": "number",
                           "minimum": 0,
                           "maximum": 999999999,
-                          "description": "The income's monthly equivalent: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                          "description": "The full amount for ONE_TIME, otherwise the monthly equivalent: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
                         },
                         "isRecurrent": {
                           "type": "boolean"
@@ -22179,15 +22194,25 @@
                           "maxLength": 100
                         },
                         "recurrency": {
-                          "type": "string",
-                          "enum": [
-                            "ANNUALLY",
-                            "BI_ANNUALLY",
-                            "MONTHLY",
-                            "MONTHLY_14",
-                            "QUARTERLY"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ANNUALLY",
+                                "BI_ANNUALLY",
+                                "MONTHLY",
+                                "MONTHLY_14",
+                                "QUARTERLY"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ONE_TIME"
+                              ]
+                            }
                           ],
-                          "description": "The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true."
+                          "description": "For a recurring payment send its frequency and monthly equivalent. For a one-time payment send ONE_TIME, isRecurrent false and the full amount. A new budget uses its opening month."
                         }
                       },
                       "required": [
@@ -22934,7 +22959,7 @@
     },
     "/v1/budget/{budgetKey}/incomes": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAdds incomes to an existing budget. Send each income's monthly equivalent as `amount`, in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget's incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget's incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget's incomes.",
+        "description": "**Required scope:** `write`.\n\nAdds incomes to an existing budget. For one-time income send `recurrency` ONE_TIME, `isRecurrent` false, `oneTimeMonth` as YYYYMM and the full `amount`. For recurring income send its monthly equivalent as `amount`, in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget's incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget's incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget's incomes.",
         "security": [
           {
             "bearerAuth": []
@@ -22985,7 +23010,7 @@
                           "type": "number",
                           "exclusiveMinimum": 0,
                           "maximum": 999999999,
-                          "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                          "description": "The full amount for ONE_TIME, otherwise the monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
                         },
                         "isRecurrent": {
                           "type": "boolean"
@@ -22996,15 +23021,31 @@
                           "maxLength": 100
                         },
                         "recurrency": {
-                          "type": "string",
-                          "enum": [
-                            "ANNUALLY",
-                            "BI_ANNUALLY",
-                            "MONTHLY",
-                            "MONTHLY_14",
-                            "QUARTERLY"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ANNUALLY",
+                                "BI_ANNUALLY",
+                                "MONTHLY",
+                                "MONTHLY_14",
+                                "QUARTERLY"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ONE_TIME"
+                              ]
+                            }
                           ],
-                          "description": "The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true."
+                          "description": "For a recurring payment send its frequency and monthly equivalent. For a one-time payment send ONE_TIME, isRecurrent false and the full amount. A new budget uses its opening month."
+                        },
+                        "oneTimeMonth": {
+                          "type": "integer",
+                          "minimum": 100001,
+                          "maximum": 999912,
+                          "description": "The selected budget month as YYYYMM. Required only for ONE_TIME."
                         },
                         "replaceIncomeKey": {
                           "type": "integer",
@@ -23105,7 +23146,7 @@
     },
     "/v1/budget/{budgetKey}/incomes/{incomeKey}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nChanges one of a budget's incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. `amount` is the income's monthly equivalent, as when adding one: a new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget's answers 404. Answers with all of the budget's incomes.",
+        "description": "**Required scope:** `write`.\n\nChanges one of a budget's incomes, named by its `budgetTemplateIncomeKey`. Send only the fields to change; the others stay as they are. Use the same fields as when adding an income. For recurring payments send the monthly equivalent as `amount`. A new `recurrency` does not change it, so send both when one payment stays the same and how often it comes changes. Category amounts stay as they are. An income that is not one of this budget's answers 404. Answers with all of the budget's incomes.",
         "security": [
           {
             "bearerAuth": []
@@ -23149,7 +23190,7 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 999999999,
-                    "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                    "description": "The full amount for ONE_TIME, otherwise the monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
                   },
                   "isRecurrent": {
                     "type": "boolean"
@@ -23160,15 +23201,31 @@
                     "maxLength": 100
                   },
                   "recurrency": {
-                    "type": "string",
-                    "enum": [
-                      "ANNUALLY",
-                      "BI_ANNUALLY",
-                      "MONTHLY",
-                      "MONTHLY_14",
-                      "QUARTERLY"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "ANNUALLY",
+                          "BI_ANNUALLY",
+                          "MONTHLY",
+                          "MONTHLY_14",
+                          "QUARTERLY"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "ONE_TIME"
+                        ]
+                      }
                     ],
-                    "description": "The frequency the income is paid at, kept beside its monthly equivalent. Required when `isRecurrent` is true."
+                    "description": "For a recurring payment send its frequency and monthly equivalent. For a one-time payment send ONE_TIME, isRecurrent false and the full amount. A new budget uses its opening month."
+                  },
+                  "oneTimeMonth": {
+                    "type": "integer",
+                    "minimum": 100001,
+                    "maximum": 999912,
+                    "description": "The selected budget month as YYYYMM. Required only for ONE_TIME."
                   }
                 }
               }
