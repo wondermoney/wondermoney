@@ -101,17 +101,30 @@ as lowercase hex. Missing secrets disable cross-run reuse. Rotation invalidates
 old entries. Only the encrypted app and asset manifest go into this cache.
 Use **Run workflow** on `develop` with **cold** enabled to force a fresh build.
 Devices, databases and accounts are disposable even on a cache hit.
+A successful save step can hide a refused cache reservation. After sealing
+a fresh build, the job checks the exact key without downloading it. If the
+entry is still missing after five seconds, the log and job summary warn
+that the next run may recompile. Check Actions cache usage and the save log.
 
 The hosted Mac uses the current Xcode SDK for the build and installs the iOS
 18.5 runtime for the simulator. The iOS 26.5 simulator timed out starting the
-driver on hosted Macs. Before opening the app, the job starts XCTest by reading
-the leased simulator's home screen with `maestro --device UDID hierarchy`.
-This read-only check has a ten-minute driver startup allowance. Its output stays
-private and is never counted as a captured screen. If the installed app,
-device discovery or Maestro version probe is slow, the job waits 15, 30 and 45
-seconds between live doctor checks. Each wait rechecks the lease. A missing
-device or changed lease stops the run. Subsequent driver starts get up to four
-minutes within Trazo's five-minute tool timeout. No capture is replayed.
+driver on hosted Macs. If the installed app, device discovery or Maestro
+version probe is slow, the job waits 15, 30 and 45 seconds between live
+doctor checks. Each wait rechecks the lease.
+
+Maestro 2.14 reinstalls XCTest for a new client. On signed-out iOS CI runs,
+a process-local hook in `scripts/qa/native-ios.mjs` opens the driver once
+inside Trazo 0.3.3. It reads the leased simulator's home screen with
+`inspect_screen` before the first launch, checks the lease again and hands
+the same session to the flows. The probe has ten minutes for driver startup.
+A transient failure closes the session before the one allowed reconnect.
+Ordinary tool calls keep their five-minute limit. A missing probe, changed
+lease or incompatible provider stops verification. Recheck the hook when
+upgrading Trazo or Maestro.
+
+The job summary separates Atlas preparation, driver startup and the flows.
+Only durations and a retry indicator leave the driver probe. Its screen tree
+is discarded and never counts as a capture.
 
 ## Local prerequisites
 

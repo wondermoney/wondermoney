@@ -2,6 +2,7 @@ import { fork, execFileSync } from 'node:child_process'
 import { closeSync, existsSync, openSync, readFileSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { runtimeEnv } from './database.mjs'
 import { androidToolPath } from './devices.mjs'
@@ -115,8 +116,7 @@ async function capture(info, journey, profile = 'desktop,phone') {
   if (flags.includes('--android')) tooling.PATH = androidToolPath()
   const hostedIOS = profile === 'ios' && process.env.WM_QA_WAIT_FOR_IOS === '1'
   if (hostedIOS) {
-    // Leave time for the first XCTest launch on a cold hosted simulator.
-    // Trazo limits a single Maestro tool call to five minutes.
+    // Ordinary Trazo tool calls have a five-minute deadline.
     tooling.MAESTRO_DRIVER_STARTUP_TIMEOUT = '240000'
     tooling.MAESTRO_OPTS = '-XX:TieredStopAtLevel=1'
   }
@@ -139,6 +139,12 @@ async function capture(info, journey, profile = 'desktop,phone') {
     ATLAS_FOREGROUND: ['mfa', 'review-offer', 'joinios', 'joinandroid'].includes(info.fixture)
       ? '1'
       : undefined,
+  }
+  if (hostedIOS && process.env.WM_QA_IOS_LEASE) {
+    if (info.fixture !== 'anon' || !info.device?.appInstalled)
+      throw Error('Expected the signed-out simulator')
+    captureEnv.WM_QA_IOS_LEASE = process.env.WM_QA_IOS_LEASE
+    captureEnv.NODE_OPTIONS += ' --import=' + pathToFileURL(resolve('scripts/qa/native-ios.mjs')).href
   }
   if (flags.includes('--web-port')) {
     const paths = new Set(['/'])
