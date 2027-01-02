@@ -172,7 +172,7 @@ test('pull requests test rebundling without a shared key and the cache stores ci
   assert.match(key, /github.ref == 'refs\/heads\/develop'/)
   assert.match(key, /github.event_name != 'pull_request'/)
   const caches = smoke.steps.filter((step) => step.uses?.startsWith('actions/cache/'))
-  assert.equal(caches.length, 2)
+  assert.equal(caches.length, 4)
   for (const step of caches) assert.equal(step.with.path, '${{ runner.temp }}/wm-native.enc')
   assert.match(caches[0].if, /enabled == 'true'/)
   assert.match(caches[1].if, /seal.outcome == 'success'/)
@@ -208,4 +208,51 @@ test('a failed SDK query disables both cache reads and writes without blocking a
   })
   assert.match(result, /Compiling without the shared cache/)
   assert.equal(readFileSync(output, 'utf8'), '')
+})
+
+test('only a sealed build gets an exact cache check and a delayed retry on a miss', () => {
+  const steps = smoke.steps
+  const save = steps.find((step) => step.uses?.startsWith('actions/cache/save@'))
+  assert.equal(save['continue-on-error'], true)
+  assert.match(save.with.key, /github\.run_id.*github\.run_attempt/)
+  const [first, wait, retry, report] = steps.slice(steps.indexOf(save) + 1)
+  for (const step of [first, retry]) {
+    assert.match(step.uses, /^actions\/cache\/restore@/)
+    assert.deepEqual(step.with, { path: save.with.path, key: save.with.key, 'lookup-only': true })
+    assert.equal(step['continue-on-error'], true)
+    assert.equal(step['timeout-minutes'], 1)
+    assert.equal(step.env, undefined)
+  }
+  assert.equal(first.if, save.if)
+  assert.equal(wait.if, save.if + ' && steps.' + first.id + ".outputs.cache-hit != 'true'")
+  assert.match(wait.run, /^sleep [1-9]\d*$/)
+  assert.equal(retry.if, wait.if)
+  assert.equal(report.if, save.if)
+  assert.deepEqual(report.env, {
+    FIRST_HIT: '${{ steps.' + first.id + '.outputs.cache-hit }}',
+    RETRY_HIT: '${{ steps.' + retry.id + '.outputs.cache-hit }}',
+  })
+})
+
+test('an unconfirmed cache save warns in the log and job summary without failing native QA', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'qa-cache-report-'))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const report = smoke.steps.find((step) => step.env?.FIRST_HIT)
+  const summary = join(tmp, 'summary')
+  for (const [first, retry, found] of [
+    ['true', '', true],
+    ['', 'true', true],
+    ['false', '', false],
+    ['', '', false],
+  ]) {
+    writeFileSync(summary, 'Screens verified\n')
+    const log = execFileSync('bash', ['-c', report.run], {
+      encoding: 'utf8',
+      env: { FIRST_HIT: first, RETRY_HIT: retry, GITHUB_STEP_SUMMARY: summary },
+    })
+    const text = readFileSync(summary, 'utf8')
+    assert.match(text, /^Screens verified\n/)
+    assert.equal(log.includes('::warning::'), !found)
+    assert.match(text, found ? /Confirmed/ : /could not confirm.*rebuild/i)
+  }
 })

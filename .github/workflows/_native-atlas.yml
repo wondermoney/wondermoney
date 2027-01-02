@@ -254,7 +254,43 @@ jobs:
         run: node scripts/qa/native-cache.mjs save "$SCOPE"
       - name: Cache only the encrypted base
         if: steps.seal.outcome == 'success'
+        continue-on-error: true
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/wm-native.enc
           key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # The save action can succeed even when GitHub declines a cache reservation.
+      # Look up this attempt's key without downloading or matching an older build.
+      - name: Confirm the encrypted base is available
+        id: saved
+        if: steps.seal.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v6
+        with: &native_lookup
+          path: ${{ runner.temp }}/wm-native.enc
+          key: wm-native-${{ steps.base.outputs.scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+          lookup-only: true
+      - name: Allow time for the cache to appear
+        if: steps.seal.outcome == 'success' && steps.saved.outputs.cache-hit != 'true'
+        run: sleep 5
+      - name: Recheck the encrypted base
+        id: recheck
+        if: steps.seal.outcome == 'success' && steps.saved.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@v6
+        with: *native_lookup
+      - name: Report cache availability
+        if: steps.seal.outcome == 'success'
+        env:
+          FIRST_HIT: ${{ steps.saved.outputs.cache-hit }}
+          RETRY_HIT: ${{ steps.recheck.outputs.cache-hit }}
+        run: |
+          if [[ "$FIRST_HIT" == true || "$RETRY_HIT" == true ]]; then
+            echo "Confirmed the encrypted native build is in the Actions cache." >> "$GITHUB_STEP_SUMMARY"
+          else
+            message="Could not confirm the native cache save. The next run may rebuild. Check the cache save log and Actions cache usage."
+            echo "::warning::$message"
+            echo "**Warning** $message" >> "$GITHUB_STEP_SUMMARY"
+          fi
