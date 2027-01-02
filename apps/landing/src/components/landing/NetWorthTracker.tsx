@@ -1,5 +1,7 @@
 import { useTranslations } from "@/lib/reactTranslations";
 import { Check } from "lucide-react";
+import NetWorthPreview from "@/components/homepage/previews/NetWorthPreview";
+import { FEATURE_NET_WORTH } from "@/components/homepage/previews/netWorthSample";
 import FeaturesHeading from "@/components/landing/sections/FeaturesHeading";
 import HeroActions from "@/components/landing/sections/HeroActions";
 import CTABanner from "@/components/shared/CTABanner";
@@ -60,16 +62,21 @@ function NetWorthTrackerContent() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-background py-16 md:py-24">
-        <div className="mx-auto max-w-4xl px-6 text-center lg:px-8">
-        <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
-            <span className="mb-3 block text-xl tracking-normal text-foreground">{t("lp.netWorthTracker.eyebrow")}</span>{" "}
-            {t("lp.netWorthTracker.heroTitle")}
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground max-w-2xl mx-auto">
-            {t("lp.netWorthTracker.heroSubtitle")}
-          </p>
-          <HeroActions locale={locale} demoPosition="product_hero" align="center" />
+      <section className="bg-background py-10 md:py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 lg:grid-cols-2 lg:gap-12 lg:px-8">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl lg:text-5xl [text-wrap:balance]">
+              <span className="mb-3 block text-base font-medium tracking-normal text-muted-foreground">{t("lp.netWorthTracker.eyebrow")}</span>{" "}
+              {t("lp.netWorthTracker.heroTitle")}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+              {t("lp.netWorthTracker.heroSubtitle")}
+            </p>
+            <HeroActions locale={locale} demoPosition="product_hero" />
+          </div>
+          <div className="min-w-0">
+            <NetWorthPreview sample={FEATURE_NET_WORTH} />
+          </div>
         </div>
       </section>
 

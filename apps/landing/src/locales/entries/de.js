@@ -10208,8 +10208,8 @@ self.__WM_TRANSLATIONS__.de = {
     "netWorthTracker": {
       "metaTitle": "Nettovermögens-Tracker — WonderMoney",
       "metaDescription": "Sehen Sie Ihre verbundenen Finanzdaten an einem Ort. Bankdaten werden aktualisiert, wenn Anbieter sie bereitstellen; Marktwerte regelmäßig nach Verfügbarkeit.",
-      "heroTitle": "Sehen Sie Ihre verbundenen Finanzdaten an einem Ort. Bankdaten werden aktualisiert, wenn Anbieter sie bereitstellen; Marktwerte regelmäßig nach Verfügbarkeit.",
-      "heroSubtitle": "WonderMoney verbindet sich mit Ihren Bankkonten und bezieht Ihre Anlagedepots ein, um Ihr vollständiges Nettovermögen automatisch zu berechnen — täglich aktualisiert, keine Tabellenkalkulation erforderlich.",
+      "heroTitle": "Ihr Vermögen abzüglich Ihrer Schulden",
+      "heroSubtitle": "Behalten Sie Guthaben, Anlagen und Kredite in mehreren Währungen im Blick. Geben Sie einen Kontostand ein oder importieren Sie einen Kontoauszug.",
       "whatTitle": "Was ist Nettovermögen und warum ist es wichtig?",
       "whatBody1": "Ihr Nettovermögen ist die wichtigste Kennzahl in der persönlichen Finanzplanung. Es ist die Differenz zwischen allem, was Sie besitzen (Vermögenswerte), und allem, was Sie schulden (Verbindlichkeiten). Anders als das Einkommen, das zeigt, wie viel hereinfließt, zeigt das Nettovermögen, wie viel Vermögen Sie tatsächlich aufgebaut haben.",
       "whatBody2": "Die meisten Menschen haben ein grobes Gefühl für ihr Einkommen. Kaum jemand kennt sein Nettovermögen — weil die Berechnung Daten von jedem Bankkonto, jedem Depot, jedem Kredit erfordert. WonderMoney rechnet alles für Sie zusammen.",
