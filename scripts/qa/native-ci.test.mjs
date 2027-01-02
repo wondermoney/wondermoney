@@ -446,6 +446,10 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
     ['up', 'Command failed: xcrun simctl install', 'startup (simulator app installation)'],
     ['up', 'Command failed: xcrun simctl get_app_container', 'startup (simulator app lookup)'],
     ['up', 'Supervisor exited.', 'startup (supervisor stopped)'],
+    ['up', 'Failed to run migrate:dev on the disposable database', 'startup (database migrations)'],
+    ['up', 'Failed to run seed:dev on the disposable database', 'startup (database seeding)'],
+    ['up', 'Command failed: initdb', 'startup (database initialization)'],
+    ['up', 'Command failed: pg_ctl', 'startup (database server control)'],
     ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
     [
       'capture',

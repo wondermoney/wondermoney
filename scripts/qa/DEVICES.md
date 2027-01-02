@@ -44,8 +44,8 @@ leave it, for [the failure issue](README.md#the-failure-issue). These checks do 
 the shared native baseline, or exercise authenticated journeys.
 
 On iOS, the runtime download starts alongside workspace setup. The runner
-checks the exact runtime again before querying Xcode. After PostgreSQL
-starts, database seeding and simulator setup run together. The signed-out
+checks the exact runtime again before querying Xcode. Database migrations
+and seeding finish before booting the simulator. The signed-out
 journeys share one Atlas capture and driver session. Trazo clears the app
 for each flow. A successful batch must match every requested journey,
 screen and landmark in order. On failure, only a matching, completed

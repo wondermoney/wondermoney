@@ -176,36 +176,25 @@ async function main() {
   }, options.postgres)
   if (stopping) return
   Object.assign(env, { APP_URL: web.url, BETTER_AUTH_URL: api.url, PORT: String(api.port) })
-  async function bootDevice() {
+  // Finish migrations and seeding before the first CPU-intensive simulator boot.
+  const account = await seed(db, env, options, stats)
+  if (stopping || options.warm) return
+  if (options.device) {
     const boot = Date.now()
     device = await allocateDevice(options.device, db.owner, (record) => {
       device = record
       save(db, device)
     })
     await configureDevice(device, api.port, options.app)
+    if (account) {
+      // Never expose credentials in argv or status.
+      const { email, password } = account.native ?? account
+      stats.nativeLoginFile = join(dir, 'native-login.json')
+      writeFileSync(stats.nativeLoginFile, JSON.stringify({ email, password }), { flag: 'wx', mode: 0o600 })
+    }
     stats.timings.deviceMs = Date.now() - boot
   }
-  const prepare = () => seed(db, env, options, stats)
-  let account
-  if (options.device === 'ios' && options.fixture === 'anon' && !options.warm) {
-    // Installation only needs the reserved API port. Join both operations
-    // even on failure so shutdown cannot race a late device or seed write.
-    const [data, simulator] = await Promise.allSettled([prepare(), bootDevice()])
-    if (data.status === 'rejected') throw data.reason
-    if (simulator.status === 'rejected') throw simulator.reason
-    account = data.value
-  } else {
-    account = await prepare()
-    if (stopping || options.warm) return
-    if (options.device) await bootDevice()
-  }
   if (stopping) return
-  if (device && account) {
-    // Never expose credentials in argv or status.
-    const { email, password } = account.native ?? account
-    stats.nativeLoginFile = join(dir, 'native-login.json')
-    writeFileSync(stats.nativeLoginFile, JSON.stringify({ email, password }), { flag: 'wx', mode: 0o600 })
-  }
   launchOptions = {
     ...options,
     db,
