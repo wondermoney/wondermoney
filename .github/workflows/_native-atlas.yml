@@ -209,8 +209,18 @@ jobs:
             enabled=true
           fi
           unset WM_NATIVE_QA_CACHE_KEY
-          if ! digest=$(node scripts/qa/native-key.mjs "$PLATFORM") || [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
-            echo "::warning::Could not identify the toolchain. Compiling without the shared cache."
+          if ! digest=$(node scripts/qa/native-key.mjs "$PLATFORM"); then
+            digest=
+            # Xcode can still be indexing the new runtime on the first SDK query.
+            if [[ "$enabled" == true && "$PLATFORM" == ios ]]; then
+              echo "::notice::iOS toolchain lookup failed. Retrying once."
+              digest=$(node scripts/qa/native-key.mjs ios) || digest=
+            fi
+          fi
+          if [[ ! "$digest" =~ ^[a-f0-9]{64}$ ]]; then
+            message="Could not identify the toolchain. Compiling without the shared cache. This build cannot be saved for reuse."
+            echo "::warning::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "enabled=$enabled" >> "$GITHUB_OUTPUT"

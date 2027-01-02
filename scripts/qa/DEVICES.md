@@ -95,7 +95,12 @@ since the last successful batch. PRs and failed captures are ineligible.
 Only trusted `develop` runs can save and restore encrypted simulator builds.
 The key in `scripts/qa/native-key.mjs` covers the toolchain, native inputs,
 assets and dependency manifests. Bump the workflow cache version when changing
-SDK or NDK pins. Each run exports the current revision's JS bundle, checks the
+SDK or NDK pins. With caching enabled, iOS retries a failed toolchain lookup
+once while Xcode finishes indexing the simulator SDK. If the job cannot
+identify the toolchain, it records a warning in the summary, compiles from
+source and skips both cache reads and writes.
+
+Each run exports the current revision's JS bundle, checks the
 Hermes bytecode version and compares resolved assets by path and content.
 Runtime translation files under `src/lib/i18n/resources` ship in the new
 bundle. Permission text under `src/lib/i18n/native` requires a fresh build.
