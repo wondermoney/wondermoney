@@ -9,6 +9,9 @@ sign-in:
   sources:
     - apps/web/components/auth
     - apps/mobile/src/features/auth
+    - apps/mobile/src/features/intro/intro-screen.tsx
+    - apps/mobile/src/app/welcome.tsx
+    - apps/mobile/src/app/+native-intent.tsx
     - apps/mobile/src/app/sign-in.tsx
     - apps/mobile/src/lib/env/env.ts
 sign-up:
@@ -29,6 +32,7 @@ sign-up:
     - apps/web/lib/docs-links.ts
     - apps/mobile/src/features/intro
     - apps/mobile/src/features/auth
+    - apps/mobile/src/app/+native-intent.tsx
     - apps/mobile/src/app/welcome.tsx
     - apps/mobile/src/app/sign-up.tsx
     - apps/mobile/src/lib/telemetry/install-source.ts
@@ -150,6 +154,9 @@ native-recovery:
     - alternate-server
   sources:
     - apps/mobile/src/features/auth
+    - apps/mobile/src/features/intro/intro-screen.tsx
+    - apps/mobile/src/app/welcome.tsx
+    - apps/mobile/src/app/+native-intent.tsx
     - apps/mobile/src/app/forgot-password.tsx
     - apps/mobile/src/app/reset-password.tsx
     - apps/mobile/src/app/connect-server.tsx

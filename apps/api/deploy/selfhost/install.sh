@@ -6,7 +6,7 @@
 #
 #   sh install.sh                       # the latest release, into ./wondermoney
 #   sh install.sh --yes                 # no questions, default addresses
-#   sh install.sh --version 1.4.0       # a specific release
+#   sh install.sh --version 1.51.0       # a specific release
 #   sh install.sh --dir /srv/wondermoney --app-url https://money.example.com \
 #                 --api-url https://money.example.com
 #
@@ -66,7 +66,7 @@ WonderMoney installer
 
 Usage: sh install.sh [options]
 
-  --version <tag>   Release to install, e.g. 1.4.0 or v1.4.0 (default: the latest release)
+  --version <tag>   Release to install, e.g. 1.51.0 or v1.51.0 (default: the latest release)
   --dir <path>      Where to install (default: ./wondermoney)
   --yes             No questions: default addresses, and upgrade an existing install
   --app-url <url>   Address of the web app (default: http://localhost:3000)
@@ -410,7 +410,7 @@ postgres_mismatch() { # volume volume-major selected-major where
 
 # ─── Which release ────────────────────────────────────────────────────────────
 
-# 1.4.0 and v1.4.0 both mean the tag v1.4.0 and the image tag 1.4.0.
+# 1.51.0 and v1.51.0 both mean the tag v1.51.0 and the image tag 1.51.0.
 strip_v() {
   case "$1" in
     v*) printf '%s\n' "${1#v}" ;;
@@ -422,12 +422,12 @@ strip_v() {
 latest_tag() {
   headers=$(curl -fsSI "https://github.com/$REPO/releases/latest") ||
     die "Could not reach GitHub to find the latest release." \
-      "Pass --version to install a specific one, e.g. --version 1.4.0."
+      "Pass --version to install a specific one, e.g. --version 1.51.0."
   location=$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p' | tail -n 1)
   case "$location" in
     */tag/*) printf '%s\n' "${location##*/tag/}" ;;
     *) die "Could not find the latest WonderMoney release." \
-      "Pass --version to install a specific one, e.g. --version 1.4.0." ;;
+      "Pass --version to install a specific one, e.g. --version 1.51.0." ;;
   esac
 }
 

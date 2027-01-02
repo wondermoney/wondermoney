@@ -25,13 +25,34 @@ export function appPath(platform, value) {
   return path
 }
 
-export async function configureDevice(device, port, app) {
-  await verifyDevice(device)
+const iosCommand = (...args) => execute('xcrun', ['simctl', ...args], { env: runtimeEnv(), timeout: 120000 })
+
+export async function configureDevice(
+  device,
+  port,
+  app,
+  { verify = verifyDevice, simctl = iosCommand } = {},
+) {
+  await verify(device)
   if (device.platform === 'ios') {
     if (!app) return
-    const run = (...args) => execute('xcrun', ['simctl', ...args], { env: runtimeEnv(), timeout: 120000 })
-    await run('install', device.id, app)
-    await run('get_app_container', device.id, appId, 'app')
+    // bootstatus can finish before the installation service is responsive.
+    // Share one retry. A slow read-back must never trigger a second install.
+    let retried = false
+    async function run(command, ...args) {
+      try {
+        await simctl(command, device.id, ...args)
+      } catch (error) {
+        const timeout = error.timedOut === true || /NSPOSIXErrorDomain, code=60\b/.test(error.stderr)
+        if (retried || !timeout) throw error
+        retried = true
+        await timers.setTimeout(5000)
+        await verify(device)
+        await simctl(command, device.id, ...args)
+      }
+    }
+    await run('install', app)
+    await run('get_app_container', appId, 'app')
     return
   }
   if (app) {

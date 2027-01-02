@@ -19,7 +19,7 @@ const simulator = '00000000-0000-4000-8000-000000000001'
 // parity rules to build synthetic evidence without invoking Atlas or an SDK.
 function evidence(home, profile, journey) {
   const screens = journeys[journey].screens
-  const steps = read('flows/' + journey + '.flow').steps
+  const steps = read('flows/' + journey + '.flow').steps.filter((step) => step.screen)
   const suffix = { 'sign-in': '01234567', 'sign-up': '89abcdef', 'native-recovery': 'fedcba98' }
   const id = '2026-01-02T03-04-05-000Z-' + suffix[journey]
   const dir = join(home, 'runs', id)
@@ -440,6 +440,8 @@ test('only fixed diagnostic categories reach CI after a command fails', async ()
   for (const [action, detail, failure] of [
     ['up', 'Command failed: xcrun simctl bootstatus', 'startup (simulator boot)'],
     ['up', 'Command failed: xcrun simctl list devices', 'startup (simulator discovery)'],
+    ['up', 'Command failed: xcrun simctl install', 'startup (simulator app installation)'],
+    ['up', 'Command failed: xcrun simctl get_app_container', 'startup (simulator app lookup)'],
     ['up', 'Supervisor exited.', 'startup (supervisor stopped)'],
     ['capture', 'Trazo run failed. No visible element', 'sign-in capture (screen assertion)'],
     [

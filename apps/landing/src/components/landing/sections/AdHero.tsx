@@ -32,6 +32,7 @@ export default function AdHero({ badge, titleKey, subtitleKey, ctaLabelKey = "lp
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Button asChild size="lg">
             <a
+              data-hero-actions
               href={ctaUrl}
               onClick={() => pushGtmEvent({ event: "cta_click", cta_position: "hero", page_type: getPageType() })}
             >

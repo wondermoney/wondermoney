@@ -7,6 +7,20 @@ import { nativeJourneys } from './native-ci.mjs'
 const steps = (journey) =>
   parse(readFileSync(`.atlas/modules/authentication/flows/${journey}.flow.yaml`, 'utf8')).steps
 
+test('sign-in and recovery wait for the fresh signed-out app before opening a link', () => {
+  const links = { 'sign-in': '/sign-in', 'native-recovery': '/forgot-password' }
+  for (const [journey, path] of Object.entries(links)) {
+    const [launch, destination] = steps(journey)
+    assert.equal(launch.open, undefined)
+    assert.equal(launch.capture, false)
+    assert.equal(launch.screen, undefined)
+    const wait = launch.do?.at(-1)?.wait
+    assert.equal(wait?.for, 'Get started')
+    assert.ok(wait.timeout > 5000 && wait.timeout <= 30000)
+    assert.equal(destination.open, path)
+  }
+})
+
 // Trazo checks arrival for five seconds. A slow cold launch needs a separate,
 // bounded wait for the real destination before that check and the screenshot.
 test('native smoke deep links wait for a landmark on their destination screen', () => {

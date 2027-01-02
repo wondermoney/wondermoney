@@ -114,6 +114,8 @@ accounts	cash-accounts	desktop	owner		.atlas/modules/accounts/flows/cash-account
 accounts	cash-accounts	phone	owner		.atlas/modules/accounts/flows/cash-accounts-web.flow.yaml	accounts, account-detail, account-activity
 accounts	cash-accounts	ios	owner		.atlas/modules/accounts/flows/cash-accounts.flow.yaml	accounts, account-detail, account-activity
 accounts	cash-accounts	android	owner		.atlas/modules/accounts/flows/cash-accounts.flow.yaml	accounts, account-detail, account-activity
+accounts	missing-account-activity	desktop	owner	Signed-in owner with no account at ID 999999	.atlas/modules/accounts/flows/missing-account-activity.flow.yaml	missing-account-activity
+accounts	missing-account-activity	phone	owner	Signed-in owner with no account at ID 999999	.atlas/modules/accounts/flows/missing-account-activity.flow.yaml	missing-account-activity
 accounts	account-setup	desktop	owner		.atlas/modules/accounts/flows/account-setup-web.flow.yaml	add-account-entry, account-create
 accounts	account-setup	phone	owner		.atlas/modules/accounts/flows/account-setup-web.flow.yaml	add-account-entry, account-create
 accounts	account-setup	ios	owner		.atlas/modules/accounts/flows/account-setup.flow.yaml	add-account-entry, account-create
